@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo/material-symbols": "^0.1.1",
     "@expo/ui": "~58.0.26",
+    "@react-native-google-signin/google-signin": "^17.0.0",
     "axios": "^1.21.0",
     "expo": "~58.0.22",
     "expo-constants": "~58.0.14",

@@ -1,9 +1,10 @@
 import { Button, Column, Host, OutlinedButton, RNHostView, Row, Text } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { useRouter } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { useGoogleAuth } from '../hooks/GoogleLogin';
 import { layout, spacing, typography, useAppTheme } from '../theme';
 
 function GoogleLogo({ size = 18 }: { size?: number }) {
@@ -30,6 +31,15 @@ function GoogleLogo({ size = 18 }: { size?: number }) {
 }
 
 export default function Menu() {
+  const { signIn, isLoading, error } = useGoogleAuth();
+
+const handleGoogleLogin = async () => {
+  const success = await signIn();
+
+  if (success) {
+    router.replace('/'); // Zmień na trasę po zalogowaniu
+  }
+};
   const router = useRouter();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -49,7 +59,7 @@ export default function Menu() {
         <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
           <Button onClick={() => router.push('/login')} modifiers={[fillMaxWidth()]}><Text>Zaloguj się</Text></Button>
           <OutlinedButton onClick={() => router.push('/register')} modifiers={[fillMaxWidth()]}><Text>Zarejestruj się</Text></OutlinedButton>
-          <OutlinedButton onClick={() => Alert.alert('Funkcja w czasie robienia')} modifiers={[fillMaxWidth()]}>
+          <OutlinedButton onClick={handleGoogleLogin} modifiers={[fillMaxWidth()]}>
             <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: spacing.small }}>
               <RNHostView matchContents>
                 <View accessible={false} importantForAccessibility="no-hide-descendants">

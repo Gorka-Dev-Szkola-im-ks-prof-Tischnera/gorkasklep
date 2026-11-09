@@ -2,6 +2,7 @@ import {
   Button,
   Column,
   Host,
+  OutlinedButton,
   OutlinedTextField,
   Text
 } from '@expo/ui/jetpack-compose';
@@ -9,12 +10,12 @@ import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { isAxiosError, type AxiosError } from 'axios';
 import * as Device from 'expo-device';
 import { useRouter } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { useRef, useState } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, setAccessToken } from '../../api/client';
+import { saveRefreshToken } from '../../api/refreshToken';
 import { layout, spacing, typography, useAppTheme } from '../../theme';
 
 
@@ -82,10 +83,7 @@ export default function LoginForm() {
           typeof refresh_token !== 'string' || !refresh_token.trim()) {
         throw new Error('Serwer nie zwrócił poprawnych tokenów.');
       }
-      await SecureStore.setItemAsync('refreshToken', refresh_token);
-      if (await SecureStore.getItemAsync('refreshToken') !== refresh_token) {
-        throw new Error('Nie udało się potwierdzić zapisu sesji w SecureStore.');
-      }
+      await saveRefreshToken(refresh_token);
       setAccessToken(access_token);
       router.push('/');
     } catch (err) {
@@ -198,8 +196,12 @@ export default function LoginForm() {
           modifiers={[fillMaxWidth()]}
           onClick={handleSubmit(onSubmit)}
         >
+          
           <Text>{isSubmitting ? 'Logowanie…' : 'Zaloguj się'}</Text>
         </Button>
+        <OutlinedButton onClick={() => router.push('/login/send-otp')} modifiers={[fillMaxWidth()]} >
+          <Text>Wyślij kod weryfikacyjny</Text>
+        </OutlinedButton>
       </Column>
     </Host>
         </ScrollView>

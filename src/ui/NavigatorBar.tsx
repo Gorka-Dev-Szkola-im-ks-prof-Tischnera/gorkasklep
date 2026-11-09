@@ -1,11 +1,12 @@
-/* eslint-disable import/no-unresolved */
+ 
 import HomeIcon from '@expo/material-symbols/home.xml';
 import SearchIcon from '@expo/material-symbols/search.xml';
+import SettingsIcon from '@expo/material-symbols/settings.xml';
 import {
-    Icon,
-    NavigationBar,
-    NavigationBarItem,
-    Text,
+  Icon,
+  NavigationBar,
+  NavigationBarItem,
+  Text,
 } from '@expo/ui/jetpack-compose';
 import { router, usePathname } from 'expo-router';
 
@@ -36,6 +37,18 @@ export default function NavigatorBar() {
 
         <NavigationBarItem.Label>
           <Text>Szukaj</Text>
+        </NavigationBarItem.Label>
+      </NavigationBarItem>
+      <NavigationBarItem
+        selected={pathname === '/settings'}
+        onClick={() => router.push('/settings')}
+      >
+        <NavigationBarItem.Icon>
+          <Icon source={SettingsIcon} />
+        </NavigationBarItem.Icon>
+
+        <NavigationBarItem.Label>
+          <Text>Ustawienia</Text>
         </NavigationBarItem.Label>
       </NavigationBarItem>
     </NavigationBar>
