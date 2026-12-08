@@ -1,56 +1,126 @@
-# Welcome to your Expo app 👋
+# Gorkasklep (nazwa tymczasowa)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## Spis treści
+1. [Założenia projektu](#1-założenia-projektu)
+2. [Backend](#2-backend)
+3. [Wersja na Android](#3-wersja-na-android)
+4. [Wersja na iOS](#4-wersja-na-ios)
+5. [Możliwości wsparcia projektu](#5-możliwości-wsparcia-projektu)
 
-## Get started
+---
 
-1. Install dependencies
+## 1. Założenia projektu
 
-   ```bash
-   npm install
-   ```
+Gorkasklep to projekt aplikacji mobilnej, której celem jest stworzenie platformy umożliwiającej użytkownikom publikowanie, przeglądanie oraz wyszukiwanie ogłoszeń. Projekt zakłada wykorzystanie nowoczesnych technologii oraz zapewnienie bezpieczeństwa i wygody użytkowania.
 
-2. Start the app
+Do najważniejszych funkcjonalności aplikacji należą:
 
-   ```bash
-   npx expo start
-   ```
+- **System uwierzytelniania użytkowników** – własny system logowania i rejestracji, bez wykorzystania gotowych rozwiązań takich jak Supabase Auth czy Firebase Authentication. Uwierzytelnianie będzie realizowane z wykorzystaniem OAuth 2.0, z obsługą kont Google oraz Apple.
+- **Zarządzanie sesjami użytkowników** – obsługa kluczy Access Token oraz Refresh Token, identyfikacja urządzeń (Device Info), a także możliwość wylogowania użytkownika i zarządzania aktywnymi sesjami.
+- **Publikowanie ogłoszeń** – możliwość dodawania i zarządzania własnymi ogłoszeniami.
+- **Weryfikacja ogłoszeń z wykorzystaniem AI** – automatyczna analiza publikowanych treści w celu ograniczenia niepożądanych lub niezgodnych z regulaminem materiałów.
+- **Zaawansowane wyszukiwanie** – system filtrów pozwalający na szybkie odnalezienie konkretnych ogłoszeń według wybranych kryteriów.
+- **Komunikacja w czasie rzeczywistym** – bezpośrednia komunikacja pomiędzy użytkownikami za pośrednictwem technologii WebSocket.
 
-In the output, you'll find options to open the app in a
+Projekt pozostaje otwarty na dalszy rozwój. Jesteśmy również otwarci na propozycje nowych funkcjonalności i usprawnień, które mogłyby zwiększyć jego możliwości.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## 2. Backend
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Backend projektu jest rozwijany jako osobne repozytorium i opiera się na technologii FastAPI.
 
-## Get a fresh project
+Repozytorium GitHub:
 
-When you're ready, run:
+[listing-app-backend](https://github.com/daniel-kub/listing-app-backend)
 
-```bash
-npm run reset-project
-```
+## 3. Wersja na Android
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Aplikacja na system Android jest tworzona z wykorzystaniem **React Native oraz Expo**, z zastosowaniem biblioteki Expo Jetpack Compose.
 
-### Other setup steps
+Głównym założeniem jest uzyskanie interfejsu możliwie najbardziej zbliżonego do natywnego wyglądu czystego systemu Android, zgodnego z wytycznymi **Material Design 3**.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+### Aktualny stan prac
 
-## Learn more
+Na obecnym etapie zaimplementowano:
 
-To learn more about developing your project with Expo, look at the following resources:
+- Ekran logowania.
+- Ekran rejestracji.
+- Ekran odzyskiwania hasła.
+- Logowanie za pośrednictwem konta Google.
+- Dolny pasek nawigacyjny (Bottom Navigation Bar).
+- Podstawowy ekran główny (obecnie pełniący funkcję demonstracyjną – „Hello World”).
+- Ekran ustawień zawierający opcję wylogowania.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Aktualna implementacja wylogowania polega na usunięciu zapisanych kluczy uwierzytelniających oraz przekierowaniu użytkownika do ekranu początkowego.
 
-## Join the community
+Projekt znajduje się na wczesnym etapie rozwoju, a kolejne funkcjonalności będą sukcesywnie dodawane.
 
-Join our community of developers creating universal apps.
+## 4. Wersja na iOS
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Repozytorium projektu:
+
+[gorkasklep-ios](https://youtu.be/dQw4w9WgXcQ)
+
+Tak poważnie rozwój wersji na system iOS jest obecnie ograniczony ze względów sprzętowych. Główny twórca projektu nie posiada urządzenia iPhone, a posiadany MacBook nie zapewnia wystarczającej wydajności do komfortowego korzystania z symulatora iOS.
+
+### Poszukiwany sprzęt
+
+W związku z powyższym poszukujemy używanego urządzenia iPhone w jednym z następujących wariantów:
+
+- iPhone 11, 12 lub 13.
+- iPhone SE 2. lub 3. generacji.
+
+Urządzenie nie musi być w idealnym stanie wizualnym. Dopuszczalne są między innymi uszkodzenia tylnej obudowy, drobne uszkodzenia ekranu czy niesprawny moduł Face ID.
+
+Najważniejsze wymagania to:
+
+- Pełna sprawność techniczna podstawowych podzespołów.
+- Brak blokady aktywacyjnej iCloud.
+- Możliwość normalnego uruchomienia i korzystania z systemu.
+- Możliwie niska cena zakupu.
+
+Osoby posiadające takie urządzenie na sprzedaż lub mogące pomóc w jego pozyskaniu prosimy o kontakt przez Discord:
+
+**Discord:** `danielkub`
+
+### Apple Developer Program
+
+Dodatkowym elementem potrzebnym do rozwoju i dystrybucji aplikacji jest członkostwo w programie **Apple Developer Program**.
+
+Roczny koszt członkostwa wynosi 99 USD (około 429 zł, zależnie od kursu walut i sposobu rozliczenia).
+
+Program umożliwia między innymi dystrybucję wersji testowych aplikacji za pośrednictwem platformy TestFlight, co pozwoliłoby udostępniać aplikację testerom również poza lokalnym środowiskiem programistycznym.
+
+W związku z tym zachęcamy do wsparcia projektu zarówno poprzez przekazanie sprawnego urządzenia iPhone, jak i pomoc w sfinansowaniu członkostwa Apple Developer Program.
+
+## 5. Możliwości wsparcia projektu
+
+Rozwój Gorkasklep nie wymaga wyłącznie wsparcia finansowego. Każda forma zaangażowania może przyczynić się do poprawy jakości i funkcjonalności aplikacji.
+
+### Wsparcie techniczne i merytoryczne
+
+Projekt można wesprzeć poprzez:
+
+- Zgłaszanie napotkanych błędów i problemów.
+- Testowanie aplikacji i przekazywanie opinii na temat jej działania.
+- Proponowanie nowych funkcjonalności oraz usprawnień.
+- Dzielenie się wiedzą i doświadczeniem technicznym.
+- Aktywny udział w rozwoju aplikacji i jej poszczególnych komponentów.
+
+Błędy, sugestie oraz propozycje zmian można zgłaszać w systemie GitHub Issues:
+
+[Zgłoś problem lub zaproponuj funkcjonalność](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/issues)
+
+### Wsparcie finansowe i sprzętowe
+
+Możliwe jest również wsparcie projektu poprzez:
+
+- Przekazanie lub odsprzedaż urządzenia iPhone na potrzeby rozwoju wersji iOS.
+- Dofinansowanie zakupu sprzętu.
+- Wsparcie w opłaceniu członkostwa Apple Developer Program.
+- Inne formy wsparcia finansowego.
+
+W przypadku chęci udzielenia wsparcia finansowego lub sprzętowego prosimy o bezpośredni kontakt z twórcami projektu.
+
+---
+
+**Każda forma pomocy jest dla nas cenna.** Niezależnie od tego, czy zdecydujesz się pomóc w programowaniu, testowaniu, zgłaszaniu błędów, czy wesprzeć nas sprzętowo lub finansowo – dziękujemy za zainteresowanie i zaangażowanie w rozwój Gork
