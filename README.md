@@ -60,39 +60,10 @@ Repozytorium projektu:
 
 [gorkasklep-ios](https://youtu.be/dQw4w9WgXcQ)
 
-Tak poważnie rozwój wersji na system iOS jest obecnie ograniczony ze względów sprzętowych. Główny twórca projektu nie posiada urządzenia iPhone, a posiadany MacBook nie zapewnia wystarczającej wydajności do komfortowego korzystania z symulatora iOS.
-
-### Poszukiwany sprzęt
-
-W związku z powyższym poszukujemy używanego urządzenia iPhone w jednym z następujących wariantów:
-
-- iPhone 11, 12 lub 13.
-- iPhone SE 2. lub 3. generacji.
-
-Urządzenie nie musi być w idealnym stanie wizualnym. Dopuszczalne są między innymi uszkodzenia tylnej obudowy, drobne uszkodzenia ekranu czy niesprawny moduł Face ID.
-
-Najważniejsze wymagania to:
-
-- Pełna sprawność techniczna podstawowych podzespołów.
-- Brak blokady aktywacyjnej iCloud.
-- Możliwość normalnego uruchomienia i korzystania z systemu.
-- Możliwie niska cena zakupu.
-
-Osoby posiadające takie urządzenie na sprzedaż lub mogące pomóc w jego pozyskaniu prosimy o kontakt przez Discord:
-
-**Discord:** `danielkub`
-
-### Apple Developer Program
-
-Dodatkowym elementem potrzebnym do rozwoju i dystrybucji aplikacji jest członkostwo w programie **Apple Developer Program**.
-
-Roczny koszt członkostwa wynosi 99 USD (około 429 zł, zależnie od kursu walut i sposobu rozliczenia).
-
-Program umożliwia między innymi dystrybucję wersji testowych aplikacji za pośrednictwem platformy TestFlight, co pozwoliłoby udostępniać aplikację testerom również poza lokalnym środowiskiem programistycznym.
-
-W związku z tym zachęcamy do wsparcia projektu zarówno poprzez przekazanie sprawnego urządzenia iPhone, jak i pomoc w sfinansowaniu członkostwa Apple Developer Program.
+Tak poważnie pojawi sie w przyszłości
 
 ## 5. Możliwości wsparcia projektu
+
 
 Rozwój Gorkasklep nie wymaga wyłącznie wsparcia finansowego. Każda forma zaangażowania może przyczynić się do poprawy jakości i funkcjonalności aplikacji.
 
