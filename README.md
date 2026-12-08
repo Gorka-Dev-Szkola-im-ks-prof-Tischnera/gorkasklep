@@ -81,17 +81,6 @@ Błędy, sugestie oraz propozycje zmian można zgłaszać w systemie GitHub Issu
 
 [Zgłoś problem lub zaproponuj funkcjonalność](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/issues)
 
-### Wsparcie finansowe i sprzętowe
-
-Możliwe jest również wsparcie projektu poprzez:
-
-- Przekazanie lub odsprzedaż urządzenia iPhone na potrzeby rozwoju wersji iOS.
-- Dofinansowanie zakupu sprzętu.
-- Wsparcie w opłaceniu członkostwa Apple Developer Program.
-- Inne formy wsparcia finansowego.
-
-W przypadku chęci udzielenia wsparcia finansowego lub sprzętowego prosimy o bezpośredni kontakt z twórcami projektu.
-
 ---
 
 **Każda forma pomocy jest dla nas cenna.** Niezależnie od tego, czy zdecydujesz się pomóc w programowaniu, testowaniu, zgłaszaniu błędów, czy wesprzeć nas sprzętowo lub finansowo – dziękujemy za zainteresowanie i zaangażowanie w rozwój Gork
