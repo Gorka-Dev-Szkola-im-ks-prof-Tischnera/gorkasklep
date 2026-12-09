@@ -21,6 +21,7 @@ export default function Startup() {
       <Stack.Screen name="login/verify-otp" options={{ title: 'Weryfikacja OTP' }} />
       <Stack.Screen name="login/send-otp" options={{ title: 'Zresetuj hasło' }} />
       <Stack.Screen name="settings/index" options={{ title: 'Ustawienia' }} />
+      <Stack.Screen name="settings/devices" options={{ title: 'Twoje urządzenia' }} />
     </Stack><Toast /></>
   );
 }
