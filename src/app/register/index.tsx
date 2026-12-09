@@ -12,7 +12,7 @@ import { layout, spacing, typography, useAppTheme } from '../../theme';
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 type RegisterValues = {
-  login: string;
+  email: string;
   password: string;
   confirmPassword: string;
 };
@@ -24,12 +24,12 @@ export default function RegisterScreen() {
   const [submitted, setSubmitted] = useState(false);
   const router = useRouter();
   const hadFocus = useRef<Record<keyof RegisterValues, boolean>>({
-    login: false,
+    email: false,
     password: false,
     confirmPassword: false,
   });
   const { control, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
-    defaultValues: { login: '', password: '', confirmPassword: '' },
+    defaultValues: { email: '', password: '', confirmPassword: '' },
     mode: 'onTouched',
   });
 
@@ -38,7 +38,7 @@ export default function RegisterScreen() {
     else if (hadFocus.current[name]) onBlur();
   };
 
-  const onSubmit: SubmitHandler<RegisterValues> = async ({ login, password }) => {
+  const onSubmit: SubmitHandler<RegisterValues> = async ({ email, password }) => {
     setServerError(null);
     if (!API_URL) {
       setServerError('Brak adresu API (EXPO_PUBLIC_API_URL).');
@@ -46,9 +46,9 @@ export default function RegisterScreen() {
     }
 
     try {
-      await axios.post(`${API_URL}/api/auth/register`, { login: login.trim(), password });
+      await axios.post(`${API_URL}/api/auth/register`, { email: email.trim(), password });
       setSubmitted(true);
-      router.push({ pathname: '/register/otp', params: { login: login.trim() } });
+      router.push({ pathname: '/register/otp', params: { email: email.trim() } });
     } catch (error) {
       if (isAxiosError<{ message?: string; detail?: string }>(error)) {
         if (!error.response) {
@@ -56,9 +56,9 @@ export default function RegisterScreen() {
           return;
         }
         if(error.response.status === 401) {
-          await axios.get(`${API_URL}/api/auth/register/new-otp?email=${login.trim()}`,).catch(() => {
+          await axios.get(`${API_URL}/api/auth/register/new-otp?email=${email.trim()}`,).catch(() => {
           });
-          router.push({ pathname: '/register/otp', params: { login: login.trim() } });
+          router.push({ pathname: '/register/otp', params: { email: email.trim() } });
 
         }
         const detail = error.response.data?.detail;
@@ -80,14 +80,21 @@ export default function RegisterScreen() {
               ) : (
                 <>
                   <Text color={colors.onSurfaceVariant} style={typography.body}>Wpisz dane nowego konta.</Text>
-                  <Controller control={control} name="login"
-                    rules={{ required: 'Podaj login', validate: value => value.trim().length >= 3 || 'Minimum 3 znaki' }}
+                  <Controller control={control} name="email"
+                  rules={{
+                    required: 'Podaj email',
+                    validate: (value) => value.trim().length >= 3 || 'Minimum 3 znaki',
+                    pattern: {
+                      value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                      message: 'Podaj poprawny adres email',
+                      },
+                    }}
                     render={({ field }) => (
-                      <OutlinedTextField singleLine isError={!!errors.login} modifiers={[fillMaxWidth()]}
+                      <OutlinedTextField singleLine isError={!!errors.email} modifiers={[fillMaxWidth()]}
                         keyboardOptions={{ keyboardType: 'email', capitalization: 'none', autoCorrectEnabled: false, imeAction: 'next' }}
-                        onValueChange={field.onChange} onFocusChanged={handleFocus('login', field.onBlur)}>
-                        <OutlinedTextField.Label><Text>Login</Text></OutlinedTextField.Label>
-                        {errors.login && <OutlinedTextField.SupportingText><Text color={colors.error}>{errors.login.message}</Text></OutlinedTextField.SupportingText>}
+                        onValueChange={field.onChange} onFocusChanged={handleFocus('email', field.onBlur)}>
+                        <OutlinedTextField.Label><Text>Email</Text></OutlinedTextField.Label>
+                        {errors.email && <OutlinedTextField.SupportingText><Text color={colors.error}>{errors.email.message}</Text></OutlinedTextField.SupportingText>}
                       </OutlinedTextField>
                     )} />
                   <Controller control={control} name="password"

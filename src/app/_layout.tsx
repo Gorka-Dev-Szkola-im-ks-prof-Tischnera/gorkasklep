@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
 import { useAppTheme } from '../theme';
+import Toast from 'react-native-toast-message';
+
 export default function Startup() {
  
   const { colors } = useAppTheme();
   return (
-    <Stack
+    <><Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.onBackground,
@@ -16,6 +18,9 @@ export default function Startup() {
       <Stack.Screen name="login/index" options={{ title: 'Logowanie' }} />
       <Stack.Screen name="register/index" options={{ title: 'Rejestracja' }} />
       <Stack.Screen name="register/otp" options={{ title: 'Weryfikacja OTP' }} />
-    </Stack>
+      <Stack.Screen name="login/verify-otp" options={{ title: 'Weryfikacja OTP' }} />
+      <Stack.Screen name="login/send-otp" options={{ title: 'Zresetuj hasło' }} />
+      <Stack.Screen name="settings/index" options={{ title: 'Ustawienia' }} />
+    </Stack><Toast /></>
   );
 }

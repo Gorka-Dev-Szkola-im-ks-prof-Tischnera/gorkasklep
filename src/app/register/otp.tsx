@@ -19,8 +19,8 @@ import {
 } from '../../theme';
 
 export default function OTP() {
-  const { login: loginParam } = useLocalSearchParams<{
-    login?: string | string[];
+  const { email: loginParam } = useLocalSearchParams<{
+    email?: string | string[];
   }>();
 
   const router = useRouter();

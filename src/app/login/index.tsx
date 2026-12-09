@@ -22,7 +22,7 @@ import { layout, spacing, typography, useAppTheme } from '../../theme';
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 type LoginFormValues = {
-  login: string;
+  email: string;
   password: string;
 };
 
@@ -36,7 +36,7 @@ export default function LoginForm() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const hadFocus = useRef<Record<FieldName, boolean>>({
-    login: false,
+    email: false,
     password: false,
   });
 
@@ -51,11 +51,12 @@ export default function LoginForm() {
     };
 
   const {
-    control,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<LoginFormValues>({
-    defaultValues: { login: '', password: '' },
+  control,
+  handleSubmit,
+  getValues,
+  formState: { errors, isSubmitting },
+} = useForm<LoginFormValues>({
+    defaultValues: { email: '', password: '' },
     mode: 'onTouched',
     
   });
@@ -73,7 +74,7 @@ export default function LoginForm() {
 
     try {
       const response = await api.post('/api/auth/login', {
-        login: data.login.trim(),
+        email: data.email.trim(),
         password: data.password,
         device_name: Device.deviceName || Device.modelName || 'Nieznane urządzenie',
         device_type: Platform.OS,
@@ -103,7 +104,6 @@ export default function LoginForm() {
       setServerError(err instanceof Error ? err.message : 'Nieoczekiwany błąd.');
     }
   };
-
   return (
     <View style={[layout.screen, { backgroundColor: colors.background, paddingBottom: insets.bottom }]}>
       <KeyboardAvoidingView style={layout.screen} behavior="height">
@@ -122,15 +122,18 @@ export default function LoginForm() {
       <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
         <Controller
           control={control}
-          name="login"
+          name="email"
           rules={{
-            required: 'Podaj login',
-            minLength: { value: 3, message: 'Minimum 3 znaki' },
+            required: 'Podaj email',
+            pattern: {
+      value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+      message: 'Podaj poprawny adres email',
+    },
           }}
           render={({ field }) => (
             <OutlinedTextField
               singleLine
-              isError={!!errors.login}
+              isError={!!errors.email}
               modifiers={[fillMaxWidth()]}
               keyboardOptions={{
                 keyboardType: 'email',
@@ -139,14 +142,14 @@ export default function LoginForm() {
                 imeAction: 'next',
               }}
               onValueChange={field.onChange}
-              onFocusChanged={handleFocus('login', field)}
+              onFocusChanged={handleFocus('email', field)}
             >
               <OutlinedTextField.Label>
-                <Text>Login</Text>
+                <Text>Email</Text>
               </OutlinedTextField.Label>
-              {errors.login && (
+              {errors.email && (
                 <OutlinedTextField.SupportingText>
-                  <Text color={colors.error}>{errors.login.message}</Text>
+                  <Text color={colors.error}>{errors.email.message}</Text>
                 </OutlinedTextField.SupportingText>
               )}
             </OutlinedTextField>
@@ -199,9 +202,19 @@ export default function LoginForm() {
           
           <Text>{isSubmitting ? 'Logowanie…' : 'Zaloguj się'}</Text>
         </Button>
-        <OutlinedButton onClick={() => router.push('/login/send-otp')} modifiers={[fillMaxWidth()]} >
-          <Text>Wyślij kod weryfikacyjny</Text>
-        </OutlinedButton>
+        <OutlinedButton
+  onClick={() =>
+    router.push({
+      pathname: '/login/send-otp',
+      params: {
+        email: getValues('email').trim(),
+      },
+    })
+  }
+  modifiers={[fillMaxWidth()]}
+>
+  <Text>Nie pamiętasz hasła?</Text>
+</OutlinedButton>
       </Column>
     </Host>
         </ScrollView>

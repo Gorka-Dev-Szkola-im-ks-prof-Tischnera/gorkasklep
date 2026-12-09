@@ -71,7 +71,7 @@ export default function ResetPassword() {
     setIsSubmitting(true);
 
     try {
-      await axios.post(`${apiUrl}/api/auth/reset-password/verify`, {
+      await axios.post(`${apiUrl}api/auth/reset-password/verify`, {
         email,
         code,
         new_password: newPassword,

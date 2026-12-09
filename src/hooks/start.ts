@@ -2,6 +2,8 @@
 import axios from 'axios';
 import { getAccessToken, setAccessToken } from '../api/client';
 import { clearRefreshToken, readRefreshToken, saveRefreshToken } from '../api/refreshToken';
+import Toast from 'react-native-toast-message';
+
 
 async function testAccessToken(): Promise<boolean> {
   const accessToken = getAccessToken();
@@ -17,14 +19,19 @@ async function testAccessToken(): Promise<boolean> {
   }
 
   try {
-    await axios.get(`${apiUrl}/api/me`, {
+    await axios.get(`${apiUrl}api/me`, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
     });
     return true;
   } catch (error) {
+    if(axios.isAxiosError(error) && error.response?.status === 401) {
+      console.log('Access token is invalid or expired. Attempting to refresh...');
+    }
+    else {
     console.error('Access token validation failed:', error);
+    }
     return false;
   }
 }
@@ -45,7 +52,7 @@ async function testRefreshToken(): Promise<boolean> {
     }
 
     const response = await axios.post(
-      `${apiUrl}/api/auth/session_token`,
+      `${apiUrl}api/auth/session_token`,
       '',
       {
         headers: {
@@ -67,6 +74,12 @@ async function testRefreshToken(): Promise<boolean> {
   } catch (error) {
     if(axios.isAxiosError(error) && error.response?.status === 401) {
       console.log('Refresh token is invalid or expired. Deleting refresh token from SecureStore.');
+            Toast.show({
+  type: 'error',
+  text1: 'Sesja wygasła',
+  text2: 'Zaloguj się ponownie.',
+});
+      console.log('Toast shown: Sesja wygasła. Zaloguj się ponownie.');
       await clearRefreshToken();
     } else {
       console.error('Error while validating refresh token:', error);
