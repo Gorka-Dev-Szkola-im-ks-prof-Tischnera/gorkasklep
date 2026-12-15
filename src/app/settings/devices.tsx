@@ -1,5 +1,4 @@
 import { View, Text, Pressable, FlatList } from 'react-native';
-// @ts-expect-error path alias or untyped module
 import { Ionicons } from '@expo/vector-icons'; 
 import axios from 'axios';
 import { useCallback, useEffect, useState } from 'react';

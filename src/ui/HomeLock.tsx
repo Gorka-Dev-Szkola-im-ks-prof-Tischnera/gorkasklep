@@ -17,7 +17,7 @@ export default function Menu() {
     const success = await signIn();
 
     if (success) {
-      router.replace('/'); // Zmień na trasę po zalogowaniu
+      router.replace('/'); 
     }
   };
 

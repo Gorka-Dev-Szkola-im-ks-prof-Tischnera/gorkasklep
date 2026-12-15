@@ -10,13 +10,15 @@ import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { isAxiosError, type AxiosError } from 'axios';
 import * as Device from 'expo-device';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, setAccessToken } from '../../api/client';
 import { saveRefreshToken } from '../../api/refreshToken';
 import { layout, spacing, typography, useAppTheme } from '../../theme';
+import {getAccessToken} from "../../api/client";
+import {readRefreshToken} from "../../api/refreshToken";
 
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
@@ -33,12 +35,22 @@ export default function LoginForm() {
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
 
+
   const [serverError, setServerError] = useState<string | null>(null);
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const hadFocus = useRef<Record<FieldName, boolean>>({
     email: false,
     password: false,
   });
+  useEffect(() => {
+    const checkAuthentication = async () => {
+      if (getAccessToken() || await readRefreshToken()) {
+        router.replace('/');
+      }
+    };
+
+    void checkAuthentication();
+  }, [router]);
 
   const handleFocus =
     (name: FieldName, field: { onBlur: () => void }) =>
