@@ -10,7 +10,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "eu.gorka.gorkasklep"
+      "bundleIdentifier": "eu.gorka.gorkamarket"
     },
     "android": {
       "adaptiveIcon": {
@@ -20,7 +20,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "eu.gorka.gorkasklep"
+      "package": "eu.gorka.gorkamarket"
     },
     "web": {
       "output": "server",
