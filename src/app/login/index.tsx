@@ -7,21 +7,16 @@ import {
   Text
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { isAxiosError, type AxiosError } from 'axios';
-import * as Device from 'expo-device';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api, setAccessToken } from '../../api/client';
-import { saveRefreshToken } from '../../api/refreshToken';
+import { API_URL, api, EMAIL_PATTERN, getErrorMessage, storeSession } from '../../api/client';
+import { deviceInfo } from '../../api/session';
 import { layout, spacing, typography, useAppTheme } from '../../theme';
-import {getAccessToken} from "../../api/client";
-import {readRefreshToken} from "../../api/refreshToken";
 
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 type LoginFormValues = {
   email: string;
@@ -37,20 +32,10 @@ export default function LoginForm() {
 
 
   const [serverError, setServerError] = useState<string | null>(null);
-  const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const hadFocus = useRef<Record<FieldName, boolean>>({
     email: false,
     password: false,
   });
-  useEffect(() => {
-    const checkAuthentication = async () => {
-      if (getAccessToken() || await readRefreshToken()) {
-        router.replace('/');
-      }
-    };
-
-    void checkAuthentication();
-  }, [router]);
 
   const handleFocus =
     (name: FieldName, field: { onBlur: () => void }) =>
@@ -73,10 +58,12 @@ export default function LoginForm() {
     
   });
 
+  // Blokada przed podwójnym wysłaniem (tap + „Enter”), które tworzyło dwie sesje naraz.
+  const submitLock = useRef(false);
+
   const onSubmit: SubmitHandler<LoginFormValues> = async (data) => {
+    if (submitLock.current) return;
     setServerError(null);
-    setAccountEmail(null);
-    setAccessToken(null);
 
     if (!API_URL) {
       console.warn('EXPO_PUBLIC_API_URL jest puste - .env nie został wczytany');
@@ -84,36 +71,19 @@ export default function LoginForm() {
       return;
     }
 
+    submitLock.current = true;
     try {
       const response = await api.post('/api/auth/login', {
         email: data.email.trim(),
         password: data.password,
-        device_name: Device.deviceName || Device.modelName || 'Nieznane urządzenie',
-        device_type: Platform.OS,
+        ...deviceInfo(),
       });
-      const { access_token, refresh_token } = response.data;
-      if (typeof access_token !== 'string' || !access_token.trim() ||
-          typeof refresh_token !== 'string' || !refresh_token.trim()) {
-        throw new Error('Serwer nie zwrócił poprawnych tokenów.');
-      }
-      await saveRefreshToken(refresh_token);
-      setAccessToken(access_token);
-      router.push('/');
+      // Stack.Protected w _layout.tsx sam zdejmie ekrany logowania i pokaże ekran główny.
+      await storeSession(response.data);
     } catch (err) {
-      if (isAxiosError(err)) {
-
-        if (!err.response) {
-          setServerError(`Brak połączenia z serwerem (${err.code ?? err.message}).`);
-          return;
-        }
-
-        const errorData = (err as AxiosError<{ message?: string; detail?: string }>).response?.data;
-        const message = errorData?.detail ?? errorData?.message;
-        setServerError(message ?? `Błąd zapytania (HTTP ${err.response?.status}).`);
-        return;
-      }
-
-      setServerError(err instanceof Error ? err.message : 'Nieoczekiwany błąd.');
+      setServerError(getErrorMessage(err, 'Nie udało się zalogować'));
+    } finally {
+      submitLock.current = false;
     }
   };
   return (
@@ -138,7 +108,7 @@ export default function LoginForm() {
           rules={{
             required: 'Podaj email',
             pattern: {
-      value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+      value: EMAIL_PATTERN,
       message: 'Podaj poprawny adres email',
     },
           }}
@@ -204,12 +174,11 @@ export default function LoginForm() {
         />
 
         {serverError && <Text color={colors.error}>{serverError}</Text>}
-        {accountEmail && <Text color={colors.onBackground}>Zalogowano jako {accountEmail}</Text>}
 
         <Button
           enabled={!isSubmitting}
           modifiers={[fillMaxWidth()]}
-          onClick={handleSubmit(onSubmit)}
+          onClick={() => void handleSubmit(onSubmit)()}
         >
           
           <Text>{isSubmitting ? 'Logowanie…' : 'Zaloguj się'}</Text>

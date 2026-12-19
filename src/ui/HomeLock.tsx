@@ -11,14 +11,11 @@ export default function Menu() {
   const router = useRouter();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
-  const { signIn, isLoading } = useGoogleAuth();
+  const { signIn, isLoading, error } = useGoogleAuth();
 
-  const handleGoogleLogin = async () => {
-    const success = await signIn();
-
-    if (success) {
-      router.replace('/'); 
-    }
+  // Po udanym logowaniu src/app/index.tsx sam przełączy się na ekran główny.
+  const handleGoogleLogin = () => {
+    void signIn();
   };
 
   return (
@@ -79,6 +76,11 @@ export default function Menu() {
             Zaloguj się przez Google
           </RNText>
         </Pressable>
+        {error && (
+          <RNText style={{ color: colors.error, marginTop: spacing.small, textAlign: 'center' }}>
+            {error}
+          </RNText>
+        )}
       </View>
     </View>
   );

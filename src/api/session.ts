@@ -1,0 +1,29 @@
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import * as Device from 'expo-device';
+import { Platform } from 'react-native';
+import { api, clearSession, getAccessToken } from './client';
+
+/** Etykieta urządzenia widoczna na liście „Twoje urządzenia”. */
+export function deviceInfo() {
+  return {
+    device_name: Device.deviceName || Device.modelName || 'Nieznane urządzenie',
+    device_type: Platform.OS,
+  };
+}
+
+/** Unieważnia sesję na serwerze, wylogowuje z Google i czyści tokeny lokalnie. */
+export async function signOut() {
+  try {
+    if (getAccessToken()) await api.delete('/api/auth/logout');
+  } catch (error) {
+    console.error('Błąd podczas wylogowywania na serwerze:', error);
+  }
+
+  try {
+    await GoogleSignin.signOut();
+  } catch {
+    // Użytkownik nie był zalogowany przez Google albo Google Sign-In nie jest skonfigurowany.
+  }
+
+  await clearSession();
+}

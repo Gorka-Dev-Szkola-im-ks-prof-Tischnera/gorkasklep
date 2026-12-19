@@ -1,6 +1,7 @@
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
+import { getAuthStatus, setAuthStatus, subscribeAuth } from '../api/client';
 import Startup from '../hooks/start';
 import Menu from '../ui/HomeLock';
 import HomeUnlock from '../ui/HomeUnlock';
@@ -8,55 +9,29 @@ import HomeUnlock from '../ui/HomeUnlock';
 void SplashScreen.preventAutoHideAsync().catch(console.warn);
 
 export default function Index() {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  // Ekran reaguje na zalogowanie/wylogowanie, nie trzeba go ponownie montować.
+  const status = useSyncExternalStore(subscribeAuth, getAuthStatus);
 
   useEffect(() => {
-    let active = true;
+    if (getAuthStatus() !== 'unknown') return;
 
-    async function initialize() {
-      try {
-        const result = await Startup();
-        console.log('Startup complete:', result);
-
-        if (active) {
-          setIsAuthenticated(result);
-        }
-      } catch (error) {
+    Startup()
+      .then((ok) => {
+        if (!ok && getAuthStatus() === 'unknown') setAuthStatus('signedOut');
+      })
+      .catch((error) => {
         console.error('Startup failed:', error);
-
-        if (active) {
-          setIsAuthenticated(false);
-        }
-      }
-    }
-
-    void initialize();
-
-    return () => {
-      active = false;
-    };
+        setAuthStatus('signedOut');
+      });
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated === null) return;
+    if (status === 'unknown') return;
+    SplashScreen.hideAsync().catch((error) => {
+      console.error('Nie udało się ukryć splasha:', error);
+    });
+  }, [status]);
 
-    async function hideSplash() {
-      try {
-        await SplashScreen.hideAsync();
-        console.log('Splash został ukryty');
-      } catch (error) {
-        console.error('Nie udało się ukryć splasha:', error);
-      }
-    }
-
-    void hideSplash();
-  }, [isAuthenticated]);
-
-  if (isAuthenticated === null) {
-    return null;
-  }
-
-  return (
-    isAuthenticated ? <HomeUnlock /> : <Menu />
-  );
+  if (status === 'unknown') return null;
+  return status === 'signedIn' ? <HomeUnlock /> : <Menu />;
 }

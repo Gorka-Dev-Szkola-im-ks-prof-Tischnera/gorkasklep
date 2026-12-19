@@ -1,15 +1,15 @@
 import { Button, Column, Host, OutlinedTextField, Text } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import axios, { isAxiosError } from 'axios';
+import { isAxiosError } from 'axios';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '../../api/client';
 import { layout, spacing, typography, useAppTheme } from '../../theme';
 
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 type RegisterValues = {
   email: string;
@@ -45,27 +45,27 @@ export default function RegisterScreen() {
       return;
     }
 
-    try {
-      await axios.post(`${API_URL}/api/auth/register`, { email: email.trim(), password });
-      setSubmitted(true);
-      router.push({ pathname: '/register/otp', params: { email: email.trim() } });
-    } catch (error) {
-      if (isAxiosError<{ message?: string; detail?: string }>(error)) {
-        if (!error.response) {
-          setServerError('Brak połączenia z serwerem. Spróbuj ponownie.');
-          return;
-        }
-        if(error.response.status === 401) {
-          await axios.get(`${API_URL}/api/auth/register/new-otp?email=${email.trim()}`,).catch(() => {
-          });
-          router.push({ pathname: '/register/otp', params: { email: email.trim() } });
+    const trimmedEmail = email.trim();
+    const goToOtp = () => router.push({ pathname: '/register/otp', params: { email: trimmedEmail } });
 
+    try {
+      await api.post('/api/auth/register', { email: trimmedEmail, password });
+      setSubmitted(true);
+      goToOtp();
+    } catch (error) {
+      const detail = isAxiosError<{ detail?: unknown }>(error) ? error.response?.data?.detail : undefined;
+      // 409 + „nie przeszło weryfikacji”: konto istnieje, ale e-mail nie jest potwierdzony → wyślij nowy kod.
+      if (isAxiosError(error) && error.response?.status === 409 &&
+          typeof detail === 'string' && detail.includes('weryfikacji')) {
+        try {
+          await api.post('/api/auth/register/new-otp', { email: trimmedEmail });
+        } catch (otpError) {
+          console.warn('Nie udało się wysłać nowego kodu:', otpError);
         }
-        const detail = error.response.data?.detail;
-        setServerError(error.response.data?.message ?? (typeof detail === 'string' ? detail : `Błąd rejestracji (HTTP ${error.response.status}).`));
+        goToOtp();
         return;
       }
-      setServerError('Nieoczekiwany błąd. Spróbuj ponownie.');
+      setServerError(getErrorMessage(error, 'Błąd rejestracji'));
     }
   };
 
@@ -83,9 +83,8 @@ export default function RegisterScreen() {
                   <Controller control={control} name="email"
                   rules={{
                     required: 'Podaj email',
-                    validate: (value) => value.trim().length >= 3 || 'Minimum 3 znaki',
                     pattern: {
-                      value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                      value: EMAIL_PATTERN,
                       message: 'Podaj poprawny adres email',
                       },
                     }}

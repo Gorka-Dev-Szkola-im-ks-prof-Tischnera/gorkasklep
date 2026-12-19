@@ -7,7 +7,7 @@ import {
   useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import axios from 'axios';
+import { API_URL, api, getErrorMessage } from '../../api/client';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -34,7 +34,6 @@ export default function OTP() {
     if (isSubmitting) return;
 
     const code = otpCode.get().trim();
-    const apiUrl = process.env.EXPO_PUBLIC_API_URL;
 
     if (!login) {
       Alert.alert('Brak danych', 'Brakuje adresu e-mail.');
@@ -46,7 +45,7 @@ export default function OTP() {
       return;
     }
 
-    if (!apiUrl) {
+    if (!API_URL) {
       Alert.alert('Błąd konfiguracji', 'Brak EXPO_PUBLIC_API_URL.');
       return;
     }
@@ -54,25 +53,17 @@ export default function OTP() {
     setIsSubmitting(true);
 
     try {
-      await axios.post(`${apiUrl}/api/auth/verify-email`, {
+      await api.post('/api/auth/verify-email', {
         email: login,
         code,
       });
 
       Alert.alert('Gotowe', 'Kod OTP został zweryfikowany.');
-      router.push({ pathname: '/login', params: { login } });
+      // Rejestracja i OTP schodzą ze stosu, żeby „wstecz” z logowania nie wracało do kodu.
+      router.dismissAll();
+      router.push('/login');
     } catch (error) {
-      // eslint-disable-next-line import/no-named-as-default-member
-      const detail = axios.isAxiosError<{ detail?: unknown }>(error)
-        ? error.response?.data?.detail
-        : undefined;
-
-      Alert.alert(
-        'Błąd weryfikacji OTP',
-        typeof detail === 'string' && detail.trim()
-          ? detail
-          : 'Nie udało się zweryfikować kodu.',
-      );
+      Alert.alert('Błąd weryfikacji OTP', getErrorMessage(error, 'Nie udało się zweryfikować kodu'));
     } finally {
       setIsSubmitting(false);
     }

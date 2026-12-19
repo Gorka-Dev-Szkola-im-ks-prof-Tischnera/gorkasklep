@@ -7,7 +7,7 @@ import {
     useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import axios from 'axios';
+import { API_URL, api, getErrorMessage } from '../../api/client';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -38,7 +38,6 @@ export default function ResetPassword() {
     const code = otpCode.get().trim();
     const newPassword = password.get();
     const confirmation = confirmPassword.get();
-    const apiUrl = process.env.EXPO_PUBLIC_API_URL;
 
     if (!email) {
       Alert.alert(
@@ -63,7 +62,7 @@ export default function ResetPassword() {
       return;
     }
 
-    if (!apiUrl) {
+    if (!API_URL) {
       Alert.alert('Błąd konfiguracji', 'Brak EXPO_PUBLIC_API_URL.');
       return;
     }
@@ -71,26 +70,16 @@ export default function ResetPassword() {
     setIsSubmitting(true);
 
     try {
-      await axios.post(`${apiUrl}api/auth/reset-password/verify`, {
+      await api.post('/api/auth/reset-password/verify', {
         email,
         code,
         new_password: newPassword,
       });
 
       Alert.alert('Gotowe', 'Hasło zostało zmienione.');
-      router.replace({ pathname: '/login', params: { login: email } });
+      router.replace('/login');
     } catch (error) {
-      // eslint-disable-next-line import/no-named-as-default-member
-      const detail = axios.isAxiosError<{ detail?: unknown }>(error)
-        ? error.response?.data?.detail
-        : undefined;
-
-      Alert.alert(
-        'Nie udało się zmienić hasła',
-        typeof detail === 'string' && detail.trim()
-          ? detail
-          : 'Sprawdź kod i spróbuj ponownie.',
-      );
+      Alert.alert('Nie udało się zmienić hasła', getErrorMessage(error, 'Sprawdź kod i spróbuj ponownie'));
     } finally {
       setIsSubmitting(false);
     }

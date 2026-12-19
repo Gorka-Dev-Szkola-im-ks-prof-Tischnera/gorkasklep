@@ -1,9 +1,39 @@
-import { create } from 'axios';
+import axios, { create, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { clearRefreshToken, readRefreshToken, saveRefreshToken } from './refreshToken';
+
+// Bez końcowego ukośnika: wszystkie ścieżki w aplikacji zaczynają się od "/api/...".
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 
 export const api = create({
-  baseURL: process.env.EXPO_PUBLIC_API_URL,
+  baseURL: API_URL,
   timeout: 15_000,
 });
+
+// ---- Stan logowania (obserwowany przez src/app/index.tsx) ----
+
+export type AuthStatus = 'unknown' | 'signedIn' | 'signedOut';
+
+let authStatus: AuthStatus = 'unknown';
+const listeners = new Set<() => void>();
+
+export function getAuthStatus(): AuthStatus {
+  return authStatus;
+}
+
+export function subscribeAuth(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function setAuthStatus(status: AuthStatus) {
+  if (authStatus === status) return;
+  authStatus = status;
+  listeners.forEach((listener) => listener());
+}
+
+// ---- Tokeny ----
 
 let accessToken: string | null = null;
 
@@ -11,9 +41,110 @@ export function getAccessToken(): string | null {
   return accessToken;
 }
 
-// Access token lives in memory; refresh token is persisted separately in SecureStore.
+// Access token żyje tylko w pamięci; refresh token jest w SecureStore (refreshToken.ts).
 export function setAccessToken(token: string | null) {
   accessToken = token;
   if (token) api.defaults.headers.common.Authorization = `Bearer ${token}`;
   else delete api.defaults.headers.common.Authorization;
 }
+
+type TokenResponse = { access_token?: unknown; refresh_token?: unknown };
+
+/** Zapisuje parę tokenów z odpowiedzi logowania/odświeżenia i oznacza użytkownika jako zalogowanego. */
+export async function storeSession(data: TokenResponse) {
+  const { access_token, refresh_token } = data;
+  if (typeof access_token !== 'string' || !access_token.trim() ||
+      typeof refresh_token !== 'string' || !refresh_token.trim()) {
+    throw new Error('Serwer nie zwrócił poprawnych tokenów.');
+  }
+  await saveRefreshToken(refresh_token);
+  setAccessToken(access_token);
+  setAuthStatus('signedIn');
+}
+
+/** Czyści tokeny lokalnie (bez zapytania do serwera). */
+export async function clearSession() {
+  setAccessToken(null);
+  await clearRefreshToken();
+  setAuthStatus('signedOut');
+}
+
+export type RefreshResult = 'ok' | 'expired' | 'failed';
+
+let refreshInProgress: Promise<RefreshResult> | undefined;
+
+async function doRefresh(): Promise<RefreshResult> {
+  const refreshToken = await readRefreshToken();
+  if (!refreshToken) return 'expired';
+
+  try {
+    // Zwykły axios, nie `api`: to zapytanie nie może przejść przez interceptor 401.
+    const response = await axios.post(`${API_URL}/api/auth/session_token`, '', {
+      headers: { 'refresh-token': refreshToken },
+      timeout: 15_000,
+    });
+    await storeSession(response.data);
+    return 'ok';
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 401) {
+      await clearSession();
+      return 'expired';
+    }
+    // Brak sieci / błąd serwera: zostawiamy refresh token, żeby spróbować później.
+    console.error('Odświeżenie sesji nie powiodło się:', error);
+    return 'failed';
+  }
+}
+
+/**
+ * Wymienia refresh token na nową parę tokenów. Równoległe wywołania dzielą jedno zapytanie,
+ * bo backend rotuje refresh token i drugie użycie starego traktuje jako kradzież.
+ */
+export function refreshSession(): Promise<RefreshResult> {
+  refreshInProgress ??= doRefresh().finally(() => {
+    refreshInProgress = undefined;
+  });
+  return refreshInProgress;
+}
+
+// Wywoływane, gdy sesja wygaśnie w trakcie używania aplikacji (ustawia src/app/_layout.tsx).
+let onSessionExpired: (() => void) | undefined;
+export function setOnSessionExpired(handler: (() => void) | undefined) {
+  onSessionExpired = handler;
+}
+
+type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
+
+// Po 401 jednorazowo odświeżamy sesję i ponawiamy zapytanie.
+api.interceptors.response.use(undefined, async (error) => {
+  const config = isAxiosError(error) ? (error.config as RetriableConfig | undefined) : undefined;
+  const isAuthEndpoint = config?.url?.startsWith('/api/auth/') && !config.url.startsWith('/api/auth/logout');
+
+  if (!config || error.response?.status !== 401 || config._retried || isAuthEndpoint) {
+    throw error;
+  }
+
+  config._retried = true;
+  const result = await refreshSession();
+  if (result !== 'ok') {
+    if (result === 'expired') onSessionExpired?.();
+    throw error;
+  }
+
+  config.headers.Authorization = `Bearer ${accessToken}`;
+  return api(config);
+});
+
+/** Komunikat błędu do pokazania użytkownikowi (FastAPI zwraca `{ detail }`). */
+export function getErrorMessage(error: unknown, fallback: string): string {
+  if (isAxiosError<{ detail?: unknown; message?: unknown }>(error)) {
+    if (!error.response) return 'Brak połączenia z serwerem. Spróbuj ponownie.';
+    const { detail, message } = error.response.data ?? {};
+    if (typeof detail === 'string' && detail.trim()) return detail;
+    if (typeof message === 'string' && message.trim()) return message;
+    return `${fallback} (HTTP ${error.response.status}).`;
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

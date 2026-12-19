@@ -8,7 +8,7 @@ import {
   useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import axios from 'axios';
+import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '../../api/client';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -42,19 +42,18 @@ export default function ForgotPassword() {
     if (isSubmitting) return;
 
     const emailValue = email.get().trim();
-    const apiUrl = process.env.EXPO_PUBLIC_API_URL;
 
     if (!emailValue) {
       Alert.alert('Brak adresu e-mail', 'Wpisz adres e-mail.');
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
+    if (!EMAIL_PATTERN.test(emailValue)) {
       Alert.alert('Niepoprawny email', 'Podaj poprawny adres e-mail.');
       return;
     }
 
-    if (!apiUrl) {
+    if (!API_URL) {
       Alert.alert(
         'Błąd konfiguracji',
         'Brak EXPO_PUBLIC_API_URL.',
@@ -65,15 +64,7 @@ export default function ForgotPassword() {
     setIsSubmitting(true);
 
     try {
-      await axios.post(
-        `${apiUrl}api/auth/reset-password`,
-        null,
-        {
-          params: {
-            email: emailValue,
-          },
-        },
-      );
+      await api.post('/api/auth/reset-password', { email: emailValue });
 
       router.push({
         pathname: '/login/verify-otp',
@@ -82,16 +73,7 @@ export default function ForgotPassword() {
         },
       });
     } catch (error) {
-      const detail = axios.isAxiosError<{ detail?: unknown }>(error)
-        ? error.response?.data?.detail
-        : undefined;
-
-      Alert.alert(
-        'Nie udało się wysłać kodu',
-        typeof detail === 'string' && detail.trim()
-          ? detail
-          : 'Spróbuj ponownie.',
-      );
+      Alert.alert('Nie udało się wysłać kodu', getErrorMessage(error, 'Spróbuj ponownie'));
     } finally {
       setIsSubmitting(false);
     }

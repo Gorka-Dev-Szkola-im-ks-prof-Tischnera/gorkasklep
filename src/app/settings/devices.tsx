@@ -1,22 +1,22 @@
-import { View, Text, Pressable, FlatList } from 'react-native';
-import { Ionicons } from '@expo/vector-icons'; 
-import axios from 'axios';
+import { Ionicons } from '@expo/vector-icons';
+import { Button, Host, Text as ComposeText } from '@expo/ui/jetpack-compose';
+import type { MaterialColors } from '@expo/ui/jetpack-compose';
 import { useCallback, useEffect, useState } from 'react';
-import { getAccessToken } from '@/api/client';
+import { FlatList, Text, View } from 'react-native';
+import Toast from 'react-native-toast-message';
+import { api, getErrorMessage } from '@/api/client';
 import NavigatorBar from '@/ui/NavigatorBar';
-import { Host } from '@expo/ui/jetpack-compose';
 import { useAppTheme } from '../../theme';
-import { Button } from '@expo/ui/jetpack-compose';
 
 type Device = {
   id: string;
-  device_name: string;
-  device_type: 'android' | 'ios' | string;
+  device_name: string | null;
+  device_type: 'android' | 'ios' | string | null;
   is_this_device: boolean;
   is_logged_out: boolean;
 };
 
-function DeviceIcon({ type, color }: { type: string; color: string }) {
+function DeviceIcon({ type, color }: { type: string | null; color: string }) {
   const name =
     type === 'android'
       ? 'logo-android'
@@ -29,10 +29,12 @@ function DeviceIcon({ type, color }: { type: string; color: string }) {
 function DeviceListItem({
   device,
   colors,
+  scheme,
   onLogout,
 }: {
   device: Device;
-  colors: any;
+  colors: MaterialColors;
+  scheme: 'light' | 'dark';
   onLogout: (deviceId: string) => void;
 }) {
   const isThis = device.is_this_device;
@@ -46,75 +48,83 @@ function DeviceListItem({
         marginHorizontal: 16,
         marginVertical: 6,
         borderRadius: 12,
-        backgroundColor: isThis ? 'rgba(76, 175, 80, 0.15)' : colors.card ?? 'rgba(128,128,128,0.1)',
-        borderWidth: isThis ? 1 : 0,
-        borderColor: 'rgba(76, 175, 80, 0.5)',
+        backgroundColor: isThis ? colors.primaryContainer : colors.surfaceContainer,
+        opacity: device.is_logged_out ? 0.6 : 1,
       }}
     >
-      <DeviceIcon type={device.device_type} color={colors.text ?? '#888'} />
+      <DeviceIcon
+        type={device.device_type}
+        color={isThis ? colors.onPrimaryContainer : colors.onSurfaceVariant}
+      />
 
       <View style={{ flex: 1, marginLeft: 12 }}>
-        <Text style={{ fontSize: 16, fontWeight: '600', color: colors.text }}>
-          {device.device_name}
+        <Text
+          style={{
+            fontSize: 16,
+            fontWeight: '600',
+            color: isThis ? colors.onPrimaryContainer : colors.onSurface,
+          }}
+        >
+          {device.device_name ?? 'Nieznane urządzenie'}
         </Text>
         {isThis && (
-          <Text style={{ fontSize: 12, color: '#4CAF50' }}>To urządzenie</Text>
+          <Text style={{ fontSize: 12, color: colors.onPrimaryContainer }}>To urządzenie</Text>
         )}
       </View>
 
-{!isThis && (
-  <Host matchContents>
-    {device.is_logged_out ? (
-      <Button enabled={false} onClick={() => {}}>
-        <Text>Wylogowano</Text>
-      </Button>
-    ) : (
-      <Button onClick={() => onLogout(device.id)}>
-        <Text>Wyloguj</Text>
-      </Button>
-    )}
-  </Host>
-)}
+      {!isThis && (
+        <Host matchContents colorScheme={scheme}>
+          <Button enabled={!device.is_logged_out} onClick={() => onLogout(device.id)}>
+            <ComposeText>{device.is_logged_out ? 'Wylogowano' : 'Wyloguj'}</ComposeText>
+          </Button>
+        </Host>
+      )}
     </View>
   );
 }
 
 export default function DevicesScreen() {
   const { scheme, colors } = useAppTheme();
-  const apiUrl = process.env.EXPO_PUBLIC_API_URL;
   const [devices, setDevices] = useState<Device[]>([]);
 
-  const getListDevices = useCallback(async () => {
-    try {
-      const accessToken = getAccessToken();
-      const response = await axios.get<Device[]>(`${apiUrl}api/user/devices`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      console.log('Devices fetched:', response.data);
-      setDevices(response.data);
-    } catch (e) {
-      console.error('Błąd pobierania urządzeń', e);
-    }
-  }, [apiUrl]);
-
-  async function logout_device(device_id: string) {
-  try {
-    const accessToken = getAccessToken();
-    await axios.delete(`${apiUrl}api/auth/logout/device`, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'session-id': device_id,
-      },
-    });
-    setDevices((prev) => prev.filter((d) => d.id !== device_id));
-  } catch (e) {
-    console.error('Błąd wylogowania urządzenia', e);
-  }
-}
+  const loadDevices = useCallback(async () => {
+    const response = await api.get<Device[]>('/api/user/devices');
+    return response.data;
+  }, []);
 
   useEffect(() => {
-    getListDevices();
-  }, [getListDevices]);
+    let active = true;
+    loadDevices()
+      .then((list) => {
+        if (active) setDevices(list);
+      })
+      .catch((error) => {
+        console.error('Błąd pobierania urządzeń', error);
+        Toast.show({
+          type: 'error',
+          text1: 'Nie udało się pobrać urządzeń',
+          text2: getErrorMessage(error, 'Spróbuj ponownie'),
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadDevices]);
+
+  async function logoutDevice(deviceId: string) {
+    try {
+      await api.delete('/api/auth/logout/device', { headers: { 'session-id': deviceId } });
+      // Backend zwraca wylogowane sesje jako „Wylogowano”; robimy tak samo zamiast usuwać z listy.
+      setDevices((prev) => prev.map((d) => (d.id === deviceId ? { ...d, is_logged_out: true } : d)));
+    } catch (error) {
+      console.error('Błąd wylogowania urządzenia', error);
+      Toast.show({
+        type: 'error',
+        text1: 'Nie udało się wylogować urządzenia',
+        text2: getErrorMessage(error, 'Spróbuj ponownie'),
+      });
+    }
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -123,7 +133,7 @@ export default function DevicesScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingVertical: 8 }}
         renderItem={({ item }) => (
-          <DeviceListItem device={item} colors={colors} onLogout={logout_device} />
+          <DeviceListItem device={item} colors={colors} scheme={scheme} onLogout={logoutDevice} />
         )}
       />
       <Host matchContents={{ vertical: true }} colorScheme={scheme} style={{ width: '100%' }}>
