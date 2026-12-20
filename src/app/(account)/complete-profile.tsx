@@ -22,7 +22,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAccountBlock, getErrorDetail, subscribeAccountBlock } from '@/api/accountBlock';
 import { api, getErrorMessage } from '@/api/client';
 import { signOut } from '@/api/session';
-import { GorkaButton } from '@/components/GorkaButton';
 import { useGorkaVerify } from '@/hooks/GorkaVerify';
 import { checkAccount } from '@/hooks/useAccountCheck';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
