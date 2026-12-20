@@ -117,10 +117,16 @@ export function setOnSessionExpired(handler: (() => void) | undefined) {
 
 type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
+// Endpointy /api/auth/*, które wymagają Bearera zalogowanego użytkownika. Pozostałe (logowanie,
+// rejestracja, OTP, wymiana kodu) zwracają 401 za złe dane, a nie za wygasły token.
+const AUTHENTICATED_AUTH_PATHS = ['/api/auth/logout', '/api/auth/gorkaapi/verify'];
+
 // Po 401 jednorazowo odświeżamy sesję i ponawiamy zapytanie.
 api.interceptors.response.use(undefined, async (error) => {
   const config = isAxiosError(error) ? (error.config as RetriableConfig | undefined) : undefined;
-  const isAuthEndpoint = config?.url?.startsWith('/api/auth/') && !config.url.startsWith('/api/auth/logout');
+  const url = config?.url ?? '';
+  const isAuthEndpoint =
+    url.startsWith('/api/auth/') && !AUTHENTICATED_AUTH_PATHS.some((path) => url.startsWith(path));
 
   if (!config || error.response?.status !== 401 || config._retried || isAuthEndpoint) {
     throw error;

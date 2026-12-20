@@ -1,0 +1,52 @@
+import { useCallback, useRef, useState } from 'react';
+import Toast from 'react-native-toast-message';
+
+import { getAuthStatus, getErrorMessage } from '@/api/client';
+import { GorkaError, verifyWithGorka } from '@/auth/gorkaapi';
+import { checkAccount } from '@/hooks/useAccountCheck';
+
+/**
+ * Stan przycisku „Zweryfikuj przez GorkaAPI” na ekranach blokady konta. Po sukcesie pokazuje
+ * `message` z backendu i odpytuje /api/user/me. Przekierowanie robi guard w src/app/_layout.tsx:
+ * `verified` / `admin` → 200 → zakładki; `uncreated_account` → 403 ACCOUNT_NOT_CREATED → profil.
+ */
+export function useGorkaVerify() {
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const inProgress = useRef(false);
+
+  const verify = useCallback(async (): Promise<boolean> => {
+    if (inProgress.current) return false;
+    inProgress.current = true;
+    setIsLoading(true);
+    setError(null);
+    setInfo(null);
+
+    try {
+      const result = await verifyWithGorka();
+      if (!result) return false; // użytkownik zamknął okno przeglądarki
+
+      if (result.message) Toast.show({ type: 'success', text1: result.message });
+      await checkAccount({ force: true });
+      return true;
+    } catch (err) {
+      // 401 bez możliwości odświeżenia: interceptor już wylogował i pokazał „Sesja wygasła”.
+      if (getAuthStatus() !== 'signedIn') return false;
+
+      if (err instanceof GorkaError) {
+        if (err.isInfo) setInfo(err.message);
+        else setError(err.message);
+      } else {
+        console.error('GorkaAPI Verify:', err);
+        setError(getErrorMessage(err, 'Nie udało się połączyć z GorkaAPI. Spróbuj ponownie.'));
+      }
+      return false;
+    } finally {
+      inProgress.current = false;
+      setIsLoading(false);
+    }
+  }, []);
+
+  return { verify, isLoading, error, info };
+}

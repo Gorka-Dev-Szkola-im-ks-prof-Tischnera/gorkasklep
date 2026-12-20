@@ -48,20 +48,6 @@ export default function Menu() {
       </View>
 
       <View style={layout.bottomActions}>
-        {/* Wytyczne GorkaAPI: ich przycisk jest pierwszy, gdy są inne sposoby logowania. */}
-        <GorkaButton onPress={() => void gorka.signIn()} busy={gorka.isLoading} disabled={isLoading} />
-        {(gorka.error || gorka.info) && (
-          <RNText
-            style={{
-              color: gorka.error ? colors.error : colors.onSurfaceVariant,
-              marginBottom: spacing.medium,
-              textAlign: 'center',
-            }}
-          >
-            {gorka.error ?? gorka.info}
-          </RNText>
-        )}
-
         <Host matchContents={{ vertical: true }} colorScheme={scheme}>
           <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
             <Button onClick={() => router.push('/login')} modifiers={[fillMaxWidth()]}>
@@ -70,6 +56,7 @@ export default function Menu() {
             <OutlinedButton onClick={() => router.push('/register')} modifiers={[fillMaxWidth()]}>
               <Text>Zarejestruj się</Text>
             </OutlinedButton>
+            <GorkaButton onPress={() => void gorka.signIn()} busy={gorka.isLoading} disabled={isLoading} />
           </Column>
         </Host>
 
@@ -94,6 +81,17 @@ export default function Menu() {
             Zaloguj się przez Google
           </RNText>
         </Pressable>
+        {(gorka.error || gorka.info) && (
+          <RNText
+            style={{
+              color: gorka.error ? colors.error : colors.onSurfaceVariant,
+              marginTop: spacing.small,
+              textAlign: 'center',
+            }}
+          >
+            {gorka.error ?? gorka.info}
+          </RNText>
+        )}
         {error && (
           <RNText style={{ color: colors.error, marginTop: spacing.small, textAlign: 'center' }}>
             {error}

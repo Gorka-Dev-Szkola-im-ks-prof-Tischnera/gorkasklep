@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getAccountBlock, subscribeAccountBlock } from '@/api/accountBlock';
 import { signOut } from '@/api/session';
+import { GorkaButton } from '@/components/GorkaButton';
+import { useGorkaVerify } from '@/hooks/GorkaVerify';
 import { checkAccount } from '@/hooks/useAccountCheck';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
@@ -14,16 +16,20 @@ const DEFAULT_MESSAGE = 'Konto nie zostało jeszcze zweryfikowane.';
 type ReloadInfo = 'unchanged' | 'error' | null;
 
 // Pokazywany przez guard w src/app/_layout.tsx, gdy backend zwróci 403 ACCOUNT_NOT_VERIFIED.
-// Gdy administracja zweryfikuje konto, /api/user/me odpowie 200 i guard sam wróci do zakładek
-// (a przy innym kodzie blokady przełączy na jego ekran).
+// Konto weryfikuje się przez GorkaAPI (useGorkaVerify) albo u administracji („Przeładuj ponownie”).
+// Gdy /api/user/me odpowie 200, guard sam wróci do zakładek (przy innym kodzie blokady przełączy
+// na jego ekran, np. profil po `uncreated_account`).
 export default function NotVerified() {
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const block = useSyncExternalStore(subscribeAccountBlock, getAccountBlock);
   const [checking, setChecking] = useState(false);
   const [info, setInfo] = useState<ReloadInfo>(null);
+  const gorka = useGorkaVerify();
+  const busy = checking || gorka.isLoading;
 
   async function reload() {
+    if (busy) return;
     setChecking(true);
     setInfo(null);
     try {
@@ -53,11 +59,17 @@ export default function NotVerified() {
               {block?.message || DEFAULT_MESSAGE}
             </Text>
             <Text color={colors.onSurfaceVariant} style={typography.body}>
-              Możesz zweryfikować konto u administracji. Po weryfikacji naciśnij „Przeładuj ponownie”.
+              Zweryfikuj konto przez GorkaAPI albo u administracji. Po weryfikacji u administracji naciśnij
+              „Przeładuj ponownie”.
             </Text>
             {info === 'unchanged' && (
               <Text color={colors.error} style={typography.body}>
                 Nic się nie zmieniło. Konto nadal nie jest zweryfikowane.
+              </Text>
+            )}
+            {(gorka.error || gorka.info) && (
+              <Text color={gorka.error ? colors.error : colors.onSurfaceVariant} style={typography.body}>
+                {gorka.error ?? gorka.info}
               </Text>
             )}
             {info === 'error' && (
@@ -72,10 +84,16 @@ export default function NotVerified() {
       <View style={layout.bottomActions}>
         <Host matchContents={{ vertical: true }} colorScheme={scheme}>
           <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
-            <Button enabled={!checking} onClick={() => void reload()} modifiers={[fillMaxWidth()]}>
+            <GorkaButton
+              label="Zweryfikuj przez GorkaAPI"
+              onPress={() => void gorka.verify()}
+              busy={gorka.isLoading}
+              disabled={checking}
+            />
+            <Button enabled={!busy} onClick={() => void reload()} modifiers={[fillMaxWidth()]}>
               <Text>{checking ? 'Sprawdzanie…' : 'Przeładuj ponownie'}</Text>
             </Button>
-            <OutlinedButton enabled={!checking} onClick={() => void signOut()} modifiers={[fillMaxWidth()]}>
+            <OutlinedButton enabled={!busy} onClick={() => void signOut()} modifiers={[fillMaxWidth()]}>
               <Text>Wyloguj się</Text>
             </OutlinedButton>
           </Column>

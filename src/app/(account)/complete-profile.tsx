@@ -22,6 +22,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAccountBlock, getErrorDetail, subscribeAccountBlock } from '@/api/accountBlock';
 import { api, getErrorMessage } from '@/api/client';
 import { signOut } from '@/api/session';
+import { GorkaButton } from '@/components/GorkaButton';
+import { useGorkaVerify } from '@/hooks/GorkaVerify';
 import { checkAccount } from '@/hooks/useAccountCheck';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
@@ -86,6 +88,8 @@ export default function CompleteProfile() {
   // Pole klasy jest tylko do odczytu; jego tekst ustawiamy po wybraniu pozycji z menu.
   const classLabel = useNativeState('');
   const [serverError, setServerError] = useState<string | null>(null);
+  // Skrót: po weryfikacji przez GorkaAPI profil zatwierdzi się od razu po zapisaniu.
+  const gorka = useGorkaVerify();
 
   const hadFocus = useRef<Record<TextFieldName, boolean>>({
     username: false,
@@ -252,10 +256,10 @@ export default function CompleteProfile() {
 
               {serverError && <Text color={colors.error}>{serverError}</Text>}
 
-              <Button enabled={!isSubmitting} modifiers={[fillMaxWidth()]} onClick={handleSubmit(onSubmit)}>
+              <Button enabled={!isSubmitting && !gorka.isLoading} modifiers={[fillMaxWidth()]} onClick={handleSubmit(onSubmit)}>
                 <Text>{isSubmitting ? 'Zapisywanie…' : 'Zapisz profil'}</Text>
               </Button>
-              <OutlinedButton enabled={!isSubmitting} modifiers={[fillMaxWidth()]} onClick={() => void signOut()}>
+              <OutlinedButton enabled={!isSubmitting && !gorka.isLoading} modifiers={[fillMaxWidth()]} onClick={() => void signOut()}>
                 <Text>Wyloguj się</Text>
               </OutlinedButton>
             </Column>

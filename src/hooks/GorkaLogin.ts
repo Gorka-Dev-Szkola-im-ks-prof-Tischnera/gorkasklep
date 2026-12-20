@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
 import { getErrorMessage, storeSession } from '@/api/client';
-import { GorkaLoginError, loginWithGorka } from '@/auth/gorkaapi';
+import { GorkaError, loginWithGorka } from '@/auth/gorkaapi';
 
 /**
  * Stan przycisku „Zaloguj przez GorkaAPI”. Po udanym logowaniu `storeSession()` ustawia status
@@ -27,7 +27,7 @@ export function useGorkaAuth() {
       await storeSession(tokens);
       return true;
     } catch (err) {
-      if (err instanceof GorkaLoginError) {
+      if (err instanceof GorkaError) {
         if (err.isInfo) setInfo(err.message);
         else setError(err.message);
       } else {

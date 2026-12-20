@@ -1,11 +1,20 @@
 # Gorkasklep (nazwa tymczasowa)
 
+Aplikacja mobilna z ogłoszeniami dla społeczności szkolnej. To repozytorium zawiera klienta na system **Android** (React Native + Expo), który korzysta z osobnego backendu w FastAPI.
+
 ## Spis treści
 1. [Założenia projektu](#1-założenia-projektu)
 2. [Backend](#2-backend)
 3. [Wersja na Android](#3-wersja-na-android)
+   - [Technologie](#technologie)
+   - [Aktualny stan prac](#aktualny-stan-prac)
+   - [Uruchomienie projektu](#uruchomienie-projektu)
+   - [Struktura projektu](#struktura-projektu)
+   - [Uwierzytelnianie i sesje](#uwierzytelnianie-i-sesje)
+   - [Plany rozwoju](#plany-rozwoju)
 4. [Wersja na iOS](#4-wersja-na-ios)
 5. [Możliwości wsparcia projektu](#5-możliwości-wsparcia-projektu)
+6. [Licencja](#6-licencja)
 
 ---
 
@@ -15,8 +24,9 @@ Gorkasklep to projekt aplikacji mobilnej, której celem jest stworzenie platform
 
 Do najważniejszych funkcjonalności aplikacji należą:
 
-- **System uwierzytelniania użytkowników** – własny system logowania i rejestracji, bez wykorzystania gotowych rozwiązań takich jak Supabase Auth czy Firebase Authentication. Uwierzytelnianie będzie realizowane z wykorzystaniem OAuth 2.0, z obsługą kont Google oraz Apple.
+- **System uwierzytelniania użytkowników** – własny system logowania i rejestracji, bez wykorzystania gotowych rozwiązań takich jak Supabase Auth czy Firebase Authentication. Uwierzytelnianie odbywa się z wykorzystaniem OAuth 2.0 / OpenID Connect, z obsługą kont Google, szkolnego konta GorkaAPI oraz (w przyszłości) Apple.
 - **Zarządzanie sesjami użytkowników** – obsługa kluczy Access Token oraz Refresh Token, identyfikacja urządzeń (Device Info), a także możliwość wylogowania użytkownika i zarządzania aktywnymi sesjami.
+- **Weryfikacja kont** – potwierdzenie, że użytkownik należy do społeczności szkolnej (przez konto GorkaAPI), oraz uzupełnienie profilu (nazwa użytkownika, imię, nazwisko, klasa).
 - **Publikowanie ogłoszeń** – możliwość dodawania i zarządzania własnymi ogłoszeniami.
 - **Weryfikacja ogłoszeń z wykorzystaniem AI** – automatyczna analiza publikowanych treści w celu ograniczenia niepożądanych lub niezgodnych z regulaminem materiałów.
 - **Zaawansowane wyszukiwanie** – system filtrów pozwalający na szybkie odnalezienie konkretnych ogłoszeń według wybranych kryteriów.
@@ -32,27 +42,141 @@ Repozytorium GitHub:
 
 [listing-app-backend](https://github.com/daniel-kub/listing-app-backend)
 
+Aplikacja komunikuje się z backendem wyłącznie przez REST API (ścieżki `/api/...`, treść żądań w formacie JSON). Cała wymiana tokenów z GorkaAPI odbywa się po stronie backendu – aplikacja nigdy nie przechowuje sekretów klienta OIDC.
+
 ## 3. Wersja na Android
 
-Aplikacja na system Android jest tworzona z wykorzystaniem **React Native oraz Expo**, z zastosowaniem biblioteki Expo Jetpack Compose.
+Aplikacja na system Android jest tworzona z wykorzystaniem **React Native oraz Expo**, z zastosowaniem biblioteki Expo UI (Jetpack Compose).
 
-Głównym założeniem jest uzyskanie interfejsu możliwie najbardziej zbliżonego do natywnego wyglądu czystego systemu Android, zgodnego z wytycznymi **Material Design 3**.
+Głównym założeniem jest uzyskanie interfejsu możliwie najbardziej zbliżonego do natywnego wyglądu czystego systemu Android, zgodnego z wytycznymi **Material Design 3**, łącznie z dynamicznymi kolorami Material You.
+
+### Technologie
+
+| Obszar | Rozwiązanie |
+| --- | --- |
+| Platforma | Expo SDK 58, React Native 0.88, React 19.3 (React Compiler) |
+| Interfejs | `@expo/ui/jetpack-compose` – natywne komponenty Material 3 |
+| Nawigacja | Expo Router (typowane trasy, `Stack.Protected`, natywne zakładki `NativeTabs`) |
+| Komunikacja z API | `axios` ze wspólnym klientem i automatycznym odświeżaniem tokenów |
+| Przechowywanie tokenów | `expo-secure-store` (Refresh Token), pamięć operacyjna (Access Token) |
+| Logowanie zewnętrzne | `@react-native-google-signin/google-signin`, `expo-web-browser` + PKCE (GorkaAPI) |
+| Formularze | `react-hook-form` |
+| Język | TypeScript |
 
 ### Aktualny stan prac
 
 Na obecnym etapie zaimplementowano:
 
-- Ekran logowania.
-- Ekran rejestracji.
-- Ekran odzyskiwania hasła.
+- Ekran powitalny z wyborem metody logowania.
+- Logowanie i rejestrację przy użyciu adresu e-mail i hasła, z potwierdzeniem adresu kodem OTP.
+- Odzyskiwanie hasła (wysłanie kodu OTP i ustawienie nowego hasła).
 - Logowanie za pośrednictwem konta Google.
-- Dolny pasek nawigacyjny (Bottom Navigation Bar).
-- Podstawowy ekran główny (obecnie pełniący funkcję demonstracyjną – „Hello World”).
-- Ekran ustawień zawierający opcję wylogowania.
+- Logowanie za pośrednictwem szkolnego konta **GorkaAPI** (OpenID Connect z PKCE).
+- Obsługę blokad konta zwracanych przez backend:
+  - ekran uzupełniania profilu (nazwa użytkownika, imię, nazwisko, wybór klasy),
+  - ekran konta niezweryfikowanego z możliwością weryfikacji przez GorkaAPI.
+- Natywny dolny pasek nawigacyjny (Material 3) z zakładkami: Strona główna, Wyszukiwanie, Ustawienia.
+- Ekran ustawień z opcją wylogowania.
+- Ekran „Twoje urządzenia” – lista aktywnych sesji z możliwością wylogowania wybranego urządzenia.
+- Automatyczne odświeżanie sesji i komunikat o jej wygaśnięciu.
 
-Aktualna implementacja wylogowania polega na usunięciu zapisanych kluczy uwierzytelniających oraz przekierowaniu użytkownika do ekranu początkowego.
+Ekran główny i wyszukiwanie są na razie ekranami zastępczymi – właściwe funkcje ogłoszeń zostaną dodane w kolejnych etapach.
+
+Wylogowanie unieważnia sesję po stronie backendu, usuwa zapisane klucze uwierzytelniające oraz wylogowuje z konta Google, a aplikacja automatycznie wraca do ekranu powitalnego.
 
 Projekt znajduje się na wczesnym etapie rozwoju, a kolejne funkcjonalności będą sukcesywnie dodawane.
+
+### Uruchomienie projektu
+
+**Wymagania:**
+
+- Node.js (wersja LTS) i npm,
+- Android Studio z Android SDK oraz emulatorem lub fizyczne urządzenie z włączonym debugowaniem USB,
+- uruchomiony backend [listing-app-backend](https://github.com/daniel-kub/listing-app-backend).
+
+**1. Instalacja zależności**
+
+```bash
+npm install
+```
+
+**2. Zmienne środowiskowe**
+
+Utwórz plik `.env` w katalogu głównym projektu:
+
+```env
+EXPO_PUBLIC_API_URL=http://localhost:8000
+EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<identyfikator klienta OAuth typu "Web" z Google Cloud>
+```
+
+| Zmienna | Opis |
+| --- | --- |
+| `EXPO_PUBLIC_API_URL` | Adres backendu FastAPI. |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Identyfikator klienta Google. Bez niego aplikacja nie uruchomi się. |
+
+Przy lokalnym backendzie na emulatorze Androida przekieruj port:
+
+```bash
+adb reverse tcp:8000 tcp:8000
+```
+
+**3. Budowanie i uruchamianie**
+
+Projekt korzysta z `expo-dev-client`, dlatego **nie działa w aplikacji Expo Go** – potrzebny jest własny build deweloperski:
+
+```bash
+npm run android   # zbudowanie i instalacja aplikacji na emulatorze/urządzeniu
+npm start         # uruchomienie serwera Metro przy kolejnych uruchomieniach
+```
+
+Katalogi `android/` i `ios/` są generowane automatycznie (Continuous Native Generation) i nie trafiają do repozytorium. Konfigurację natywną zmienia się wyłącznie w `app.json` i pluginach.
+
+**4. Kontrola jakości**
+
+Przed wysłaniem zmian uruchom:
+
+```bash
+npx expo lint
+npx tsc --noEmit
+```
+
+Nowe zależności instaluj poleceniem `npx expo install <pakiet>`, aby otrzymać wersje zgodne z SDK.
+
+### Struktura projektu
+
+```
+src/
+├── app/                    # ekrany i nawigacja (Expo Router)
+│   ├── _layout.tsx         # główny Stack, ochrona tras, obsługa sesji
+│   ├── (auth)/             # ekran powitalny, logowanie, rejestracja, reset hasła
+│   ├── (account)/          # uzupełnianie profilu, konto niezweryfikowane
+│   └── (tabs)/             # zakładki: (home), search, settings (+ devices)
+├── api/                    # klient HTTP, sesje, tokeny, blokady konta
+├── auth/                   # logowanie i weryfikacja przez GorkaAPI, PKCE
+├── components/             # komponenty współdzielone (np. GorkaButton)
+├── hooks/                  # logowanie Google/GorkaAPI, start aplikacji, kontrola konta
+└── theme.ts                # kolory Material You, typografia, style układu
+```
+
+### Uwierzytelnianie i sesje
+
+- **Access Token** (ważny 15 minut) jest przechowywany wyłącznie w pamięci aplikacji, a **Refresh Token** (ważny 30 dni) – w szyfrowanym magazynie `expo-secure-store`.
+- Przy odpowiedzi 401 aplikacja jednorazowo odświeża sesję i ponawia żądanie. Backend rotuje Refresh Tokeny i traktuje ponowne użycie starego tokenu jako próbę kradzieży, dlatego odświeżanie jest zawsze wykonywane pojedynczo.
+- Dostęp do ekranów jest kontrolowany przez `Stack.Protected`: zalogowany użytkownik nie może wrócić do ekranu logowania, a niezalogowany nie zobaczy zakładek.
+- Każde logowanie tworzy nową sesję powiązaną z informacjami o urządzeniu, widoczną na liście „Twoje urządzenia”.
+- Jeśli backend zwróci blokadę konta (403 z kodem `ACCOUNT_NOT_CREATED` lub `ACCOUNT_NOT_VERIFIED`), aplikacja przełącza użytkownika na odpowiedni ekran (uzupełnienie profilu lub weryfikacja).
+- Logowanie przez GorkaAPI odbywa się w przeglądarce systemowej z użyciem PKCE; powrót do aplikacji następuje przez deep link `listingapp://auth`.
+
+### Plany rozwoju
+
+- Dodawanie, edycja i przeglądanie ogłoszeń.
+- Wyszukiwarka z filtrami.
+- Moderacja ogłoszeń z wykorzystaniem AI.
+- Czat między użytkownikami (WebSocket).
+- Logowanie kontem Apple.
+- Ochrona przed botami (np. Cloudflare Turnstile lub Play Integrity).
+
+Szczegółowe pomysły do przeanalizowania znajdują się w pliku [IDEAS.md](IDEAS.md).
 
 ## 4. Wersja na iOS
 
@@ -63,7 +187,6 @@ Repozytorium projektu:
 Tak poważnie pojawi sie w przyszłości
 
 ## 5. Możliwości wsparcia projektu
-
 
 Rozwój Gorkasklep nie wymaga wyłącznie wsparcia finansowego. Każda forma zaangażowania może przyczynić się do poprawy jakości i funkcjonalności aplikacji.
 
@@ -81,6 +204,17 @@ Błędy, sugestie oraz propozycje zmian można zgłaszać w systemie GitHub Issu
 
 [Zgłoś problem lub zaproponuj funkcjonalność](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/issues)
 
+### Jak zgłosić zmiany w kodzie
+
+1. Utwórz nową gałąź od `main` (np. `feature/nazwa-funkcji`).
+2. Wprowadź zmiany – teksty widoczne dla użytkownika piszemy po polsku.
+3. Upewnij się, że `npx expo lint` i `npx tsc --noEmit` przechodzą bez błędów.
+4. Otwórz Pull Request z opisem zmian.
+
+## 6. Licencja
+
+Projekt jest udostępniany na licencji MIT – szczegóły w pliku [LICENSE](LICENSE).
+
 ---
 
-**Każda forma pomocy jest dla nas cenna.** Niezależnie od tego, czy zdecydujesz się pomóc w programowaniu, testowaniu, zgłaszaniu błędów, czy wesprzeć nas sprzętowo lub finansowo – dziękujemy za zainteresowanie i zaangażowanie w rozwój Gork
+**Każda forma pomocy jest dla nas cenna.** Niezależnie od tego, czy zdecydujesz się pomóc w programowaniu, testowaniu, zgłaszaniu błędów, czy wesprzeć nas sprzętowo lub finansowo – dziękujemy za zainteresowanie i zaangażowanie w rozwój Gorkasklep.

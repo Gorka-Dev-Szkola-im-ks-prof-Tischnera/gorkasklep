@@ -1,16 +1,17 @@
 import { isAxiosError } from 'axios';
-import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
+import { getErrorDetail } from '@/api/accountBlock';
 import { API_URL, api } from '@/api/client';
 import { deviceInfo } from '@/api/session';
+import { createPkcePair } from './pkce';
 
 /**
- * Logowanie przez GorkaAPI (szkolne OpenID Connect). Całą wymianę z gorkaapi.pl robi nasz backend:
- * aplikacja otwiera przeglądarkę na /api/auth/gorkaapi/login, odbiera deep link z jednorazowym `code`
- * i wymienia go (z `code_verifier` PKCE) na nasze tokeny sesji. W aplikacji nie ma danych
- * klienta OAuth GorkaAPI (id ani sekretu) i nigdy nie wołamy gorkaapi.pl bezpośrednio.
+ * Logowanie i weryfikacja konta przez GorkaAPI (szkolne OpenID Connect). Całą wymianę z gorkaapi.pl
+ * robi nasz backend: aplikacja otwiera przeglądarkę, odbiera deep link z jednorazowym `code`
+ * i oddaje go backendowi razem z `code_verifier` PKCE. W aplikacji nie ma danych klienta OAuth
+ * GorkaAPI (id ani sekretu) i nigdy nie wołamy gorkaapi.pl bezpośrednio.
  */
 
 export type Tokens = {
@@ -20,28 +21,45 @@ export type Tokens = {
   expires_in: number;
 };
 
-/** Kody z deep linku (`?error=...`) plus `invalid_code`, gdy backend odrzuci kod (400). */
 export type GorkaErrorCode =
+  // z deep linku (`?error=...`)
   | 'access_denied'
   | 'account_banned'
   | 'email_not_verified'
-  | 'invalid_code'
-  | 'gorkaapi_error';
+  | 'gorkaapi_error'
+  // z backendu
+  | 'invalid_code' // 400: kod jednorazowy wygasł albo był już użyty
+  | 'start_failed' // weryfikacja: 422 przy starcie (zły app_redirect / code_challenge)
+  | 'GORKAAPI_ALREADY_USED' // weryfikacja: 409
+  | 'GORKAAPI_OTHER_LINKED'; // weryfikacja: 409
 
-const MESSAGES: Record<GorkaErrorCode, string> = {
-  access_denied: 'Anulowano logowanie przez GorkaAPI.',
-  account_banned: 'Twoje konto zostało zablokowane.',
-  email_not_verified: 'Twoje konto GorkaAPI nie ma potwierdzonego adresu email.',
-  invalid_code: 'Logowanie nie powiodło się, spróbuj ponownie.',
-  gorkaapi_error: 'Nie udało się zalogować przez GorkaAPI. Spróbuj ponownie.',
+type Flow = 'login' | 'verify';
+
+const MESSAGES: Record<Flow, Partial<Record<GorkaErrorCode, string>>> = {
+  login: {
+    access_denied: 'Anulowano logowanie przez GorkaAPI.',
+    account_banned: 'Twoje konto zostało zablokowane.',
+    email_not_verified: 'Twoje konto GorkaAPI nie ma potwierdzonego adresu email.',
+    invalid_code: 'Logowanie nie powiodło się, spróbuj ponownie.',
+    gorkaapi_error: 'Nie udało się zalogować przez GorkaAPI. Spróbuj ponownie.',
+  },
+  verify: {
+    access_denied: 'Anulowano weryfikację przez GorkaAPI.',
+    invalid_code: 'Weryfikacja nie powiodła się, spróbuj ponownie.',
+    start_failed: 'Nie udało się rozpocząć weryfikacji.',
+    GORKAAPI_ALREADY_USED: 'To konto GorkaAPI jest już przypisane do innego konta.',
+    GORKAAPI_OTHER_LINKED: 'Do tego konta jest już przypisane inne konto GorkaAPI.',
+    gorkaapi_error: 'Nie udało się połączyć z GorkaAPI. Spróbuj ponownie.',
+  },
 };
 
-export class GorkaLoginError extends Error {
+export class GorkaError extends Error {
   readonly code: GorkaErrorCode;
 
-  constructor(code: GorkaErrorCode) {
-    super(MESSAGES[code]);
-    this.name = 'GorkaLoginError';
+  /** `message` z backendu ma pierwszeństwo przed domyślnym tekstem dla kodu. */
+  constructor(code: GorkaErrorCode, flow: Flow, message?: string) {
+    super(message || MESSAGES[flow][code] || MESSAGES[flow].gorkaapi_error);
+    this.name = 'GorkaError';
     this.code = code;
   }
 
@@ -51,12 +69,6 @@ export class GorkaLoginError extends Error {
   }
 }
 
-function toGorkaErrorCode(value: string): GorkaErrorCode {
-  return value === 'access_denied' || value === 'account_banned' || value === 'email_not_verified'
-    ? value
-    : 'gorkaapi_error';
-}
-
 /** Ścieżka deep linku powrotu: `listingapp://auth` w dev/production buildzie. */
 export const GORKA_REDIRECT_PATH = 'auth';
 
@@ -64,37 +76,33 @@ export function gorkaRedirectUrl() {
   return Linking.createURL(GORKA_REDIRECT_PATH);
 }
 
-const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let out = '';
-  for (let i = 0; i < bytes.length; i += 3) {
-    const b0 = bytes[i];
-    const b1 = bytes[i + 1];
-    const b2 = bytes[i + 2];
-    out += BASE64_CHARS[b0 >> 2];
-    out += BASE64_CHARS[((b0 & 0x03) << 4) | ((b1 ?? 0) >> 4)];
-    out += b1 === undefined ? '=' : BASE64_CHARS[((b1 & 0x0f) << 2) | ((b2 ?? 0) >> 6)];
-    out += b2 === undefined ? '=' : BASE64_CHARS[b2 & 0x3f];
-  }
-  return out;
-}
-
-function toBase64Url(base64: string): string {
-  return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-/** PKCE: losowy `code_verifier` (32 bajty → 43 znaki base64url) i `code_challenge` (S256). */
-async function createPkce() {
-  const verifier = toBase64Url(bytesToBase64(await Crypto.getRandomBytesAsync(32)));
-  const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, {
-    encoding: Crypto.CryptoEncoding.BASE64,
-  });
-  return { verifier, challenge: toBase64Url(digest) };
-}
-
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+/**
+ * Otwiera przeglądarkę i czeka na deep link. Zwraca `code` albo `null`, gdy użytkownik zamknął okno.
+ * Błąd z deep linku rzuca jako GorkaError.
+ */
+async function authorizeInBrowser(url: string, redirect: string, flow: Flow): Promise<string | null> {
+  const result = await WebBrowser.openAuthSessionAsync(url, redirect);
+  // `cancel` / `dismiss`: użytkownik zamknął okno. Wracamy bez komunikatu.
+  if (result.type !== 'success') return null;
+
+  const params = Linking.parse(result.url).queryParams ?? {};
+  const error = firstParam(params.error);
+  if (error) {
+    const known = flow === 'login' && (error === 'account_banned' || error === 'email_not_verified');
+    throw new GorkaError(error === 'access_denied' || known ? error : 'gorkaapi_error', flow);
+  }
+
+  const code = firstParam(params.code);
+  if (!code) throw new GorkaError('gorkaapi_error', flow);
+  return code;
+}
+
+function logRedirect(redirect: string) {
+  if (__DEV__) console.log('GorkaAPI app_redirect (musi być w GORKA_APP_REDIRECTS backendu):', redirect);
 }
 
 function isTokens(data: unknown): data is Tokens {
@@ -104,31 +112,21 @@ function isTokens(data: unknown): data is Tokens {
 
 /**
  * Pełne logowanie przez GorkaAPI. Zwraca tokeny albo `null`, gdy użytkownik zamknął okno przeglądarki.
- * Rzuca `GorkaLoginError` z kodem z tabeli błędów. Tokenów nie zapisuje: robi to wywołujący
- * przez `storeSession()`.
+ * Rzuca `GorkaError`. Tokenów nie zapisuje: robi to wywołujący przez `storeSession()`.
  */
 export async function loginWithGorka(): Promise<Tokens | null> {
   if (!API_URL) throw new Error('Brak adresu API (EXPO_PUBLIC_API_URL).');
 
-  // Nowy verifier przy każdej próbie; żyje tylko w tej funkcji.
-  const { verifier, challenge } = await createPkce();
+  const { verifier, challenge } = await createPkcePair();
   const redirect = gorkaRedirectUrl();
-  if (__DEV__) console.log('GorkaAPI app_redirect (musi być w GORKA_APP_REDIRECTS backendu):', redirect);
+  logRedirect(redirect);
 
   const loginUrl =
     `${API_URL}/api/auth/gorkaapi/login` +
     `?app_redirect=${encodeURIComponent(redirect)}&code_challenge=${challenge}`;
 
-  const result = await WebBrowser.openAuthSessionAsync(loginUrl, redirect);
-  // `cancel` / `dismiss`: użytkownik zamknął okno. Wracamy bez komunikatu.
-  if (result.type !== 'success') return null;
-
-  const params = Linking.parse(result.url).queryParams ?? {};
-  const error = firstParam(params.error);
-  if (error) throw new GorkaLoginError(toGorkaErrorCode(error));
-
-  const code = firstParam(params.code);
-  if (!code) throw new GorkaLoginError('gorkaapi_error');
+  const code = await authorizeInBrowser(loginUrl, redirect, 'login');
+  if (!code) return null;
 
   try {
     // Kod jest jednorazowy i ważny 2 minuty: wymieniamy go od razu.
@@ -137,11 +135,68 @@ export async function loginWithGorka(): Promise<Tokens | null> {
       code_verifier: verifier,
       ...deviceInfo(),
     });
-    if (!isTokens(response.data)) throw new GorkaLoginError('gorkaapi_error');
+    if (!isTokens(response.data)) throw new GorkaError('gorkaapi_error', 'login');
     return response.data;
   } catch (err) {
-    if (err instanceof GorkaLoginError) throw err;
-    if (isAxiosError(err) && err.response?.status === 400) throw new GorkaLoginError('invalid_code');
+    if (err instanceof GorkaError) throw err;
+    if (isAxiosError(err) && err.response?.status === 400) throw new GorkaError('invalid_code', 'login');
+    throw err;
+  }
+}
+
+export type GorkaVerifyState = 'verified' | 'uncreated_account' | 'admin';
+export type GorkaVerifyResult = { message: string; state: GorkaVerifyState | string };
+
+/**
+ * Weryfikacja zalogowanego konta kontem GorkaAPI. Oba zapytania idą z Bearerem bieżącej sesji
+ * (401 obsługuje interceptor w client.ts: odświeżenie albo wylogowanie). Nie zmienia sesji ani tokenów.
+ * Zwraca `{ message, state }` albo `null`, gdy użytkownik zamknął okno. Rzuca `GorkaError`.
+ */
+export async function verifyWithGorka(): Promise<GorkaVerifyResult | null> {
+  const { verifier, challenge } = await createPkcePair();
+  const redirect = gorkaRedirectUrl();
+  logRedirect(redirect);
+
+  let authorizeUrl: string;
+  try {
+    const response = await api.post<{ url?: unknown }>('/api/auth/gorkaapi/verify', {
+      app_redirect: redirect,
+      code_challenge: challenge,
+    });
+    if (typeof response.data?.url !== 'string') throw new GorkaError('start_failed', 'verify');
+    authorizeUrl = response.data.url;
+  } catch (err) {
+    if (err instanceof GorkaError) throw err;
+    if (isAxiosError(err) && err.response?.status === 422) {
+      // Błąd konfiguracji: redirect spoza GORKA_APP_REDIRECTS albo zły code_challenge.
+      console.error('GorkaAPI verify 422 (sprawdź GORKA_APP_REDIRECTS):', redirect, err.response.data);
+      throw new GorkaError('start_failed', 'verify');
+    }
+    throw err;
+  }
+
+  const code = await authorizeInBrowser(authorizeUrl, redirect, 'verify');
+  if (!code) return null;
+
+  try {
+    const response = await api.post<GorkaVerifyResult>('/api/auth/gorkaapi/verify/complete', {
+      code,
+      code_verifier: verifier,
+    });
+    return {
+      message: typeof response.data?.message === 'string' ? response.data.message : '',
+      state: response.data?.state ?? '',
+    };
+  } catch (err) {
+    if (isAxiosError(err) && err.response?.status === 400) throw new GorkaError('invalid_code', 'verify');
+    if (isAxiosError(err) && err.response?.status === 409) {
+      const detail = getErrorDetail(err);
+      const code409 =
+        detail?.code === 'GORKAAPI_ALREADY_USED' || detail?.code === 'GORKAAPI_OTHER_LINKED'
+          ? detail.code
+          : 'gorkaapi_error';
+      throw new GorkaError(code409, 'verify', detail?.message);
+    }
     throw err;
   }
 }
