@@ -8,7 +8,7 @@ import {
   useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '../../api/client';
+import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '@/api/client';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -17,7 +17,7 @@ import {
   spacing,
   typography,
   useAppTheme,
-} from '../../theme';
+} from '@/theme';
 
 export default function ForgotPassword() {
   const router = useRouter();

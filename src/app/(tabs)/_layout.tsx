@@ -1,0 +1,36 @@
+import { NativeTabs } from 'expo-router/native-tabs';
+import { useAppTheme } from '@/theme';
+
+// Natywna dolna nawigacja Material 3: jeden pasek dla wszystkich zakładek (bez animacji stosu),
+// sama obsługuje dolny odstęp od systemowego paska nawigacji. Każda zakładka ma własny Stack
+// (nagłówek + ekrany wypychane, np. Ustawienia → Urządzenia).
+export default function TabsLayout() {
+  const { colors } = useAppTheme();
+
+  return (
+    <NativeTabs
+      backgroundColor={colors.surfaceContainer}
+      indicatorColor={colors.secondaryContainer}
+      iconColor={{ default: colors.onSurfaceVariant, selected: colors.onSecondaryContainer }}
+      labelStyle={{
+        default: { color: colors.onSurfaceVariant },
+        selected: { color: colors.onSurface },
+      }}
+      labelVisibilityMode="labeled"
+      activityEnabled
+    >
+      <NativeTabs.Trigger name="(home)">
+        <NativeTabs.Trigger.Icon md="home" />
+        <NativeTabs.Trigger.Label>Strona główna</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="search">
+        <NativeTabs.Trigger.Icon md="search" />
+        <NativeTabs.Trigger.Label>Szukaj</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="settings">
+        <NativeTabs.Trigger.Icon md="settings" />
+        <NativeTabs.Trigger.Label>Ustawienia</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+    </NativeTabs>
+  );
+}

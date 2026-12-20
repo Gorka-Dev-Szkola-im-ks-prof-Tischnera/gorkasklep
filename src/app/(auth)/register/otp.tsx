@@ -7,7 +7,7 @@ import {
   useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { API_URL, api, getErrorMessage } from '../../api/client';
+import { API_URL, api, getErrorMessage } from '@/api/client';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -16,7 +16,7 @@ import {
   spacing,
   typography,
   useAppTheme,
-} from '../../theme';
+} from '@/theme';
 
 export default function OTP() {
   const { email: loginParam } = useLocalSearchParams<{
@@ -109,6 +109,12 @@ export default function OTP() {
               color={colors.onBackground}
             >
               {login ?? ''}
+            </Text>
+            <Text
+              style={typography.body}
+              color={colors.onSurfaceVariant}
+            >
+              Jeśli nie otrzymałeś kodu, sprawdź folder SPAM lub spróbuj ponownie.
             </Text>
           </Column>
 

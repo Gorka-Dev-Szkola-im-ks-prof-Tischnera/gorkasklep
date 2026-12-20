@@ -1,49 +1,60 @@
 import { Stack } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 import Toast from 'react-native-toast-message';
-import { getAuthStatus, setOnSessionExpired, subscribeAuth } from '../api/client';
-import { useAppTheme } from '../theme';
+import { getAccountBlock, subscribeAccountBlock } from '../api/accountBlock';
+import { setOnSessionExpired } from '../api/client';
+import { checkAccount } from '../hooks/useAccountCheck';
+import { useAuthBootstrap } from '../hooks/useAuthBootstrap';
+import { useStackScreenOptions } from '../theme';
 
 function showSessionExpired() {
   Toast.show({ type: 'error', text1: 'Sesja wygasła', text2: 'Zaloguj się ponownie.' });
 }
 
 export default function RootLayout() {
-  const { colors } = useAppTheme();
-  const status = useSyncExternalStore(subscribeAuth, getAuthStatus);
+  const status = useAuthBootstrap();
+  const screenOptions = useStackScreenOptions();
+  const accountBlock = useSyncExternalStore(subscribeAccountBlock, getAccountBlock);
+
+  // Zaraz po zalogowaniu (i po odtworzeniu sesji przy starcie) sprawdzamy, czy konto nie ma blokady.
+  useEffect(() => {
+    if (status === 'signedIn') void checkAccount({ force: true });
+  }, [status]);
 
   useEffect(() => {
     setOnSessionExpired(showSessionExpired);
     return () => setOnSessionExpired(undefined);
   }, []);
 
-  // Stack.Protected usuwa ze stosu ekrany, których guard jest false, i przekierowuje na `index`.
-  // Dzięki temu zalogowany użytkownik nie wróci (wstecz, deep link) do logowania/rejestracji,
-  // a wylogowany nie zostanie na ekranach aplikacji. Przy 'unknown' (start) dostępny jest tylko `index`.
+  // Dopóki nie wiadomo, czy użytkownik jest zalogowany, widać splash.
+  if (status === 'unknown') return null;
+
+  // Oba zestawy ekranów mają własny `index` pod adresem "/"; aktywny jest tylko ten, którego guard
+  // jest spełniony. Po zmianie stanu logowania router sam zdejmuje niedostępne ekrany ze stosu,
+  // więc zalogowany nie wróci do logowania (wstecz, deep link), a wylogowany nie zostanie w aplikacji.
   return (
     <>
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.background },
-          headerTintColor: colors.onBackground,
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      >
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-
+      <Stack screenOptions={screenOptions}>
         <Stack.Protected guard={status === 'signedOut'}>
-          <Stack.Screen name="login/index" options={{ title: 'Logowanie' }} />
-          <Stack.Screen name="login/send-otp" options={{ title: 'Zresetuj hasło' }} />
-          <Stack.Screen name="login/verify-otp" options={{ title: 'Weryfikacja OTP' }} />
-          <Stack.Screen name="register/index" options={{ title: 'Rejestracja' }} />
-          <Stack.Screen name="register/otp" options={{ title: 'Weryfikacja OTP' }} />
+          <Stack.Screen name="(auth)/index" options={{ headerShown: false }} />
+          <Stack.Screen name="(auth)/login/index" options={{ title: 'Logowanie' }} />
+          <Stack.Screen name="(auth)/login/send-otp" options={{ title: 'Zresetuj hasło' }} />
+          <Stack.Screen name="(auth)/login/verify-otp" options={{ title: 'Weryfikacja OTP' }} />
+          <Stack.Screen name="(auth)/register/index" options={{ title: 'Rejestracja' }} />
+          <Stack.Screen name="(auth)/register/otp" options={{ title: 'Weryfikacja OTP' }} />
         </Stack.Protected>
 
-        <Stack.Protected guard={status === 'signedIn'}>
-          <Stack.Screen name="search" options={{ title: 'Szukaj' }} />
-          <Stack.Screen name="settings/index" options={{ title: 'Ustawienia' }} />
-          <Stack.Screen name="settings/devices" options={{ title: 'Twoje urządzenia' }} />
+        {/* 403 z kodem blokującym (src/api/accountBlock.ts) zamienia zakładki na ekran danego kodu. */}
+        <Stack.Protected guard={status === 'signedIn' && accountBlock === null}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        </Stack.Protected>
+
+        <Stack.Protected guard={status === 'signedIn' && accountBlock?.code === 'ACCOUNT_NOT_CREATED'}>
+          <Stack.Screen name="(account)/complete-profile" options={{ title: 'Uzupełnij profil' }} />
+        </Stack.Protected>
+
+        <Stack.Protected guard={status === 'signedIn' && accountBlock?.code === 'ACCOUNT_NOT_VERIFIED'}>
+          <Stack.Screen name="(account)/not-verified" options={{ title: 'Weryfikacja konta' }} />
         </Stack.Protected>
       </Stack>
       <Toast />

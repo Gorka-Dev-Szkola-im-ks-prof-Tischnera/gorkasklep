@@ -1,15 +1,16 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { getAuthStatus, setAuthStatus, subscribeAuth } from '../api/client';
-import Startup from '../hooks/start';
-import Menu from '../ui/HomeLock';
-import HomeUnlock from '../ui/HomeUnlock';
+import { type AuthStatus, getAuthStatus, setAuthStatus, subscribeAuth } from '../api/client';
+import Startup from './start';
 
 void SplashScreen.preventAutoHideAsync().catch(console.warn);
 
-export default function Index() {
-  // Ekran reaguje na zalogowanie/wylogowanie, nie trzeba go ponownie montować.
+/**
+ * Stan logowania dla src/app/_layout.tsx. Przy pierwszym uruchomieniu sprawdza sesję
+ * (refresh token), a splash znika dopiero, gdy wiadomo, który zestaw ekranów pokazać.
+ */
+export function useAuthBootstrap(): AuthStatus {
   const status = useSyncExternalStore(subscribeAuth, getAuthStatus);
 
   useEffect(() => {
@@ -32,6 +33,5 @@ export default function Index() {
     });
   }, [status]);
 
-  if (status === 'unknown') return null;
-  return status === 'signedIn' ? <HomeUnlock /> : <Menu />;
+  return status;
 }

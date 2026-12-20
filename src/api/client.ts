@@ -1,4 +1,5 @@
 import axios, { create, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { getErrorDetail, parseAccountBlock, setAccountBlock } from './accountBlock';
 import { clearRefreshToken, readRefreshToken, saveRefreshToken } from './refreshToken';
 
 // Bez końcowego ukośnika: wszystkie ścieżki w aplikacji zaczynają się od "/api/...".
@@ -9,7 +10,7 @@ export const api = create({
   timeout: 15_000,
 });
 
-// ---- Stan logowania (obserwowany przez src/app/index.tsx) ----
+// ---- Stan logowania (obserwowany przez src/hooks/useAuthBootstrap.tsx) ----
 
 export type AuthStatus = 'unknown' | 'signedIn' | 'signedOut';
 
@@ -66,6 +67,7 @@ export async function storeSession(data: TokenResponse) {
 export async function clearSession() {
   setAccessToken(null);
   await clearRefreshToken();
+  setAccountBlock(null);
   setAuthStatus('signedOut');
 }
 
@@ -135,12 +137,26 @@ api.interceptors.response.use(undefined, async (error) => {
   return api(config);
 });
 
+// 403 z kodem blokującym (np. ACCOUNT_NOT_CREATED) przełącza aplikację na odpowiedni ekran
+// przez guard w src/app/_layout.tsx. Dotyczy każdego zapytania poza /api/auth/* (logowanie
+// zwraca własne 403, np. „konto zbanowane”). Błąd i tak leci dalej do wywołującego.
+api.interceptors.response.use(undefined, (error) => {
+  const url = isAxiosError(error) ? error.config?.url : undefined;
+  if (getAuthStatus() === 'signedIn' && !url?.startsWith('/api/auth/')) {
+    const block = parseAccountBlock(error);
+    if (block) setAccountBlock(block);
+  }
+  throw error;
+});
+
 /** Komunikat błędu do pokazania użytkownikowi (FastAPI zwraca `{ detail }`). */
 export function getErrorMessage(error: unknown, fallback: string): string {
   if (isAxiosError<{ detail?: unknown; message?: unknown }>(error)) {
     if (!error.response) return 'Brak połączenia z serwerem. Spróbuj ponownie.';
     const { detail, message } = error.response.data ?? {};
     if (typeof detail === 'string' && detail.trim()) return detail;
+    const detailMessage = getErrorDetail(error)?.message;
+    if (detailMessage?.trim()) return detailMessage;
     if (typeof message === 'string' && message.trim()) return message;
     return `${fallback} (HTTP ${error.response.status}).`;
   }

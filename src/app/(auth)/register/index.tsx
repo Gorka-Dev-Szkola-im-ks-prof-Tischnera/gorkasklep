@@ -6,8 +6,8 @@ import { useRef, useState } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '../../api/client';
-import { layout, spacing, typography, useAppTheme } from '../../theme';
+import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '@/api/client';
+import { layout, spacing, typography, useAppTheme } from '@/theme';
 
 
 

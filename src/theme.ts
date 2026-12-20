@@ -33,3 +33,14 @@ export function useAppTheme() {
   const colors = useMaterialColors({ colorScheme: scheme });
   return { scheme, colors };
 }
+
+// Wspólny wygląd nagłówków dla wszystkich Stacków (root i zagnieżdżone w zakładkach).
+export function useStackScreenOptions() {
+  const { colors } = useAppTheme();
+  return {
+    headerStyle: { backgroundColor: colors.background },
+    headerTintColor: colors.onBackground,
+    headerShadowVisible: false,
+    contentStyle: { backgroundColor: colors.background },
+  };
+}

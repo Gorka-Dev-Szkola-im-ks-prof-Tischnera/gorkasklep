@@ -4,16 +4,20 @@ import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import { useRouter } from 'expo-router';
 import { Pressable, Text as RNText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useGoogleAuth } from '../hooks/GoogleLogin';
-import { layout, spacing, typography, useAppTheme } from '../theme';
+import { GorkaButton } from '@/components/GorkaButton';
+import { useGorkaAuth } from '@/hooks/GorkaLogin';
+import { useGoogleAuth } from '@/hooks/GoogleLogin';
+import { layout, spacing, typography, useAppTheme } from '@/theme';
 
 export default function Menu() {
   const router = useRouter();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const { signIn, isLoading, error } = useGoogleAuth();
+  const gorka = useGorkaAuth();
+  const busy = isLoading || gorka.isLoading;
 
-  // Po udanym logowaniu src/app/index.tsx sam przełączy się na ekran główny.
+  // Po udanym logowaniu Stack.Protected w src/app/_layout.tsx sam przełączy na zakładki.
   const handleGoogleLogin = () => {
     void signIn();
   };
@@ -44,6 +48,20 @@ export default function Menu() {
       </View>
 
       <View style={layout.bottomActions}>
+        {/* Wytyczne GorkaAPI: ich przycisk jest pierwszy, gdy są inne sposoby logowania. */}
+        <GorkaButton onPress={() => void gorka.signIn()} busy={gorka.isLoading} disabled={isLoading} />
+        {(gorka.error || gorka.info) && (
+          <RNText
+            style={{
+              color: gorka.error ? colors.error : colors.onSurfaceVariant,
+              marginBottom: spacing.medium,
+              textAlign: 'center',
+            }}
+          >
+            {gorka.error ?? gorka.info}
+          </RNText>
+        )}
+
         <Host matchContents={{ vertical: true }} colorScheme={scheme}>
           <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
             <Button onClick={() => router.push('/login')} modifiers={[fillMaxWidth()]}>
@@ -57,7 +75,7 @@ export default function Menu() {
 
         <Pressable
           onPress={handleGoogleLogin}
-          disabled={isLoading}
+          disabled={busy}
           style={({ pressed }) => ({
             marginTop: spacing.medium,
             flexDirection: 'row',
@@ -68,7 +86,7 @@ export default function Menu() {
             borderRadius: 20,
             borderWidth: 1,
             borderColor: colors.outline,
-            opacity: pressed || isLoading ? 0.6 : 1,
+            opacity: pressed || busy ? 0.6 : 1,
           })}
         >
           <FontAwesome5 name="google" size={18} color={colors.onBackground} />

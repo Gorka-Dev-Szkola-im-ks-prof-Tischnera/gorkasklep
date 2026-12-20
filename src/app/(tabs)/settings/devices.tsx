@@ -5,8 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { api, getErrorMessage } from '@/api/client';
-import NavigatorBar from '@/ui/NavigatorBar';
-import { useAppTheme } from '../../theme';
+import { useAppTheme } from '@/theme';
 
 type Device = {
   id: string;
@@ -136,9 +135,6 @@ export default function DevicesScreen() {
           <DeviceListItem device={item} colors={colors} scheme={scheme} onLogout={logoutDevice} />
         )}
       />
-      <Host matchContents={{ vertical: true }} colorScheme={scheme} style={{ width: '100%' }}>
-        <NavigatorBar />
-      </Host>
     </View>
   );
 }
