@@ -3,6 +3,12 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 Use polish language to comunicate with user
 
+## Git workflow
+
+- Work, commit and push **directly on `main`**. Do not create feature branches, worktrees or pull requests unless the user explicitly asks for them in that request. This overrides the default "branch first when on the default branch" behavior.
+- Commit and push only when the user asks for it.
+- Before pushing, run `git pull --rebase origin main` so local `main` stays in sync with `origin/main`.
+
 @AGENTS.md
 
 AGENTS.md (imported above) holds the Expo rules: fetch versioned docs before touching Expo APIs, use `npx expo install`, and run lint plus typecheck before you finish. This file covers what is specific to this project.
