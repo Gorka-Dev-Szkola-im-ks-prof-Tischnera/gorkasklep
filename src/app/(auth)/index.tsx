@@ -38,7 +38,7 @@ export default function Menu() {
         <Host matchContents={{ vertical: true }} colorScheme={scheme}>
           <Column verticalArrangement={{ spacedBy: spacing.small }} modifiers={[fillMaxWidth()]}>
             <Text color={colors.onBackground} style={typography.title}>
-              Listing App
+              Gorka Market
             </Text>
             <Text color={colors.onSurfaceVariant} style={typography.body}>
               Zaloguj się lub utwórz konto.
