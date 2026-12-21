@@ -47,6 +47,7 @@ export default function RootLayout() {
         {/* 403 z kodem blokującym (src/api/accountBlock.ts) zamienia zakładki na ekran danego kodu. */}
         <Stack.Protected guard={status === 'signedIn' && accountBlock === null}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="listing/add" options={{ title: 'Dodaj ogłoszenie' }} />
         </Stack.Protected>
 
         <Stack.Protected guard={status === 'signedIn' && accountBlock?.code === 'ACCOUNT_NOT_CREATED'}>
