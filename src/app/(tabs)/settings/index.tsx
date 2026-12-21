@@ -39,6 +39,11 @@ export default function Settings() {
             onPress: () => console.log('Użytkownik'),
         },
         {
+            title: 'Moje ogłoszenia',
+            subtitle: 'Przeglądaj, edytuj i usuwaj swoje ogłoszenia',
+            onPress: () => router.push('/settings/listings'),
+        },
+        {
             title: 'Bezpieczeństwo',
             subtitle: 'Hasło i zabezpieczenia konta',
             onPress: () => console.log('Bezpieczeństwo'),

@@ -37,7 +37,15 @@
         }
       ],
       "expo-secure-store",
-      "@react-native-google-signin/google-signin"
+      "@react-native-google-signin/google-signin",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Aplikacja potrzebuje dostępu do zdjęć, żeby dodać je do ogłoszenia.",
+          "cameraPermission": "Aplikacja potrzebuje dostępu do aparatu, żeby zrobić zdjęcie do ogłoszenia.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useAppTheme } from '@/theme';
 
@@ -26,6 +27,16 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="search">
         <NativeTabs.Trigger.Icon md="search" />
         <NativeTabs.Trigger.Label>Szukaj</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      {/* Przycisk, nie zakładka: `disabled` blokuje przełączenie (tabPress nie obsługuje
+          preventDefault), a listener otwiera formularz w głównym Stacku. */}
+      <NativeTabs.Trigger
+        name="add"
+        disabled
+        listeners={{ tabPress: () => router.push('/listing/add') }}
+      >
+        <NativeTabs.Trigger.Icon md="add_circle" />
+        <NativeTabs.Trigger.Label>Dodaj</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
         <NativeTabs.Trigger.Icon md="settings" />
