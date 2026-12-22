@@ -13,8 +13,9 @@ Aplikacja mobilna z ogłoszeniami dla społeczności szkolnej. To repozytorium z
    - [Uwierzytelnianie i sesje](#uwierzytelnianie-i-sesje)
    - [Plany rozwoju](#plany-rozwoju)
 4. [Wersja na iOS](#4-wersja-na-ios)
-5. [Możliwości wsparcia projektu](#5-możliwości-wsparcia-projektu)
-6. [Licencja](#6-licencja)
+5. [Panel administracyjny](#5-panel-administracyjny)
+6. [Możliwości wsparcia projektu](#6-możliwości-wsparcia-projektu)
+7. [Licencja](#7-licencja)
 
 ---
 
@@ -26,7 +27,7 @@ Do najważniejszych funkcjonalności aplikacji należą:
 
 - **System uwierzytelniania użytkowników** – własny system logowania i rejestracji, bez wykorzystania gotowych rozwiązań takich jak Supabase Auth czy Firebase Authentication. Uwierzytelnianie odbywa się z wykorzystaniem OAuth 2.0 / OpenID Connect, z obsługą kont Google, szkolnego konta GorkaAPI oraz (w przyszłości) Apple.
 - **Zarządzanie sesjami użytkowników** – obsługa kluczy Access Token oraz Refresh Token, identyfikacja urządzeń (Device Info), a także możliwość wylogowania użytkownika i zarządzania aktywnymi sesjami.
-- **Weryfikacja kont** – potwierdzenie, że użytkownik należy do społeczności szkolnej (przez konto GorkaAPI), oraz uzupełnienie profilu (nazwa użytkownika, imię, nazwisko, klasa).
+- **Weryfikacja kont** – potwierdzenie, że użytkownik należy do społeczności szkolnej (przez konto GorkaAPI lub u administracji na Discordzie), oraz uzupełnienie profilu (nazwa użytkownika, imię, nazwisko, klasa).
 - **Publikowanie ogłoszeń** – możliwość dodawania i zarządzania własnymi ogłoszeniami.
 - **Weryfikacja ogłoszeń z wykorzystaniem AI** – automatyczna analiza publikowanych treści w celu ograniczenia niepożądanych lub niezgodnych z regulaminem materiałów.
 - **Zaawansowane wyszukiwanie** – system filtrów pozwalający na szybkie odnalezienie konkretnych ogłoszeń według wybranych kryteriów.
@@ -42,7 +43,7 @@ Repozytorium GitHub:
 
 [listing-app-backend](https://github.com/daniel-kub/listing-app-backend)
 
-Aplikacja komunikuje się z backendem wyłącznie przez REST API (ścieżki `/api/...`, treść żądań w formacie JSON). Cała wymiana tokenów z GorkaAPI odbywa się po stronie backendu – aplikacja nigdy nie przechowuje sekretów klienta OIDC.
+Aplikacja komunikuje się z backendem przez REST API (ścieżki `/api/...`, treść żądań w formacie JSON, a zdjęcia jako `multipart/form-data`). Nowe wiadomości na czacie odbiera przez WebSocket. Cała wymiana tokenów z GorkaAPI odbywa się po stronie backendu – aplikacja nigdy nie przechowuje sekretów klienta OIDC.
 
 ## 3. Wersja na Android
 
@@ -74,14 +75,15 @@ Na obecnym etapie zaimplementowano:
 - Logowanie za pośrednictwem szkolnego konta **GorkaAPI** (OpenID Connect z PKCE).
 - Obsługę blokad konta zwracanych przez backend:
   - ekran uzupełniania profilu (nazwa użytkownika, imię, nazwisko, wybór klasy),
-  - ekran konta niezweryfikowanego z możliwością weryfikacji przez GorkaAPI.
+  - ekran konta niezweryfikowanego z możliwością weryfikacji przez GorkaAPI albo na serwerze Discord (zrzut ekranu z aplikacji Librus).
 - Natywny dolny pasek nawigacyjny (Material 3) z zakładkami: Strona główna, Wyszukiwanie, Dodaj, Wiadomości (z licznikiem nieprzeczytanych), Konto.
+- Dodawanie ogłoszeń ze zdjęciami oraz przeglądanie, edycję i usuwanie własnych (zakładka Konto → Moje ogłoszenia).
 - Wyszukiwanie ogłoszeń z filtrami kategorii, zakresem cen i sortowaniem oraz ekran szczegółów ogłoszenia.
 - Polubione ogłoszenia (zakładka Konto → Polubione).
 - Profil autora z listą jego ogłoszeń (wejście ze szczegółów ogłoszenia).
 - Czat o ogłoszeniu na żywo (WebSocket): lista rozmów, status „Przeczytane”, ponawianie niewysłanych wiadomości.
 - Blokowanie osób (lista w zakładce Konto → Zablokowani) oraz zgłaszanie osób, ogłoszeń i rozmów.
-- Zakładkę „Konto” z opcją wylogowania.
+- Zakładkę „Konto” z linkami do Discorda i repozytorium oraz opcją wylogowania.
 - Zmianę hasła w zakładce „Konto” oraz opcjonalne zdjęcie profilowe (dodawanie, podmiana, usuwanie).
 - Ekran „Połączone konta” (Konto → Użytkownik): podpinanie Google i GorkaAPI oraz odpinanie Google.
 - Ekran „Twoje urządzenia” – lista aktywnych sesji z możliwością wylogowania wybranego urządzenia.
@@ -109,7 +111,7 @@ npm install
 
 **2. Zmienne środowiskowe**
 
-Utwórz plik `.env` w katalogu głównym projektu:
+Skopiuj `.env.example` do pliku `.env` w katalogu głównym projektu i uzupełnij wartości:
 
 ```env
 EXPO_PUBLIC_API_URL=http://localhost:8000
@@ -119,9 +121,9 @@ EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<identyfikator klienta OAuth typu "Web" z Googl
 | Zmienna | Opis |
 | --- | --- |
 | `EXPO_PUBLIC_API_URL` | Adres backendu FastAPI. |
-| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Identyfikator klienta Google. Bez niego aplikacja nie uruchomi się. |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Identyfikator klienta Google. Bez niego nie działa logowanie przez Google ani podpinanie konta Google. |
 
-Przy lokalnym backendzie na emulatorze Androida przekieruj port:
+Przy lokalnym backendzie `npm start` i `npm run android` same przekierowują port 8000 na emulator lub telefon podłączony przez USB. Jeśli uruchamiasz Expo bezpośrednio (`npx expo …`), zrób to ręcznie:
 
 ```bash
 adb reverse tcp:8000 tcp:8000
@@ -157,11 +159,16 @@ src/
 │   ├── _layout.tsx         # główny Stack, ochrona tras, obsługa sesji
 │   ├── (auth)/             # ekran powitalny, logowanie, rejestracja, reset hasła
 │   ├── (account)/          # uzupełnianie profilu, konto niezweryfikowane
-│   └── (tabs)/             # zakładki: (home), search, chat, settings (+ devices)
-├── api/                    # klient HTTP, sesje, tokeny, blokady konta
-├── auth/                   # logowanie i weryfikacja przez GorkaAPI, PKCE
+│   ├── (tabs)/             # zakładki: (home), search, chat, settings („Konto”)
+│   ├── listing/            # szczegóły i dodawanie ogłoszenia
+│   ├── conversation/       # rozmowa na czacie
+│   ├── user/               # profil autora
+│   └── report.tsx          # zgłaszanie osób, ogłoszeń i rozmów
+├── api/                    # klient HTTP, sesje, tokeny, blokady konta, ogłoszenia, czat
+├── auth/                   # Google Sign-In, logowanie i weryfikacja przez GorkaAPI, PKCE
 ├── components/             # komponenty współdzielone (np. GorkaButton)
 ├── hooks/                  # logowanie Google/GorkaAPI, start aplikacji, kontrola konta
+├── utils/                  # linki zewnętrzne, wybór i przygotowanie zdjęć
 └── theme.ts                # kolory Material You, typografia, style układu
 ```
 
@@ -176,8 +183,8 @@ src/
 
 ### Plany rozwoju
 
-- Dodawanie, edycja i przeglądanie ogłoszeń.
 - Moderacja ogłoszeń z wykorzystaniem AI.
+- Powiadomienia.
 - Logowanie kontem Apple.
 - Ochrona przed botami (np. Cloudflare Turnstile lub Play Integrity).
 
@@ -191,7 +198,15 @@ Repozytorium projektu:
 
 Tak poważnie pojawi sie w przyszłości
 
-## 5. Możliwości wsparcia projektu
+## 5. Panel administracyjny
+
+Do zarządzania użytkownikami, ogłoszeniami, zgłoszeniami, kategoriami i filtrami administracja ma osobne narzędzie:
+
+[listing-app-admin-swiftui](https://github.com/daniel-kub/listing-app-admin-swiftui)
+
+Jest to natywna aplikacja SwiftUI, więc obecnie działa **tylko na macOS** (14 lub nowszym). W przyszłości pojawi się też wersja w PyQt5.
+
+## 6. Możliwości wsparcia projektu
 
 Rozwój Gorkasklep nie wymaga wyłącznie wsparcia finansowego. Każda forma zaangażowania może przyczynić się do poprawy jakości i funkcjonalności aplikacji.
 
@@ -209,6 +224,8 @@ Błędy, sugestie oraz propozycje zmian można zgłaszać w systemie GitHub Issu
 
 [Zgłoś problem lub zaproponuj funkcjonalność](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/issues)
 
+Możesz też dołączyć do naszego [serwera Discord](https://discord.gg/Je7fwYZKgt).
+
 ### Jak zgłosić zmiany w kodzie
 
 1. Utwórz nową gałąź od `main` (np. `feature/nazwa-funkcji`).
@@ -216,7 +233,7 @@ Błędy, sugestie oraz propozycje zmian można zgłaszać w systemie GitHub Issu
 3. Upewnij się, że `npx expo lint` i `npx tsc --noEmit` przechodzą bez błędów.
 4. Otwórz Pull Request z opisem zmian.
 
-## 6. Licencja
+## 7. Licencja
 
 Projekt jest udostępniany na licencji MIT – szczegóły w pliku [LICENSE](LICENSE).
 
