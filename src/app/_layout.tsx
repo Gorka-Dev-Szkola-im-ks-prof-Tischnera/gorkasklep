@@ -48,6 +48,7 @@ export default function RootLayout() {
         <Stack.Protected guard={status === 'signedIn' && accountBlock === null}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="listing/add" options={{ title: 'Dodaj ogłoszenie' }} />
+          <Stack.Screen name="listing/[id]" options={{ title: 'Ogłoszenie' }} />
         </Stack.Protected>
 
         <Stack.Protected guard={status === 'signedIn' && accountBlock?.code === 'ACCOUNT_NOT_CREATED'}>

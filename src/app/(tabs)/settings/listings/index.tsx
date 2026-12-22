@@ -1,7 +1,5 @@
 import { Button, Host, Text as ComposeText, TextButton } from '@expo/ui/jetpack-compose';
 import type { MaterialColors } from '@expo/ui/jetpack-compose';
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, RefreshControl, Text, View } from 'react-native';
@@ -11,52 +9,13 @@ import { getErrorMessage } from '@/api/client';
 import {
   deleteListing,
   fetchMyListings,
-  mediaUrl,
-  parseServerDate,
-  type ListingStatus,
+  isBeingVerified,
   type ListingSummary,
 } from '@/api/listings';
+import { formatPrice, formatServerDate } from '@/components/listing/listingFormat';
+import { StatusBadge } from '@/components/listing/StatusBadge';
+import { Thumbnail } from '@/components/listing/Thumbnail';
 import { useAppTheme } from '@/theme';
-
-const priceFormat = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
-const dateFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
-
-function statusBadge(status: ListingStatus, colors: MaterialColors) {
-  switch (status) {
-    case 'accepted':
-      return { label: 'Opublikowane', background: colors.primaryContainer, color: colors.onPrimaryContainer };
-    case 'rejected':
-      return { label: 'Odrzucone', background: colors.errorContainer, color: colors.onErrorContainer };
-    default:
-      return { label: 'Czeka na weryfikację', background: colors.tertiaryContainer, color: colors.onTertiaryContainer };
-  }
-}
-
-const THUMB_STYLE = { width: 72, height: 72, borderRadius: 8 } as const;
-
-/** Zdjęcie główne; przy braku zdjęcia albo błędzie wczytania (np. 404) ikona zastępcza. */
-function Thumbnail({ path, colors }: { path: string | null; colors: MaterialColors }) {
-  const [failed, setFailed] = useState(false);
-  if (!path || failed) {
-    return (
-      <View style={[THUMB_STYLE, { backgroundColor: colors.surfaceVariant, alignItems: 'center', justifyContent: 'center' }]}>
-        <Ionicons name="image-outline" size={28} color={colors.onSurfaceVariant} />
-      </View>
-    );
-  }
-  return (
-    <Image
-      source={{ uri: mediaUrl(path) }}
-      contentFit="cover"
-      transition={150}
-      onError={(event) => {
-        console.warn('Nie udało się wczytać zdjęcia', mediaUrl(path), event.error);
-        setFailed(true);
-      }}
-      style={[THUMB_STYLE, { backgroundColor: colors.surfaceVariant }]}
-    />
-  );
-}
 
 function ListingRow({
   listing,
@@ -73,7 +32,8 @@ function ListingRow({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const badge = statusBadge(listing.status, colors);
+  // Do końca weryfikacji backend odrzuca edycję; usuwanie działa zawsze.
+  const locked = isBeingVerified(listing.status);
 
   return (
     <View
@@ -87,42 +47,35 @@ function ListingRow({
       }}
     >
       <View style={{ flexDirection: 'row' }}>
-        <Thumbnail path={listing.main_image} colors={colors} />
+        <Thumbnail path={listing.main_image} />
 
         <View style={{ flex: 1, marginLeft: 12, gap: 4 }}>
           <Text numberOfLines={2} style={{ fontSize: 16, fontWeight: '600', color: colors.onSurface }}>
             {listing.name}
           </Text>
-          <Text style={{ fontSize: 15, color: colors.primary }}>{priceFormat.format(listing.price)}</Text>
+          <Text style={{ fontSize: 15, color: colors.primary }}>{formatPrice(listing.price)}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text
-              style={{
-                fontSize: 12,
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                borderRadius: 8,
-                overflow: 'hidden',
-                backgroundColor: badge.background,
-                color: badge.color,
-              }}
-            >
-              {badge.label}
-            </Text>
+            <StatusBadge status={listing.status} />
             <Text style={{ fontSize: 12, color: colors.onSurfaceVariant }}>
-              {dateFormat.format(parseServerDate(listing.created_at))}
+              {formatServerDate(listing.created_at)}
             </Text>
           </View>
         </View>
       </View>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginTop: 4 }}>
+        {locked && (
+          <Text style={{ flex: 1, fontSize: 12, color: colors.onSurfaceVariant }}>
+            Edycja będzie możliwa po weryfikacji.
+          </Text>
+        )}
         <Host matchContents colorScheme={scheme}>
           <TextButton enabled={!busy} onClick={onDelete}>
             <ComposeText color={colors.error}>Usuń</ComposeText>
           </TextButton>
         </Host>
         <Host matchContents colorScheme={scheme}>
-          <TextButton enabled={!busy} onClick={onEdit}>
+          <TextButton enabled={!busy && !locked} onClick={onEdit}>
             <ComposeText>Edytuj</ComposeText>
           </TextButton>
         </Host>

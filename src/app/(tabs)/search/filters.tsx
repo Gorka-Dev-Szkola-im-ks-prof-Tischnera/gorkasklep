@@ -1,0 +1,141 @@
+import { Button, Column, Host, OutlinedButton, Row, Text } from '@expo/ui/jetpack-compose';
+import { fillMaxWidth, weight } from '@expo/ui/jetpack-compose/modifiers';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, View } from 'react-native';
+
+import type { Category, ListingSort } from '@/api/listings';
+import { CenteredMessage } from '@/components/CenteredMessage';
+import { DropdownField } from '@/components/listing/DropdownField';
+import { MinMaxField, SearchFilterField } from '@/components/listing/SearchFilterField';
+import { useSearchFilterForm } from '@/components/listing/useSearchFilterForm';
+import { useListingCategories } from '@/hooks/useListingCategories';
+import { EMPTY_CRITERIA, setSearchCriteria, useSearchCriteria } from '@/hooks/useSearchCriteria';
+import { layout, spacing, typography, useAppTheme } from '@/theme';
+
+const SORT_OPTIONS: { value: ListingSort; label: string }[] = [
+  { value: 'newest', label: 'Od najnowszych' },
+  { value: 'price_asc', label: 'Cena: od najniższej' },
+  { value: 'price_desc', label: 'Cena: od najwyższej' },
+];
+
+export default function SearchFiltersScreen() {
+  const { colors } = useAppTheme();
+  const { categories, loading, error, reload } = useListingCategories();
+  const criteria = useSearchCriteria();
+  const [form, setForm] = useState({ initial: criteria, resets: 0 });
+
+  if (loading) {
+    return (
+      <View style={[layout.screen, layout.centeredContent, { backgroundColor: colors.background }]}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+  if (error) {
+    return (
+      <CenteredMessage isError message={error} action={{ label: 'Spróbuj ponownie', onPress: () => void reload() }} />
+    );
+  }
+  return (
+    <FiltersForm
+      // Pola tekstowe są niekontrolowane: „Wyczyść” tworzy formularz od nowa.
+      key={form.resets}
+      categories={categories}
+      initial={form.initial}
+      onClear={() => setForm({ initial: EMPTY_CRITERIA, resets: form.resets + 1 })}
+    />
+  );
+}
+
+function FiltersForm({ categories, initial, onClear }: {
+  categories: Category[];
+  initial: typeof EMPTY_CRITERIA;
+  onClear: () => void;
+}) {
+  const { scheme, colors } = useAppTheme();
+  const form = useSearchFilterForm(categories, initial);
+
+  const apply = () => {
+    const criteria = form.validate();
+    if (!criteria) return;
+    setSearchCriteria(criteria);
+    if (router.canGoBack()) router.back();
+    else router.replace('/search');
+  };
+
+  return (
+    <View style={[layout.screen, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView style={layout.screen} behavior="height">
+        <ScrollView
+          style={layout.screen}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[layout.screenContent, { paddingTop: spacing.medium }]}
+        >
+          <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
+            <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
+              <DropdownField
+                label="Sortowanie"
+                options={SORT_OPTIONS}
+                selectedLabel={SORT_OPTIONS.find((option) => option.value === form.sort)?.label ?? ''}
+                onSelect={form.setSort}
+              />
+
+              {form.levels.map((level, index) => {
+                const anyLabel = level.parent ? `Wszystko w: ${level.parent.name}` : 'Wszystkie kategorie';
+                return (
+                  <DropdownField<number | undefined>
+                    key={level.parent?.id ?? 'root'}
+                    label={index === 0 ? 'Kategoria' : 'Podkategoria'}
+                    options={[
+                      { value: undefined, label: anyLabel },
+                      ...level.options.map((category) => ({ value: category.id, label: category.name })),
+                    ]}
+                    selectedLabel={form.nodes[index]?.name ?? anyLabel}
+                    onSelect={(id) => form.selectCategory(index, id)}
+                  />
+                );
+              })}
+
+              <MinMaxField
+                label="Cena"
+                unit="zł"
+                value={form.price}
+                onChange={form.setPrice}
+                error={form.errors.price}
+              />
+
+              {form.filters.map((filter) => (
+                <SearchFilterField
+                  key={filter.id}
+                  filter={filter}
+                  value={form.filterValues[filter.id]}
+                  onChange={(value) => form.setFilter(filter.id, value)}
+                  error={form.errors[`filter:${filter.id}`]}
+                />
+              ))}
+              {form.filters.length === 0 && form.nodes.length === 0 && (
+                <Text color={colors.onSurfaceVariant} style={typography.body}>
+                  Wybierz kategorię, żeby zobaczyć jej filtry.
+                </Text>
+              )}
+            </Column>
+          </Host>
+        </ScrollView>
+
+        <View style={{ paddingHorizontal: spacing.large, paddingVertical: spacing.small }}>
+          <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
+            <Row horizontalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
+              <OutlinedButton modifiers={[weight(1)]} onClick={onClear}>
+                <Text>Wyczyść</Text>
+              </OutlinedButton>
+              <Button modifiers={[weight(1)]} onClick={apply}>
+                <Text>Pokaż wyniki</Text>
+              </Button>
+            </Row>
+          </Host>
+        </View>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}

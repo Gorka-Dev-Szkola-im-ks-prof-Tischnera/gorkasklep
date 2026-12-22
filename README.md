@@ -75,13 +75,15 @@ Na obecnym etapie zaimplementowano:
 - Obsługę blokad konta zwracanych przez backend:
   - ekran uzupełniania profilu (nazwa użytkownika, imię, nazwisko, wybór klasy),
   - ekran konta niezweryfikowanego z możliwością weryfikacji przez GorkaAPI.
-- Natywny dolny pasek nawigacyjny (Material 3) z zakładkami: Strona główna, Wyszukiwanie, Ustawienia.
+- Natywny dolny pasek nawigacyjny (Material 3) z zakładkami: Strona główna, Wyszukiwanie, Dodaj, Polubione, Ustawienia.
+- Wyszukiwanie ogłoszeń z filtrami kategorii, zakresem cen i sortowaniem oraz ekran szczegółów ogłoszenia.
+- Polubione ogłoszenia.
 - Ekran ustawień z opcją wylogowania.
 - Zmianę hasła w ustawieniach oraz opcjonalne zdjęcie profilowe (dodawanie, podmiana, usuwanie).
 - Ekran „Twoje urządzenia” – lista aktywnych sesji z możliwością wylogowania wybranego urządzenia.
 - Automatyczne odświeżanie sesji i komunikat o jej wygaśnięciu.
 
-Ekran główny i wyszukiwanie są na razie ekranami zastępczymi – właściwe funkcje ogłoszeń zostaną dodane w kolejnych etapach.
+Ekran główny jest na razie ekranem zastępczym.
 
 Wylogowanie unieważnia sesję po stronie backendu, usuwa zapisane klucze uwierzytelniające oraz wylogowuje z konta Google, a aplikacja automatycznie wraca do ekranu powitalnego.
 
@@ -151,7 +153,7 @@ src/
 │   ├── _layout.tsx         # główny Stack, ochrona tras, obsługa sesji
 │   ├── (auth)/             # ekran powitalny, logowanie, rejestracja, reset hasła
 │   ├── (account)/          # uzupełnianie profilu, konto niezweryfikowane
-│   └── (tabs)/             # zakładki: (home), search, settings (+ devices)
+│   └── (tabs)/             # zakładki: (home), search, favorites, settings (+ devices)
 ├── api/                    # klient HTTP, sesje, tokeny, blokady konta
 ├── auth/                   # logowanie i weryfikacja przez GorkaAPI, PKCE
 ├── components/             # komponenty współdzielone (np. GorkaButton)
@@ -171,7 +173,6 @@ src/
 ### Plany rozwoju
 
 - Dodawanie, edycja i przeglądanie ogłoszeń.
-- Wyszukiwarka z filtrami.
 - Moderacja ogłoszeń z wykorzystaniem AI.
 - Czat między użytkownikami (WebSocket).
 - Logowanie kontem Apple.

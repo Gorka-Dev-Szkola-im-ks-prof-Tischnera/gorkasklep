@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios';
-import { API_URL, api, getAuthStatus, subscribeAuth } from './client';
+import { API_URL, api, getAuthStatus, getErrorMessage, subscribeAuth } from './client';
+import { getFavoritesVersion, syncFavorites } from './favorites';
 
 // ---- Kategorie i filtry (GET /api/listing/categories) ----
 
@@ -94,10 +95,15 @@ export async function createListing(listing: NewListing): Promise<CreatedListing
   return response.data;
 }
 
-// ---- Moje ogłoszenia: lista, szczegóły, edycja, usuwanie ----
+// ---- Lista i wyszukiwanie, szczegóły, edycja, usuwanie ----
 
 /** `pending`/`processing` = czeka na weryfikację, `rejected` = odrzucone. */
 export type ListingStatus = 'pending' | 'processing' | 'accepted' | 'rejected';
+
+/** W trakcie weryfikacji backend odrzuca edycję (409 `LISTING_BEING_VERIFIED`); usuwanie działa. */
+export function isBeingVerified(status: ListingStatus): boolean {
+  return status === 'pending' || status === 'processing';
+}
 
 export type ListingSummary = {
   id: string;
@@ -107,6 +113,7 @@ export type ListingSummary = {
   main_image: string | null;
   status: ListingStatus;
   is_mine: boolean;
+  is_favorite: boolean;
   /** UTC bez strefy, np. "2026-12-21T16:45:12.803000". */
   created_at: string;
 };
@@ -143,15 +150,65 @@ export function parseServerDate(value: string): Date {
   return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(trimmed) ? trimmed : `${trimmed}Z`);
 }
 
-export async function fetchMyListings(offset: number): Promise<ListingPage> {
+export type ListingSort = 'newest' | 'price_asc' | 'price_desc';
+
+/** Warunek filtra w wyszukiwaniu: `select` = dowolna z wartości, `range` = co najmniej jedna granica. */
+export type FilterCondition = string[] | { min?: number; max?: number } | boolean;
+
+/** Kryteria GET /api/listing; pominięte nie są wysyłane. Ceny z kropką, np. "35.50". */
+export type ListingSearchParams = {
+  q?: string;
+  categoryId?: number;
+  priceMin?: string;
+  priceMax?: string;
+  filters?: Record<number, FilterCondition>;
+  sort?: ListingSort;
+  favorites?: boolean;
+  mine?: boolean;
+};
+
+/** Pusty warunek (`[]`, `{}`) backend odrzuca z 422, więc go nie wysyłamy. */
+function isEmptyCondition(condition: FilterCondition): boolean {
+  if (typeof condition === 'boolean') return false;
+  if (Array.isArray(condition)) return condition.length === 0;
+  return condition.min === undefined && condition.max === undefined;
+}
+
+export async function fetchListings(
+  { q, categoryId, priceMin, priceMax, filters = {}, sort, favorites, mine }: ListingSearchParams,
+  offset: number,
+  signal?: AbortSignal,
+): Promise<ListingPage> {
+  const conditions = Object.entries(filters).filter(([, condition]) => !isEmptyCondition(condition));
+  const favoritesVersion = getFavoritesVersion();
   const response = await api.get<ListingPage>('/api/listing', {
-    params: { mine: true, limit: LISTINGS_PAGE_SIZE, offset },
+    // axios pomija parametry `undefined` i sam koduje wartości.
+    params: {
+      q: q || undefined,
+      category_id: categoryId,
+      price_min: priceMin || undefined,
+      price_max: priceMax || undefined,
+      filters: conditions.length > 0 ? JSON.stringify(Object.fromEntries(conditions)) : undefined,
+      sort,
+      favorites: favorites || undefined,
+      mine: mine || undefined,
+      limit: LISTINGS_PAGE_SIZE,
+      offset,
+    },
+    signal,
   });
+  syncFavorites(response.data.items, favoritesVersion);
   return response.data;
 }
 
+export function fetchMyListings(offset: number): Promise<ListingPage> {
+  return fetchListings({ mine: true }, offset);
+}
+
 export async function fetchListing(id: string): Promise<ListingDetails> {
+  const favoritesVersion = getFavoritesVersion();
   const response = await api.get<ListingDetails>(`/api/listing/${encodeURIComponent(id)}`);
+  syncFavorites([response.data], favoritesVersion);
   return response.data;
 }
 
@@ -165,6 +222,37 @@ export async function deleteListing(id: string): Promise<void> {
 }
 
 // ---- Błędy ----
+
+const SEARCH_VALIDATION_MESSAGES: Record<string, string> = {
+  q: 'Wyszukiwany tekst może mieć maksymalnie 100 znaków.',
+  category_id: 'Wybierz kategorię ponownie.',
+  price_min: 'Popraw cenę minimalną.',
+  price_max: 'Popraw cenę maksymalną.',
+  filters: 'Popraw wartości filtrów.',
+  sort: 'Wybierz sortowanie ponownie.',
+};
+
+/** Komunikat błędu GET /api/listing. 422 ma `detail` jako `{ code, message }` albo tablicę `{ loc, msg }`. */
+export function getSearchErrorMessage(error: unknown, fallback: string): string {
+  if (!isAxiosError<{ detail?: unknown }>(error) || error.response?.status !== 422) {
+    return getErrorMessage(error, fallback);
+  }
+  const detail = error.response.data?.detail;
+  if (Array.isArray(detail)) {
+    // `loc` to ["query", "<parametr>", ...]; komunikaty FastAPI są po angielsku, więc dajemy własne.
+    const messages = (detail as { loc?: unknown }[]).map((item) => {
+      const field = Array.isArray(item?.loc) ? item.loc[1] : undefined;
+      return (typeof field === 'string' && SEARCH_VALIDATION_MESSAGES[field]) || 'Popraw kryteria wyszukiwania.';
+    });
+    return [...new Set(messages)].join('\n') || fallback;
+  }
+  // Nieznana kategoria albo filtr: drzewo w pamięci jest nieaktualne, panel filtrów pobierze nowe.
+  const code = (detail as BusinessDetail | null | undefined)?.code;
+  if (code === 'CATEGORY_NOT_FOUND' || code === 'FILTER_NOT_FOUND' || code === 'INVALID_FILTER_VALUE') {
+    categoriesCache = null;
+  }
+  return getErrorMessage(error, fallback);
+}
 
 /**
  * Pole formularza, którego dotyczy błąd: `name`, `price`, `category`, `description`,

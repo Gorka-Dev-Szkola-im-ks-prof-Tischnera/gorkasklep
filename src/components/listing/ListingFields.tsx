@@ -95,6 +95,7 @@ export function ListingFields({ form, enabled, categoriesLoading, categoriesErro
               value={form.filterValues[filter.id]}
               onChange={(value) => form.setFilter(filter.id, value)}
               error={errors[`filter:${filter.id}`]}
+              enabled={enabled}
             />
           ))}
         </Column>

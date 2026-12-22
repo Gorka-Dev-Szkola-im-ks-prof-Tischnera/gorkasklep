@@ -13,6 +13,7 @@ type Props = {
   /** `undefined` = filtr nieustawiony (nie zostanie wysłany). */
   onChange: (value: FilterInput | undefined) => void;
   error?: string;
+  enabled?: boolean;
 };
 
 const NOT_SET = 'Nie wybrano';
@@ -27,7 +28,7 @@ export function rangeHint(min?: number | null, max?: number | null, unit?: strin
 }
 
 /** Pole jednego filtra kategorii. Renderuj wewnątrz `Host`; nieznane typy zwracają null. */
-export function FilterField({ filter, value, onChange, error }: Props) {
+export function FilterField({ filter, value, onChange, error, enabled = true }: Props) {
   const { definition } = filter;
   switch (definition.type) {
     case 'select':
@@ -41,6 +42,7 @@ export function FilterField({ filter, value, onChange, error }: Props) {
           ]}
           onSelect={onChange}
           error={error}
+          enabled={enabled}
         />
       );
     case 'range':
@@ -52,6 +54,7 @@ export function FilterField({ filter, value, onChange, error }: Props) {
           unit={definition.unit ?? undefined}
           hint={rangeHint(definition.min, definition.max, definition.unit)}
           error={error}
+          enabled={enabled}
         />
       );
     case 'boolean':
@@ -61,6 +64,7 @@ export function FilterField({ filter, value, onChange, error }: Props) {
           value={typeof value === 'boolean' ? value : false}
           onChange={onChange}
           error={error}
+          enabled={enabled}
         />
       );
     default:
@@ -68,13 +72,14 @@ export function FilterField({ filter, value, onChange, error }: Props) {
   }
 }
 
-function RangeField({ label, value, onChange, unit, hint, error }: {
+function RangeField({ label, value, onChange, unit, hint, error, enabled }: {
   label: string;
   value: string;
   onChange: (text: string) => void;
   unit?: string;
   hint?: string;
   error?: string;
+  enabled: boolean;
 }) {
   const { colors } = useAppTheme();
   // Wartość początkowa z formularza (np. po powrocie do tej samej kategorii).
@@ -85,6 +90,7 @@ function RangeField({ label, value, onChange, unit, hint, error }: {
     <OutlinedTextField
       singleLine
       value={text}
+      enabled={enabled}
       isError={!!error}
       modifiers={[fillMaxWidth()]}
       keyboardOptions={{ keyboardType: 'decimal', imeAction: 'next' }}
@@ -103,18 +109,19 @@ function RangeField({ label, value, onChange, unit, hint, error }: {
   );
 }
 
-function BooleanField({ label, value, onChange, error }: {
+function BooleanField({ label, value, onChange, error, enabled }: {
   label: string;
   value: boolean;
   onChange: (value: boolean) => void;
   error?: string;
+  enabled: boolean;
 }) {
   const { colors } = useAppTheme();
   return (
     <Column modifiers={[fillMaxWidth()]}>
       <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
         <Text style={typography.body} modifiers={[weight(1)]}>{label}</Text>
-        <Switch value={value} onCheckedChange={onChange} />
+        <Switch value={value} enabled={enabled} onCheckedChange={onChange} />
       </Row>
       {error && <Text color={colors.error}>{error}</Text>}
     </Column>

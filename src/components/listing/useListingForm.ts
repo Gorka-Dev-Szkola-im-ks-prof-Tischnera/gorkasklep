@@ -13,7 +13,7 @@ export const NAME_MIN = 3;
 export const NAME_MAX = 200;
 export const DESCRIPTION_MAX = 5000;
 const PRICE_PATTERN = /^\d+(\.\d{1,2})?$/;
-const NUMBER_PATTERN = /^-?\d+(\.\d+)?$/;
+export const NUMBER_PATTERN = /^-?\d+(\.\d+)?$/;
 
 /** Klucze błędów: `name`, `price`, `category`, `description`, `images`, `filter:<id>`. */
 export type FormErrors = Record<string, string>;
@@ -43,7 +43,7 @@ export const normalizeNumber = (text: string) => text.trim().replace(',', '.');
 export const formatNumberInput = (value: number) => String(value).replace('.', ',');
 
 /** Węzły drzewa kategorii wskazane przez kolejne id (od kategorii głównej w dół). */
-function resolvePath(categories: Category[], path: number[]): Category[] {
+export function resolvePath(categories: Category[], path: number[]): Category[] {
   const nodes: Category[] = [];
   let level = categories;
   for (const id of path) {
@@ -56,7 +56,7 @@ function resolvePath(categories: Category[], path: number[]): Category[] {
 }
 
 /** Ścieżka id od kategorii głównej do kategorii `id` (pusta, jeśli jej nie ma w drzewie). */
-function findPath(categories: Category[], id: number): number[] {
+export function findPath(categories: Category[], id: number): number[] {
   for (const category of categories) {
     if (category.id === id) return [id];
     const rest = findPath(category.children, id);

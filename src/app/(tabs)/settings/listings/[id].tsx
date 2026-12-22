@@ -20,6 +20,7 @@ import { getErrorMessage } from '@/api/client';
 import {
   deleteListing,
   fetchListing,
+  isBeingVerified,
   mediaUrl,
   parseListingError,
   updateListing,
@@ -28,11 +29,12 @@ import {
   type ListingDetails,
   type ListingPatch,
 } from '@/api/listings';
+import { CenteredMessage } from '@/components/CenteredMessage';
 import type { FilterInput } from '@/components/listing/FilterField';
 import { ListingFields } from '@/components/listing/ListingFields';
 import { formatNumberInput, useListingForm, type ListingFormInitial } from '@/components/listing/useListingForm';
 import { useListingCategories } from '@/hooks/useListingCategories';
-import { layout, spacing, typography, useAppTheme } from '@/theme';
+import { layout, spacing, useAppTheme } from '@/theme';
 
 function toInitial(listing: ListingDetails): ListingFormInitial {
   const filters: Record<number, FilterInput> = {};
@@ -83,11 +85,14 @@ export default function EditListingScreen() {
   if (error || (categories.error && !categories.loading)) {
     return (
       <CenteredMessage
+        isError
         message={error ?? categories.error ?? ''}
-        action="Spróbuj ponownie"
-        onAction={() => {
-          if (error) load();
-          if (categories.error) void categories.reload();
+        action={{
+          label: 'Spróbuj ponownie',
+          onPress: () => {
+            if (error) load();
+            if (categories.error) void categories.reload();
+          },
         }}
       />
     );
@@ -105,24 +110,6 @@ export default function EditListingScreen() {
   return <EditListingForm listing={listing} categories={categories.categories} reloadCategories={categories.reload} />;
 }
 
-function CenteredMessage({ message, action, onAction }: { message: string; action?: string; onAction?: () => void }) {
-  const { scheme, colors } = useAppTheme();
-  return (
-    <View style={[layout.screen, layout.centeredContent, layout.horizontalPadding, { backgroundColor: colors.background }]}>
-      <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
-        <Column verticalArrangement={{ spacedBy: spacing.medium }} horizontalAlignment="center" modifiers={[fillMaxWidth()]}>
-          <Text color={colors.onSurfaceVariant} style={typography.body}>{message}</Text>
-          {action && onAction && (
-            <Button onClick={onAction}>
-              <Text>{action}</Text>
-            </Button>
-          )}
-        </Column>
-      </Host>
-    </View>
-  );
-}
-
 function EditListingForm({
   listing,
   categories,
@@ -137,6 +124,8 @@ function EditListingForm({
   const [initial] = useState(() => toInitial(listing));
   const form = useListingForm(categories, initial);
   const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null);
+  // Do końca weryfikacji backend odrzuca edycję (409); usuwanie działa zawsze.
+  const [beingVerified, setBeingVerified] = useState(() => isBeingVerified(listing.status));
   const lock = useRef(false);
 
   const leave = () => {
@@ -152,7 +141,7 @@ function EditListingForm({
   };
 
   const save = async () => {
-    if (lock.current) return;
+    if (lock.current || beingVerified) return;
     const values = form.validate();
     if (!values) return;
 
@@ -184,6 +173,16 @@ function EditListingForm({
       leave();
     } catch (error) {
       if (parseAccountBlock(error) || handleNotFound(error)) return;
+      if (getErrorDetail(error)?.code === 'LISTING_BEING_VERIFIED') {
+        // Weryfikacja zaczęła się po otwarciu ekranu (np. po edycji na innym urządzeniu).
+        setBeingVerified(true);
+        Toast.show({
+          type: 'error',
+          text1: 'Nie zapisano zmian',
+          text2: getErrorMessage(error, 'Ogłoszenie czeka na weryfikację'),
+        });
+        return;
+      }
       const parsed = parseListingError(error, 'Nie udało się zapisać zmian');
       form.showServerError(parsed);
       if (parsed.reloadCategories) {
@@ -221,6 +220,7 @@ function EditListingForm({
   };
 
   const enabled = busy === null;
+  const canEdit = enabled && !beingVerified;
 
   return (
     <View style={[layout.screen, { backgroundColor: colors.background, paddingBottom: insets.bottom }]}>
@@ -231,7 +231,7 @@ function EditListingForm({
         >
           <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
             <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
-              {listing.status === 'rejected' && (
+              {listing.status === 'rejected' && !beingVerified && (
                 <Text color={colors.error}>
                   To ogłoszenie zostało odrzucone. Po zapisaniu zmian zostanie zweryfikowane ponownie.
                 </Text>
@@ -251,12 +251,14 @@ function EditListingForm({
                 </Row>
               )}
               <Text color={colors.onSurfaceVariant}>
-                Zdjęć nie można na razie zmieniać. Zmiana treści wymaga ponownej weryfikacji ogłoszenia.
+                {beingVerified
+                  ? 'Ogłoszenie czeka na weryfikację. Edycja będzie możliwa po jej zakończeniu, a usunąć je możesz już teraz.'
+                  : 'Zdjęć nie można na razie zmieniać. Zmiana treści wymaga ponownej weryfikacji ogłoszenia.'}
               </Text>
 
               <ListingFields
                 form={form}
-                enabled={enabled}
+                enabled={canEdit}
                 categoriesLoading={false}
                 categoriesError={null}
                 onReloadCategories={() => void reloadCategories()}
@@ -265,7 +267,7 @@ function EditListingForm({
               {form.generalError && <Text color={colors.error}>{form.generalError}</Text>}
 
               {busy && <LinearProgressIndicator modifiers={[fillMaxWidth()]} />}
-              <Button enabled={enabled} modifiers={[fillMaxWidth()]} onClick={() => void save()}>
+              <Button enabled={canEdit} modifiers={[fillMaxWidth()]} onClick={() => void save()}>
                 <Text>{busy === 'saving' ? 'Zapisywanie…' : 'Zapisz zmiany'}</Text>
               </Button>
               <OutlinedButton enabled={enabled} modifiers={[fillMaxWidth()]} onClick={confirmDelete}>

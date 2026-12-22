@@ -1,19 +1,126 @@
-import { Box, Host, Text } from '@expo/ui/jetpack-compose';
-import { fillMaxSize, paddingAll } from '@expo/ui/jetpack-compose/modifiers';
-import { useAccountCheckOnFocus } from '@/hooks/useAccountCheck';
-import { layout, spacing, typography, useAppTheme } from '@/theme';
+import Close from '@expo/material-symbols/close.xml';
+import Search from '@expo/material-symbols/search.xml';
+import Tune from '@expo/material-symbols/tune.xml';
+import {
+  Column,
+  FilledTonalButton,
+  Host,
+  Icon,
+  IconButton,
+  OutlinedTextField,
+  Spacer,
+  Text,
+  useNativeState,
+} from '@expo/ui/jetpack-compose';
+import { fillMaxWidth, width } from '@expo/ui/jetpack-compose/modifiers';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, View } from 'react-native';
 
-export default function Search() {
+import { CenteredMessage } from '@/components/CenteredMessage';
+import { ListingList } from '@/components/listing/ListingList';
+import { usePagedListings } from '@/hooks/usePagedListings';
+import { clearSearchFilters, countActiveFilters, useSearchCriteria } from '@/hooks/useSearchCriteria';
+import { layout, spacing, useAppTheme } from '@/theme';
+
+const SEARCH_DELAY_MS = 350;
+const QUERY_MAX = 100;
+
+export default function SearchScreen() {
   const { scheme, colors } = useAppTheme();
-  useAccountCheckOnFocus();
+  const criteria = useSearchCriteria();
+  const activeFilters = countActiveFilters(criteria);
+
+  const fieldText = useNativeState('');
+  const [hasText, setHasText] = useState(false);
+  // Tekst, dla którego pokazujemy wyniki; podąża za polem z opóźnieniem.
+  const [query, setQuery] = useState('');
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const listings = usePagedListings({ ...criteria, q: query });
+
+  const searchNow = (text: string) => {
+    clearTimeout(timer.current);
+    setQuery(text.trim());
+  };
+  const onTextChange = (text: string) => {
+    setHasText(text.length > 0);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setQuery(text.trim()), SEARCH_DELAY_MS);
+  };
+  const clearText = () => {
+    fieldText.set('');
+    setHasText(false);
+    searchNow('');
+  };
+
+  const clearFilters = { label: 'Wyczyść filtry', onPress: clearSearchFilters };
+  const clearQuery = { label: 'Wyczyść wyszukiwanie', onPress: clearText };
+  let empty = <CenteredMessage message="Nie ma jeszcze żadnych ogłoszeń." />;
+  if (activeFilters > 0) {
+    empty = (
+      <CenteredMessage
+        message="Brak ogłoszeń spełniających te kryteria."
+        action={clearFilters}
+        secondaryAction={query ? clearQuery : undefined}
+      />
+    );
+  } else if (query) {
+    empty = <CenteredMessage message={`Brak wyników dla „${query}”.`} action={clearQuery} />;
+  }
 
   return (
-    <Host colorScheme={scheme} style={layout.screen}>
-      <Box contentAlignment="center" modifiers={[fillMaxSize(), paddingAll(spacing.large)]}>
-        <Text color={colors.onSurfaceVariant} style={typography.body}>
-          Wyszukiwanie ogłoszeń wkrótce
-        </Text>
-      </Box>
-    </Host>
+    <View style={[layout.screen, { backgroundColor: colors.background }]}>
+      {/* Odstępy są na `View`, bo `Host` nie stosuje paddingu do treści Compose. */}
+      <View style={{ paddingHorizontal: 16, paddingBottom: spacing.small }}>
+        <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
+          <Column verticalArrangement={{ spacedBy: spacing.small }} modifiers={[fillMaxWidth()]}>
+            <OutlinedTextField
+              singleLine
+              value={fieldText}
+              maxLength={QUERY_MAX}
+              modifiers={[fillMaxWidth()]}
+              keyboardOptions={{ imeAction: 'search' }}
+              keyboardActions={{
+                onSearch: (text) => {
+                  searchNow(text);
+                  Keyboard.dismiss();
+                },
+              }}
+              onValueChange={onTextChange}
+            >
+              <OutlinedTextField.Placeholder><Text>Szukaj ogłoszeń</Text></OutlinedTextField.Placeholder>
+              <OutlinedTextField.LeadingIcon>
+                <Icon source={Search} size={24} tint={colors.onSurfaceVariant} />
+              </OutlinedTextField.LeadingIcon>
+              {hasText && (
+                <OutlinedTextField.TrailingIcon>
+                  <IconButton onClick={clearText}>
+                    <Icon source={Close} size={24} tint={colors.onSurfaceVariant} contentDescription="Wyczyść tekst" />
+                  </IconButton>
+                </OutlinedTextField.TrailingIcon>
+              )}
+            </OutlinedTextField>
+            <FilledTonalButton
+              onClick={() => {
+                Keyboard.dismiss();
+                router.push('/search/filters');
+              }}
+            >
+              <Icon source={Tune} size={18} tint={colors.onSecondaryContainer} />
+              <Spacer modifiers={[width(spacing.small)]} />
+              <Text>{activeFilters > 0 ? `Filtry (${activeFilters})` : 'Filtry'}</Text>
+            </FilledTonalButton>
+          </Column>
+        </Host>
+      </View>
+
+      <ListingList
+        listings={listings}
+        empty={empty}
+        errorAction={activeFilters > 0 ? clearFilters : undefined}
+      />
+    </View>
   );
 }

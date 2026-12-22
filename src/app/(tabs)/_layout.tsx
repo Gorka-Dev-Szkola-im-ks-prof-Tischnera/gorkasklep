@@ -38,6 +38,10 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon md="add_circle" />
         <NativeTabs.Trigger.Label>Dodaj</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="favorites">
+        <NativeTabs.Trigger.Icon md="favorite" />
+        <NativeTabs.Trigger.Label>Polubione</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
         <NativeTabs.Trigger.Icon md="settings" />
         <NativeTabs.Trigger.Label>Ustawienia</NativeTabs.Trigger.Label>
