@@ -5,6 +5,7 @@ import { getAccountBlock, subscribeAccountBlock } from '../api/accountBlock';
 import { setOnSessionExpired } from '../api/client';
 import { checkAccount } from '../hooks/useAccountCheck';
 import { useAuthBootstrap } from '../hooks/useAuthBootstrap';
+import { useChatConnection } from '../hooks/useChat';
 import { useStackScreenOptions } from '../theme';
 
 function showSessionExpired() {
@@ -15,6 +16,8 @@ export default function RootLayout() {
   const status = useAuthBootstrap();
   const screenOptions = useStackScreenOptions();
   const accountBlock = useSyncExternalStore(subscribeAccountBlock, getAccountBlock);
+
+  useChatConnection(status === 'signedIn' && accountBlock === null);
 
   // Zaraz po zalogowaniu (i po odtworzeniu sesji przy starcie) sprawdzamy, czy konto nie ma blokady.
   useEffect(() => {
@@ -49,6 +52,9 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="listing/add" options={{ title: 'Dodaj ogłoszenie' }} />
           <Stack.Screen name="listing/[id]" options={{ title: 'Ogłoszenie' }} />
+          <Stack.Screen name="user/[userId]" options={{ title: 'Profil' }} />
+          <Stack.Screen name="conversation/[id]" options={{ title: 'Rozmowa' }} />
+          <Stack.Screen name="report" options={{ title: 'Zgłoś' }} />
         </Stack.Protected>
 
         <Stack.Protected guard={status === 'signedIn' && accountBlock?.code === 'ACCOUNT_NOT_CREATED'}>

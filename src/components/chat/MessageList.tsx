@@ -1,0 +1,154 @@
+import type { ReactElement } from 'react';
+import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
+
+import type { Message } from '@/api/chat';
+import { discardMessage, retryMessage, type OutgoingMessage, type Thread } from '@/api/chatStore';
+import { parseServerDate } from '@/api/listings';
+import { spacing, useAppTheme } from '@/theme';
+import { formatDay, formatTime, isSameDay } from './chatFormat';
+
+type Item = {
+  key: string;
+  body: string;
+  isMine: boolean;
+  date: Date;
+  /** Dzień do pokazania nad wiadomością (pierwsza danego dnia). */
+  day: string | null;
+  /** „Wysłano” / „Przeczytane” pod ostatnią własną wiadomością. */
+  receipt: string | null;
+  outgoing: OutgoingMessage | null;
+};
+
+function toItems(messages: Message[], outbox: OutgoingMessage[], otherLastReadId: number): Item[] {
+  const lastMine = messages.findLast((message) => message.is_mine);
+  const items: Item[] = [
+    ...messages.map((message) => ({
+      // Ten sam klucz przed i po potwierdzeniu, żeby dymek nie mrugnął.
+      key: message.is_mine && message.client_id ? message.client_id : String(message.id),
+      body: message.body,
+      isMine: message.is_mine,
+      date: parseServerDate(message.created_at),
+      day: null,
+      receipt:
+        message === lastMine && outbox.length === 0
+          ? message.id <= otherLastReadId
+            ? 'Przeczytane'
+            : 'Wysłano'
+          : null,
+      outgoing: null,
+    })),
+    ...outbox.map((item) => ({
+      key: item.clientId,
+      body: item.body,
+      isMine: true,
+      date: new Date(item.createdAt),
+      day: null,
+      receipt: null,
+      outgoing: item,
+    })),
+  ];
+  return items.map((item, index) => {
+    const previous = items[index - 1];
+    return previous && isSameDay(previous.date, item.date) ? item : { ...item, day: formatDay(item.date) };
+  });
+}
+
+type Props = { thread: Thread; otherLastReadId: number; onLoadOlder: () => void };
+
+/** Wiadomości od dołu; starsze doładowują się przy przewijaniu w górę. */
+export function MessageList({ thread, otherLastReadId, onLoadOlder }: Props) {
+  const { colors } = useAppTheme();
+  const items = toItems(thread.messages, thread.outbox, otherLastReadId).reverse();
+
+  let older: ReactElement | undefined;
+  if (thread.olderError) {
+    older = (
+      <Pressable onPress={onLoadOlder} accessibilityRole="button" style={{ padding: 16 }}>
+        <Text style={{ textAlign: 'center', color: colors.error }}>{thread.olderError}</Text>
+        <Text style={{ textAlign: 'center', fontWeight: '600', color: colors.primary }}>Spróbuj ponownie</Text>
+      </Pressable>
+    );
+  } else if (thread.loadingOlder) {
+    older = <ActivityIndicator style={{ padding: 16 }} color={colors.primary} />;
+  }
+
+  return (
+    <FlatList
+      inverted
+      style={{ flex: 1 }}
+      data={items}
+      keyExtractor={(item) => item.key}
+      renderItem={({ item }) => <MessageBubble item={item} />}
+      contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: spacing.small }}
+      keyboardShouldPersistTaps="handled"
+      // Lista jest odwrócona, więc jej „koniec” i stopka są na górze.
+      onEndReached={() => {
+        if (!thread.olderError) onLoadOlder();
+      }}
+      onEndReachedThreshold={0.5}
+      ListFooterComponent={older}
+    />
+  );
+}
+
+function MessageBubble({ item }: { item: Item }) {
+  const { colors } = useAppTheme();
+  const { outgoing } = item;
+  const failed = outgoing?.status === 'failed';
+  const textColor = item.isMine ? colors.onPrimaryContainer : colors.onSurface;
+  return (
+    <View>
+      {item.day && (
+        <Text style={{ alignSelf: 'center', paddingVertical: spacing.medium, fontSize: 12, color: colors.onSurfaceVariant }}>
+          {item.day}
+        </Text>
+      )}
+      <View style={{ alignItems: item.isMine ? 'flex-end' : 'flex-start', marginVertical: 2 }}>
+        <View
+          style={{
+            maxWidth: '82%',
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            borderRadius: 18,
+            borderBottomRightRadius: item.isMine ? 4 : 18,
+            borderBottomLeftRadius: item.isMine ? 18 : 4,
+            backgroundColor: item.isMine ? colors.primaryContainer : colors.surfaceContainerHigh,
+            opacity: outgoing ? 0.7 : 1,
+          }}
+        >
+          <Text selectable style={{ fontSize: 16, lineHeight: 22, color: textColor }}>
+            {item.body}
+          </Text>
+          <Text style={{ alignSelf: 'flex-end', fontSize: 11, color: textColor, opacity: 0.7 }}>
+            {formatTime(item.date)}
+          </Text>
+        </View>
+        {(outgoing?.status === 'sending' || item.receipt) && (
+          <Text style={{ fontSize: 12, paddingHorizontal: 4, color: colors.onSurfaceVariant }}>
+            {item.receipt ?? 'Wysyłanie…'}
+          </Text>
+        )}
+        {outgoing && failed && (
+          <View style={{ alignItems: 'flex-end', maxWidth: '82%', paddingHorizontal: 4 }}>
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              <Pressable onPress={() => retryMessage(outgoing.clientId)} accessibilityRole="button" hitSlop={10}>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: colors.error }}>Nie wysłano. Ponów</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => discardMessage(outgoing.clientId)}
+                accessibilityRole="button"
+                accessibilityLabel="Usuń niewysłaną wiadomość"
+                hitSlop={10}
+              >
+                <Text style={{ fontSize: 13, color: colors.onSurfaceVariant }}>Usuń</Text>
+              </Pressable>
+            </View>
+            {outgoing.error && (
+              <Text style={{ fontSize: 12, textAlign: 'right', color: colors.onSurfaceVariant }}>{outgoing.error}</Text>
+            )}
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}

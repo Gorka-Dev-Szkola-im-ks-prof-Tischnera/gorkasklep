@@ -136,7 +136,7 @@ export default function CompleteProfile() {
       Toast.show({
         type: 'error',
         text1: 'Profil zapisany, ale bez zdjęcia',
-        text2: getAvatarErrorMessage(error, 'Dodaj je później w ustawieniach'),
+        text2: getAvatarErrorMessage(error, 'Dodaj je później w zakładce Konto'),
       });
     }
   };

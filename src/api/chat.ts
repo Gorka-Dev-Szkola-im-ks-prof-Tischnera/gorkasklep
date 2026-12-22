@@ -1,0 +1,121 @@
+import { isAxiosError } from 'axios';
+
+import { api, getErrorMessage } from './client';
+
+// ---- Czat: typy i zapytania REST. Stan rozmów trzyma chatStore.ts. ----
+
+export const MESSAGE_MAX = 2000;
+export const CONVERSATIONS_PAGE_SIZE = 20;
+/** Najwięcej, ile backend zwraca na jednej stronie. */
+export const CHAT_MAX_PAGE_SIZE = 100;
+
+export type Message = {
+  /** Rośnie; po nim sortujemy. */
+  id: number;
+  conversation_id: string;
+  client_id: string | null;
+  body: string;
+  is_mine: boolean;
+  /** UTC bez strefy; parsuj przez `parseServerDate()`. */
+  created_at: string;
+};
+
+export type ChatListing = {
+  /** `null`, gdy ogłoszenie jest niedostępne. */
+  id: string | null;
+  name: string;
+  price: number | null;
+  main_image: string | null;
+  is_available: boolean;
+};
+
+export type ChatUser = { id: string; username: string | null; avatar_url: string | null };
+
+export type Conversation = {
+  id: string;
+  created_at: string;
+  role: 'buyer' | 'seller';
+  can_send: boolean;
+  blocked_by_me: boolean;
+  listing: ChatListing;
+  other_user: ChatUser;
+  unread_count: number;
+  my_last_read_id: number;
+  /** Moja wiadomość jest przeczytana, gdy jej id <= tej wartości. */
+  other_last_read_id: number;
+  last_message: Message;
+};
+
+export type ConversationPage = { items: Conversation[]; next_offset: number | null };
+/** `items` zawsze od najstarszej do najnowszej. */
+export type MessagePage = { items: Message[]; has_more: boolean };
+
+const conversationPath = (id: string) => `/api/chat/${encodeURIComponent(id)}`;
+
+export async function fetchConversations(params: {
+  limit?: number;
+  offset?: number;
+  listing_id?: string;
+}): Promise<ConversationPage> {
+  const { data } = await api.get<ConversationPage>('/api/chat', { params });
+  return data;
+}
+
+export async function fetchConversation(id: string): Promise<Conversation> {
+  const { data } = await api.get<Conversation>(conversationPath(id));
+  return data;
+}
+
+export async function fetchUnreadCount(): Promise<number> {
+  const { data } = await api.get<{ unread_count: number }>('/api/chat/unread');
+  return data.unread_count;
+}
+
+/** Bez `before`/`after` najnowsza strona. */
+export async function fetchMessages(
+  conversationId: string,
+  params: { limit?: number; before?: number; after?: number } = {},
+): Promise<MessagePage> {
+  const { data } = await api.get<MessagePage>(`${conversationPath(conversationId)}/messages`, { params });
+  return data;
+}
+
+type NewMessage = { body: string; client_id: string };
+
+export async function postMessage(conversationId: string, message: NewMessage): Promise<Message> {
+  const { data } = await api.post<Message>(`${conversationPath(conversationId)}/messages`, message);
+  return data;
+}
+
+/** Pierwsza wiadomość do autora ogłoszenia; istniejąca rozmowa zostaje użyta ponownie. */
+export async function postFirstMessage(listingId: string, message: NewMessage): Promise<Message> {
+  const { data } = await api.post<Message>('/api/chat', { listing_id: listingId, ...message });
+  return data;
+}
+
+export async function putRead(conversationId: string, messageId: number): Promise<void> {
+  await api.put(`${conversationPath(conversationId)}/read`, { message_id: messageId });
+}
+
+/** Skleja wiadomości bez powtórzeń, od najstarszej do najnowszej. */
+export function mergeMessages(current: Message[], incoming: Message[]): Message[] {
+  const byId = new Map(current.map((message) => [message.id, message]));
+  for (const message of incoming) byId.set(message.id, message);
+  return [...byId.values()].sort((a, b) => a.id - b.id);
+}
+
+/** Komunikat dla 429 z czasem oczekiwania z nagłówka `Retry-After` (sekundy), jeśli jest. */
+export function withRetryAfter(error: unknown, message: string): string {
+  if (!isAxiosError(error) || error.response?.status !== 429) return message;
+  const seconds = Number(error.response.headers['retry-after']);
+  if (!Number.isFinite(seconds) || seconds <= 0) return message;
+  return `${message} (za ${seconds < 90 ? `${Math.ceil(seconds)} s` : `${Math.ceil(seconds / 60)} min`})`;
+}
+
+export function getSendErrorMessage(error: unknown): string {
+  // 422 z walidacji ma angielską listę, więc dajemy własny tekst.
+  if (isAxiosError(error) && error.response?.status === 422) {
+    return `Wiadomość musi mieć od 1 do ${MESSAGE_MAX} znaków.`;
+  }
+  return withRetryAfter(error, getErrorMessage(error, 'Nie udało się wysłać wiadomości'));
+}

@@ -19,36 +19,48 @@ export type Category = {
   children: Category[];
 };
 
-const KNOWN_FILTER_TYPES = new Set(['select', 'range', 'boolean']);
+function isKnownDefinition(definition: FilterDefinition | undefined): boolean {
+  if (definition?.type === 'select') return Array.isArray(definition.options);
+  return definition?.type === 'range' || definition?.type === 'boolean';
+}
 
 /** Filtry, które aplikacja umie wyświetlić. Nieznane typy są pomijane. */
 export function supportedFilters(category: Category): CategoryFilter[] {
-  return category.filters.filter((filter) => KNOWN_FILTER_TYPES.has(filter.definition?.type));
+  return category.filters.filter((filter) => isKnownDefinition(filter.definition));
 }
 
-/** Ogłoszenie można dodać tylko w kategorii wybieralnej i bez podkategorii. */
-export function isLeafCategory(category: Category): boolean {
-  return category.selectable && category.children.length === 0;
-}
-
-// Lista zmienia się rzadko, więc trzymamy ją w pamięci do końca sesji.
+// Administrator może zmienić drzewo w każdej chwili, więc trzymamy je tylko chwilę: tyle, żeby
+// przechodzenie między ogłoszeniami nie pobierało go za każdym razem.
+const CATEGORIES_MAX_AGE_MS = 60_000;
 let categoriesCache: Promise<Category[]> | null = null;
+let categoriesFetchedAt = 0;
+
+/** Kody 422, które oznaczają, że drzewo w aplikacji jest nieaktualne. */
+const STALE_CATEGORIES_CODES = new Set<unknown>([
+  'CATEGORY_NOT_FOUND',
+  'CATEGORY_NOT_LEAF',
+  'FILTER_NOT_ALLOWED',
+  'FILTER_NOT_FOUND',
+  'INVALID_FILTER_VALUE',
+]);
 
 subscribeAuth(() => {
   if (getAuthStatus() !== 'signedIn') categoriesCache = null;
 });
 
 export function fetchCategories({ force = false } = {}): Promise<Category[]> {
-  if (force) categoriesCache = null;
-  categoriesCache ??= api
+  if (!force && categoriesCache && Date.now() - categoriesFetchedAt < CATEGORIES_MAX_AGE_MS) return categoriesCache;
+  const request = api
     .get<Category[]>('/api/listing/categories')
     .then((response) => response.data)
     .catch((error: unknown) => {
       // Nieudane pobranie nie może zostać w cache.
-      categoriesCache = null;
+      if (categoriesCache === request) categoriesCache = null;
       throw error;
     });
-  return categoriesCache;
+  categoriesCache = request;
+  categoriesFetchedAt = Date.now();
+  return request;
 }
 
 // ---- Dodawanie ogłoszenia (POST /api/listing, multipart/form-data) ----
@@ -105,6 +117,9 @@ export function isBeingVerified(status: ListingStatus): boolean {
   return status === 'pending' || status === 'processing';
 }
 
+/** Publiczne dane autora; nick jest `null`, gdy konto nie ma profilu. */
+export type ListingAuthor = { id: string; username: string | null; avatar_url: string | null };
+
 export type ListingSummary = {
   id: string;
   name: string;
@@ -116,6 +131,7 @@ export type ListingSummary = {
   is_favorite: boolean;
   /** UTC bez strefy, np. "2026-12-21T16:45:12.803000". */
   created_at: string;
+  author: ListingAuthor;
 };
 
 export type ListingPage = { items: ListingSummary[]; next_offset: number | null };
@@ -165,6 +181,8 @@ export type ListingSearchParams = {
   sort?: ListingSort;
   favorites?: boolean;
   mine?: boolean;
+  /** Ogłoszenia jednej osoby. */
+  userId?: string;
 };
 
 /** Pusty warunek (`[]`, `{}`) backend odrzuca z 422, więc go nie wysyłamy. */
@@ -175,7 +193,7 @@ function isEmptyCondition(condition: FilterCondition): boolean {
 }
 
 export async function fetchListings(
-  { q, categoryId, priceMin, priceMax, filters = {}, sort, favorites, mine }: ListingSearchParams,
+  { q, categoryId, priceMin, priceMax, filters = {}, sort, favorites, mine, userId }: ListingSearchParams,
   offset: number,
   signal?: AbortSignal,
 ): Promise<ListingPage> {
@@ -192,6 +210,7 @@ export async function fetchListings(
       sort,
       favorites: favorites || undefined,
       mine: mine || undefined,
+      user_id: userId,
       limit: LISTINGS_PAGE_SIZE,
       offset,
     },
@@ -248,9 +267,7 @@ export function getSearchErrorMessage(error: unknown, fallback: string): string 
   }
   // Nieznana kategoria albo filtr: drzewo w pamięci jest nieaktualne, panel filtrów pobierze nowe.
   const code = (detail as BusinessDetail | null | undefined)?.code;
-  if (code === 'CATEGORY_NOT_FOUND' || code === 'FILTER_NOT_FOUND' || code === 'INVALID_FILTER_VALUE') {
-    categoriesCache = null;
-  }
+  if (STALE_CATEGORIES_CODES.has(code)) categoriesCache = null;
   return getErrorMessage(error, fallback);
 }
 
@@ -317,16 +334,13 @@ export function parseListingError(error: unknown, fallback: string): ListingErro
   if (detail && typeof detail === 'object') {
     const { code, message: rawMessage, filter_id, index } = detail as BusinessDetail;
     const message = typeof rawMessage === 'string' && rawMessage.trim() ? rawMessage : fallback;
+    if (STALE_CATEGORIES_CODES.has(code)) {
+      const isCategory = code === 'CATEGORY_NOT_FOUND' || code === 'CATEGORY_NOT_LEAF';
+      const target = isCategory ? 'category' : typeof filter_id === 'number' ? (`filter:${filter_id}` as const) : null;
+      // Komunikat jest też ogólny: po pobraniu nowego drzewa pola, którego dotyczy, może już nie być.
+      return { fields: target ? { [target]: message } : {}, general: message, reloadCategories: true };
+    }
     switch (code) {
-      case 'CATEGORY_NOT_FOUND':
-        return { fields: { category: message }, reloadCategories: true };
-      case 'CATEGORY_NOT_LEAF':
-        return { fields: { category: message } };
-      case 'FILTER_NOT_ALLOWED':
-      case 'INVALID_FILTER_VALUE':
-        return typeof filter_id === 'number'
-          ? { fields: { [`filter:${filter_id}`]: message } }
-          : { fields: { filters: message } };
       case 'INVALID_IMAGE_COUNT':
         return { fields: { images: message } };
       case 'INVALID_IMAGE':

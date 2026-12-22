@@ -1,16 +1,18 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getErrorDetail } from '@/api/accountBlock';
 import { getErrorMessage } from '@/api/client';
-import { fetchListing, mediaUrl, type Category, type FilterValue, type ListingDetails } from '@/api/listings';
+import { fetchListing, supportedFilters, type Category, type FilterValue, type ListingDetails } from '@/api/listings';
+import { MoreMenu } from '@/components/MoreMenu';
 import { CenteredMessage } from '@/components/CenteredMessage';
+import { ContactButton } from '@/components/chat/ContactButton';
+import { AuthorRow } from '@/components/listing/AuthorRow';
 import { FavoriteButton } from '@/components/listing/FavoriteButton';
 import { formatPrice, formatServerDate } from '@/components/listing/listingFormat';
+import { PhotoGallery } from '@/components/listing/PhotoGallery';
 import { StatusBadge } from '@/components/listing/StatusBadge';
 import { findPath, formatNumberInput, resolvePath } from '@/components/listing/useListingForm';
 import { useListingCategories } from '@/hooks/useListingCategories';
@@ -23,11 +25,12 @@ function describeFilters(listing: ListingDetails, category: Category | undefined
     const text = typeof value === 'number' ? formatNumberInput(value) : value;
     return unit ? `${text} ${unit}` : text;
   };
+  const known = category ? supportedFilters(category) : [];
   return listing.filters.flatMap(({ filter_id, value }) => {
-    const filter = category?.filters.find((item) => item.id === filter_id);
+    const filter = known.find((item) => item.id === filter_id);
     if (!filter) return [];
     const unit = filter.definition.type === 'range' ? filter.definition.unit : undefined;
-    return [{ id: filter_id, name: filter.name, value: format(value, unit) }];
+    return [{ id: filter_id, name: filter.name, value: format(value, unit), isText: typeof value === 'string' }];
   });
 }
 
@@ -91,86 +94,114 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
   const { categories } = useListingCategories();
   const categoryPath = resolvePath(categories, findPath(categories, listing.category_id));
   const filters = describeFilters(listing, categoryPath.at(-1));
+  // Najważniejsze cechy pod tytułem, np. „jak nowy · matematyka”. Same liczby (np. klasa „2”) bez nazwy
+  // nic nie mówią, więc są tylko na pełnej liście niżej.
+  const highlights = filters
+    .flatMap(({ value, isText }) => (isText && /\p{L}/u.test(value) ? [value] : []))
+    .join(' · ');
+  const details = [
+    ...filters,
+    { id: 'category', name: 'Kategoria', value: categoryPath.map((category) => category.name).join(' › ') },
+    { id: 'created', name: 'Dodano', value: formatServerDate(listing.created_at) },
+  ].filter((item) => item.value);
 
   return (
-    <ScrollView
-      style={[layout.screen, { backgroundColor: colors.background }]}
-      contentContainerStyle={{ paddingBottom: insets.bottom + spacing.large }}
-    >
-      <Gallery images={listing.images} />
-
-      <View style={{ paddingHorizontal: spacing.large, paddingTop: spacing.medium, gap: spacing.medium }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '600', color: colors.onBackground }}>
-              {listing.name}
-            </Text>
-            <Text style={{ fontSize: 20, color: colors.primary }}>{formatPrice(listing.price)}</Text>
+    <View style={[layout.screen, { backgroundColor: colors.background, paddingBottom: insets.bottom }]}>
+      {!listing.is_mine && (
+        <Stack.Screen
+          options={{
+            headerRight: () => (
+              <MoreMenu
+                actions={[
+                  {
+                    label: 'Zgłoś',
+                    onPress: () => router.push({ pathname: '/report', params: { type: 'listing', id: listing.id } }),
+                  },
+                ]}
+              />
+            ),
+          }}
+        />
+      )}
+      <ScrollView style={layout.screen} contentContainerStyle={{ paddingBottom: spacing.large }}>
+        <View>
+          <PhotoGallery images={listing.images} />
+          <View
+            style={{
+              position: 'absolute',
+              right: 12,
+              bottom: 12,
+              borderRadius: 24,
+              backgroundColor: colors.surfaceContainer,
+              elevation: 2,
+            }}
+          >
+            <FavoriteButton listing={listing} />
           </View>
-          <FavoriteButton listing={listing} />
         </View>
 
-        {listing.is_mine && (
-          <View style={{ gap: 4 }}>
-            {listing.status !== 'accepted' && <StatusBadge status={listing.status} />}
-            <Text style={{ color: colors.onSurfaceVariant }}>
-              To Twoje ogłoszenie. Znajdziesz je w Ustawieniach → Moje ogłoszenia.
+        <View style={{ padding: 16, gap: 6 }}>
+          {listing.is_mine && listing.status !== 'accepted' && <StatusBadge status={listing.status} />}
+          <Text accessibilityRole="header" style={{ fontSize: 20, lineHeight: 26, color: colors.onBackground }}>
+            {listing.name}
+          </Text>
+          {highlights !== '' && <Text style={{ fontSize: 14, color: colors.onSurfaceVariant }}>{highlights}</Text>}
+          <Text style={{ fontSize: 24, fontWeight: '700', color: colors.primary }}>{formatPrice(listing.price)}</Text>
+        </View>
+
+        <Divider />
+        <AuthorRow listing={listing} />
+        <Divider />
+
+        {listing.description && (
+          <View style={{ padding: 16, gap: spacing.small }}>
+            <SectionTitle>Opis</SectionTitle>
+            <Text selectable style={{ fontSize: 16, lineHeight: 24, color: colors.onBackground }}>
+              {listing.description}
             </Text>
           </View>
         )}
 
-        <Text style={{ color: colors.onSurfaceVariant }}>
-          {categoryPath.map((category) => category.name).join(' › ')}
-          {categoryPath.length > 0 ? '\n' : ''}
-          Dodano {formatServerDate(listing.created_at)}
-        </Text>
-
-        {filters.map((filter) => (
-          <View key={filter.id} accessible style={{ flexDirection: 'row', gap: spacing.medium }}>
-            <Text style={{ flex: 1, fontSize: 16, color: colors.onSurfaceVariant }}>{filter.name}</Text>
-            <Text style={{ flex: 1, fontSize: 16, color: colors.onBackground }}>{filter.value}</Text>
-          </View>
-        ))}
-
-        {listing.description && (
-          <Text selectable style={{ fontSize: 16, lineHeight: 24, color: colors.onBackground }}>
-            {listing.description}
-          </Text>
-        )}
-      </View>
-    </ScrollView>
+        <View style={{ paddingHorizontal: 16, paddingTop: listing.description ? spacing.small : 16 }}>
+          <SectionTitle>Szczegóły</SectionTitle>
+          {details.map((item, index) => (
+            <View
+              key={item.id}
+              accessible
+              style={{
+                flexDirection: 'row',
+                gap: spacing.medium,
+                paddingVertical: spacing.medium,
+                borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
+                borderTopColor: colors.outlineVariant,
+              }}
+            >
+              <Text style={{ flex: 2, fontSize: 15, color: colors.onSurfaceVariant }}>{item.name}</Text>
+              <Text style={{ flex: 3, fontSize: 15, textAlign: 'right', color: colors.onBackground }}>{item.value}</Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+      {!listing.is_mine && (
+        <View style={{ paddingHorizontal: 16, paddingVertical: spacing.small, backgroundColor: colors.surfaceContainerLow }}>
+          <ContactButton listing={listing} />
+        </View>
+      )}
+    </View>
   );
 }
 
-/** Zdjęcia przewijane w bok, po jednym na szerokość ekranu. */
-function Gallery({ images }: { images: ListingDetails['images'] }) {
+function SectionTitle({ children }: { children: string }) {
   const { colors } = useAppTheme();
-  const { width } = useWindowDimensions();
-  const height = Math.round(width * 0.75);
-
-  if (images.length === 0) {
-    return (
-      <View style={{ height, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceVariant }}>
-        <Ionicons name="image-outline" size={48} color={colors.onSurfaceVariant} />
-      </View>
-    );
-  }
   return (
-    <FlatList
-      horizontal
-      pagingEnabled
-      showsHorizontalScrollIndicator={images.length > 1}
-      data={images}
-      keyExtractor={(image) => image.url}
-      renderItem={({ item, index }) => (
-        <Image
-          source={{ uri: mediaUrl(item.url) }}
-          contentFit="contain"
-          transition={150}
-          accessibilityLabel={`Zdjęcie ${index + 1} z ${images.length}`}
-          style={{ width, height, backgroundColor: colors.surfaceVariant }}
-        />
-      )}
-    />
+    <Text accessibilityRole="header" style={{ fontSize: 16, fontWeight: '600', color: colors.onBackground }}>
+      {children}
+    </Text>
   );
+}
+
+/** Pas oddzielający sekcje. */
+function Divider() {
+  const { colors } = useAppTheme();
+  return <View style={{ height: 8, backgroundColor: colors.surfaceContainerLow }} />;
 }

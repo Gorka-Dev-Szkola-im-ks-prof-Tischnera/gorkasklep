@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  isLeafCategory,
   supportedFilters,
   type Category,
   type CategoryFilter,
@@ -104,7 +103,7 @@ export function useListingForm(categories: Category[], initial: ListingFormIniti
 
   const nodes = resolvePath(categories, path);
   const lastNode = nodes.at(-1);
-  const leaf = lastNode && isLeafCategory(lastNode) ? lastNode : undefined;
+  const leaf = lastNode?.selectable ? lastNode : undefined;
   const filters = leaf ? supportedFilters(leaf) : [];
 
   // Kolejne poziomy wyboru: kategorie główne, potem dzieci wybranego węzła, aż do liścia.
@@ -141,7 +140,7 @@ export function useListingForm(categories: Category[], initial: ListingFormIniti
 
     // Po wyborze nowej kategorii zostają tylko wartości filtrów, które ona ma.
     const nextLast = resolvePath(categories, nextPath).at(-1);
-    if (nextLast && isLeafCategory(nextLast)) {
+    if (nextLast?.selectable) {
       const allowed = new Set(supportedFilters(nextLast).map((filter) => filter.id));
       setFilterValues((current) =>
         Object.fromEntries(Object.entries(current).filter(([filterId]) => allowed.has(Number(filterId)))),
@@ -149,8 +148,28 @@ export function useListingForm(categories: Category[], initial: ListingFormIniti
     }
   };
 
-  /** Czyści wybór kategorii (np. gdy lista kategorii okazała się nieaktualna). */
-  const resetCategory = () => setPath([]);
+  /**
+   * Dopasowuje wybór do świeżo pobranego drzewa. Kategoria mogła zmienić miejsce albo zniknąć (zostaje
+   * wtedy najbliższa istniejąca nad nią), a z filtrów odpadają tylko wartości, które już nie pasują.
+   */
+  const syncCategories = (next: Category[]) => {
+    const selected = path.at(-1);
+    const moved = selected === undefined ? [] : findPath(next, selected);
+    const nextNodes = resolvePath(next, moved.length > 0 ? moved : path);
+    setPath(nextNodes.map((node) => node.id));
+    const last = nextNodes.at(-1);
+    if (!last?.selectable) return;
+    const available = supportedFilters(last);
+    setFilterValues((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(([id, value]) => {
+          const definition = available.find((filter) => filter.id === Number(id))?.definition;
+          if (definition?.type === 'select') return typeof value === 'string' && definition.options.includes(value);
+          return definition?.type === 'range' ? typeof value === 'string' : definition && typeof value === 'boolean';
+        }),
+      ),
+    );
+  };
 
   const setFilter = (id: number, value: FilterInput | undefined) => {
     setFilterValues((current) => {
@@ -246,7 +265,7 @@ export function useListingForm(categories: Category[], initial: ListingFormIniti
     setPrice,
     setDescription,
     selectCategory,
-    resetCategory,
+    syncCategories,
     setFilter,
     clearError,
     setErrors,

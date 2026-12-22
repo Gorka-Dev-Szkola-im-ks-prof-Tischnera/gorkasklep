@@ -1,0 +1,182 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Host, OutlinedButton, Text as ComposeText } from '@expo/ui/jetpack-compose';
+import type { ChatUser, Conversation } from '@/api/chat';
+import { draftKey, loadOlderMessages, openThread, sendMessage } from '@/api/chatStore';
+import { CenteredMessage } from '@/components/CenteredMessage';
+import { Composer } from '@/components/chat/Composer';
+import { ListingBar } from '@/components/chat/ListingBar';
+import { MessageList } from '@/components/chat/MessageList';
+import { MoreMenu } from '@/components/MoreMenu';
+import { displayName } from '@/components/listing/listingFormat';
+import { UserAvatar } from '@/components/UserAvatar';
+import { useDraft, useThread } from '@/hooks/useChat';
+import { layout, spacing, useAppTheme } from '@/theme';
+import { changeBlock, confirmBlock } from '@/utils/confirmBlock';
+
+/** `id` to rozmowa albo `new` (wtedy z `listingId`): nowa powstaje dopiero z pierwszą wiadomością. */
+export default function ConversationScreen() {
+  const { id, listingId } = useLocalSearchParams<{ id: string; listingId?: string }>();
+  const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
+  const keyboardVisible = useKeyboardVisible();
+
+  const newKey = id === 'new' && listingId ? draftKey(listingId) : null;
+  const { draft, draftThread, conversationId: startedId } = useDraft(listingId, newKey);
+  const conversationId = id === 'new' ? startedId : id;
+  const opened = useThread(conversationId);
+  const { conversation } = opened;
+  const thread = opened.thread ?? draftThread;
+  // Zaraz po pierwszej wiadomości szczegóły rozmowy jeszcze się pobierają.
+  const info = conversation ?? draft;
+  const key = conversationId ?? newKey;
+
+  const header = (
+    <Stack.Screen
+      options={{
+        headerTitle: () => (info ? <HeaderUser user={info.other_user} /> : null),
+        headerRight: conversation ? () => <MoreMenu actions={conversationActions(conversation)} /> : undefined,
+      }}
+    />
+  );
+
+  if (thread?.error || (id === 'new' && !draft)) {
+    return (
+      <>
+        {header}
+        <CenteredMessage
+          isError
+          message={thread?.error ?? 'Nie znaleziono rozmowy.'}
+          action={
+            conversationId
+              ? { label: 'Spróbuj ponownie', onPress: () => void openThread(conversationId) }
+              : { label: 'Wróć', onPress: () => (router.canGoBack() ? router.back() : router.replace('/chat')) }
+          }
+        />
+      </>
+    );
+  }
+  if (!thread?.loaded || !info || !key) {
+    return (
+      <View style={[layout.screen, layout.centeredContent, { backgroundColor: colors.background }]}>
+        {header}
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  const isEmpty = thread.messages.length === 0 && thread.outbox.length === 0;
+  return (
+    <KeyboardAvoidingView
+      behavior="padding"
+      keyboardVerticalOffset={headerHeight}
+      style={[layout.screen, { backgroundColor: colors.background }]}
+    >
+      {header}
+      <ListingBar listing={info.listing} />
+      {isEmpty ? (
+        <View style={[layout.screen, layout.centeredContent, layout.horizontalPadding]}>
+          <Text style={{ textAlign: 'center', fontSize: 15, color: colors.onSurfaceVariant }}>
+            Napisz pierwszą wiadomość w sprawie tego ogłoszenia.
+          </Text>
+        </View>
+      ) : (
+        <MessageList
+          thread={thread}
+          otherLastReadId={conversation?.other_last_read_id ?? 0}
+          onLoadOlder={() => conversationId && void loadOlderMessages(conversationId)}
+        />
+      )}
+      <View style={{ paddingBottom: keyboardVisible ? 0 : insets.bottom }}>
+        {conversation && !conversation.can_send ? (
+          <CannotSend conversation={conversation} />
+        ) : (
+          <Composer onSend={(body) => sendMessage(key, body)} />
+        )}
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+function conversationActions({ id, other_user: other, blocked_by_me: blocked }: Conversation) {
+  return [
+    {
+      label: 'Zgłoś',
+      onPress: () =>
+        router.push({
+          pathname: '/report',
+          // Bez `userId` nie proponujemy blokady osoby, która jest już zablokowana.
+          params: {
+            type: 'conversation',
+            id,
+            userId: blocked ? undefined : other.id,
+            username: other.username ?? undefined,
+          },
+        }),
+    },
+    blocked
+      ? { label: 'Odblokuj', onPress: () => void changeBlock(other.id, false) }
+      : { label: 'Zablokuj', onPress: () => confirmBlock({ userId: other.id, name: displayName(other.username) }) },
+  ];
+}
+
+/** Zamiast pola tekstowego. O blokadzie mówimy tylko wtedy, gdy założył ją ten użytkownik. */
+function CannotSend({ conversation }: { conversation: Conversation }) {
+  const { scheme, colors } = useAppTheme();
+  return (
+    <View style={{ alignItems: 'center', gap: spacing.small, padding: 16 }}>
+      <Text style={{ textAlign: 'center', fontSize: 15, color: colors.onSurfaceVariant }}>
+        {conversation.blocked_by_me ? 'Zablokowano tę osobę' : 'Nie możesz teraz pisać do tej osoby'}
+      </Text>
+      {conversation.blocked_by_me && (
+        <Host matchContents colorScheme={scheme}>
+          <OutlinedButton onClick={() => void changeBlock(conversation.other_user.id, false)}>
+            <ComposeText>Odblokuj</ComposeText>
+          </OutlinedButton>
+        </Host>
+      )}
+    </View>
+  );
+}
+
+/** Rozmówca w nagłówku; otwiera jego profil. */
+function HeaderUser({ user }: { user: ChatUser }) {
+  const { colors } = useAppTheme();
+  const name = displayName(user.username);
+  return (
+    <Pressable
+      onPress={() =>
+        router.push({
+          pathname: '/user/[userId]',
+          params: { userId: user.id, username: user.username ?? undefined, avatar: user.avatar_url ?? undefined },
+        })
+      }
+      accessibilityRole="button"
+      accessibilityLabel={`Profil użytkownika ${name}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.medium }}
+    >
+      <UserAvatar path={user.avatar_url} username={user.username} size={36} />
+      <Text numberOfLines={1} style={{ maxWidth: 200, fontSize: 18, fontWeight: '600', color: colors.onBackground }}>
+        {name}
+      </Text>
+    </Pressable>
+  );
+}
+
+function useKeyboardVisible(): boolean {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setVisible(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setVisible(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return visible;
+}

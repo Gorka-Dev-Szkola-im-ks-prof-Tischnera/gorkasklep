@@ -24,7 +24,6 @@ import {
   mediaUrl,
   parseListingError,
   updateListing,
-  type Category,
   type FilterValue,
   type ListingDetails,
   type ListingPatch,
@@ -82,7 +81,9 @@ export default function EditListingScreen() {
     void fetchDetails();
   };
 
-  if (error || (categories.error && !categories.loading)) {
+  // Ponowne pobranie kategorii w trakcie edycji nie może zdjąć formularza, bo przepadłyby zmiany.
+  const hasCategories = categories.categories.length > 0;
+  if (error || (categories.error && !categories.loading && !hasCategories)) {
     return (
       <CenteredMessage
         isError
@@ -97,7 +98,7 @@ export default function EditListingScreen() {
       />
     );
   }
-  if (!listing || categories.loading) {
+  if (!listing || (categories.loading && !hasCategories)) {
     return (
       <View style={[layout.screen, layout.centeredContent, { backgroundColor: colors.background }]}>
         <ActivityIndicator color={colors.primary} />
@@ -107,22 +108,20 @@ export default function EditListingScreen() {
   if (!listing.is_mine) {
     return <CenteredMessage message="Możesz edytować tylko własne ogłoszenia." />;
   }
-  return <EditListingForm listing={listing} categories={categories.categories} reloadCategories={categories.reload} />;
+  return <EditListingForm listing={listing} categories={categories} />;
 }
 
 function EditListingForm({
   listing,
   categories,
-  reloadCategories,
 }: {
   listing: ListingDetails;
-  categories: Category[];
-  reloadCategories: () => Promise<unknown>;
+  categories: ReturnType<typeof useListingCategories>;
 }) {
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [initial] = useState(() => toInitial(listing));
-  const form = useListingForm(categories, initial);
+  const form = useListingForm(categories.categories, initial);
   const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null);
   // Do końca weryfikacji backend odrzuca edycję (409); usuwanie działa zawsze.
   const [beingVerified, setBeingVerified] = useState(() => isBeingVerified(listing.status));
@@ -186,8 +185,8 @@ function EditListingForm({
       const parsed = parseListingError(error, 'Nie udało się zapisać zmian');
       form.showServerError(parsed);
       if (parsed.reloadCategories) {
-        form.resetCategory();
-        void reloadCategories();
+        const fresh = await categories.reload();
+        if (fresh) form.syncCategories(fresh);
       }
     } finally {
       lock.current = false;
@@ -259,9 +258,9 @@ function EditListingForm({
               <ListingFields
                 form={form}
                 enabled={canEdit}
-                categoriesLoading={false}
-                categoriesError={null}
-                onReloadCategories={() => void reloadCategories()}
+                categoriesLoading={categories.loading}
+                categoriesError={categories.error}
+                onReloadCategories={() => void categories.reload()}
               />
 
               {form.generalError && <Text color={colors.error}>{form.generalError}</Text>}

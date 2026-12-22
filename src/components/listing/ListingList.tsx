@@ -7,19 +7,24 @@ import { CenteredMessage } from '@/components/CenteredMessage';
 import type { PagedListings } from '@/hooks/usePagedListings';
 import { useAppTheme } from '@/theme';
 import { ListingCard } from './ListingCard';
+import { ListingTile } from './ListingTile';
 
 type Props = {
   listings: PagedListings;
   /** Pozycje do pokazania, jeśli ekran dodatkowo je odsiewa. */
   items?: ListingSummary[];
+  /** Dwie kolumny pionowych kafelków zamiast poziomych kart. */
+  grid?: boolean;
   /** Pusty wynik (bez błędu). */
   empty: ReactElement;
+  /** Treść nad kartami, przewijana razem z nimi. */
+  header?: ReactElement;
   /** Dodatkowy przycisk przy błędzie, obok „Spróbuj ponownie”. */
   errorAction?: { label: string; onPress: () => void };
 };
 
 /** Lista kart z doładowywaniem, odświeżaniem przez pociągnięcie i stanami ładowania, błędu i pustym. */
-export function ListingList({ listings, items = listings.items, empty, errorAction }: Props) {
+export function ListingList({ listings, items = listings.items, grid = false, empty, header, errorAction }: Props) {
   const { scheme, colors } = useAppTheme();
   const { loading, error, hasMore, loadingMore, moreError, refreshing } = listings;
   const spinner = (
@@ -68,10 +73,21 @@ export function ListingList({ listings, items = listings.items, empty, errorActi
       key={listings.key}
       data={items}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => <ListingCard listing={item} />}
-      contentContainerStyle={{ paddingVertical: 8, flexGrow: 1 }}
+      numColumns={grid ? 2 : 1}
+      renderItem={({ item }) =>
+        grid ? (
+          // Stała połowa szerokości: nieparzyste ostatnie ogłoszenie nie rozciąga się na cały wiersz.
+          <View style={{ width: '50%', paddingHorizontal: 6, paddingBottom: 16 }}>
+            <ListingTile listing={item} />
+          </View>
+        ) : (
+          <ListingCard listing={item} />
+        )
+      }
+      contentContainerStyle={{ paddingVertical: 8, paddingHorizontal: grid ? 10 : 0, flexGrow: 1 }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
+      ListHeaderComponent={header}
       ListEmptyComponent={emptyState}
       ListFooterComponent={footer}
       onEndReached={() => {

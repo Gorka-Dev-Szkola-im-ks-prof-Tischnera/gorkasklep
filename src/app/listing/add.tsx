@@ -45,7 +45,7 @@ export default function AddListing() {
     setSubmitting(true);
     try {
       await createListing({ ...values, imageUris: photos.map((photo) => photo.uri) });
-      Toast.show({ type: 'success', text1: 'Ogłoszenie dodane', text2: 'Znajdziesz je w Ustawieniach → Moje ogłoszenia.' });
+      Toast.show({ type: 'success', text1: 'Ogłoszenie dodane', text2: 'Znajdziesz je w zakładce Konto → Moje ogłoszenia.' });
       if (router.canGoBack()) router.back();
       else router.replace('/');
     } catch (error) {
@@ -65,8 +65,8 @@ export default function AddListing() {
       });
       setPhotoErrors(nextPhotoErrors);
       if (parsed.reloadCategories) {
-        form.resetCategory();
-        void categories.reload();
+        const fresh = await categories.reload();
+        if (fresh) form.syncCategories(fresh);
       }
     } finally {
       submitLock.current = false;

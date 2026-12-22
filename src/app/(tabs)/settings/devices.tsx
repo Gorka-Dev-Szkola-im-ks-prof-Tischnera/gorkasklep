@@ -20,7 +20,7 @@ function DeviceIcon({ type, color }: { type: string | null; color: string }) {
   const name =
     type === 'android'
       ? 'logo-android'
-      : type === 'ios' || type === 'apple'
+      : type === 'ios' || type === 'apple' || type === 'macos'
         ? 'logo-apple'
         : 'help-circle-outline';
   return <Ionicons name={name} size={28} color={color} />;

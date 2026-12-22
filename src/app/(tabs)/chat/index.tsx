@@ -1,0 +1,72 @@
+import { useState, type ReactElement } from 'react';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import Toast from 'react-native-toast-message';
+
+import { loadMoreConversations, refreshConversations, refreshUnread, retryConversations } from '@/api/chatStore';
+import { CenteredMessage } from '@/components/CenteredMessage';
+import { ConversationRow } from '@/components/chat/ConversationRow';
+import { useConversationList } from '@/hooks/useChat';
+import { layout, useAppTheme } from '@/theme';
+
+export default function ConversationsScreen() {
+  const { colors } = useAppTheme();
+  const { items, loading, error, loadingMore, moreError } = useConversationList();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refresh = async () => {
+    setRefreshing(true);
+    refreshUnread();
+    const message = await refreshConversations();
+    setRefreshing(false);
+    // Bez wczytanej listy błąd jest na środku ekranu.
+    if (message && items.length > 0) {
+      Toast.show({ type: 'error', text1: 'Nie udało się odświeżyć rozmów', text2: message });
+    }
+  };
+
+  let empty = <CenteredMessage message="Nie masz jeszcze żadnych wiadomości. Napisz do kogoś z ekranu ogłoszenia." />;
+  if (error) {
+    empty = (
+      <CenteredMessage isError message={error} action={{ label: 'Spróbuj ponownie', onPress: retryConversations }} />
+    );
+  } else if (loading) {
+    empty = <ActivityIndicator style={{ padding: 24 }} color={colors.primary} />;
+  }
+
+  let footer: ReactElement | undefined;
+  if (moreError) {
+    footer = (
+      <Pressable onPress={() => void loadMoreConversations()} accessibilityRole="button" style={{ padding: 16 }}>
+        <Text style={{ textAlign: 'center', color: colors.error }}>{moreError}</Text>
+        <Text style={{ textAlign: 'center', fontWeight: '600', color: colors.primary }}>Spróbuj ponownie</Text>
+      </Pressable>
+    );
+  } else if (loadingMore) {
+    footer = <ActivityIndicator style={{ padding: 16 }} color={colors.primary} />;
+  }
+
+  return (
+    <View style={[layout.screen, { backgroundColor: colors.background }]}>
+      <FlatList
+        data={items}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <ConversationRow conversation={item} />}
+        contentContainerStyle={{ flexGrow: 1 }}
+        ListEmptyComponent={empty}
+        ListFooterComponent={footer}
+        onEndReached={() => {
+          if (!moreError) void loadMoreConversations();
+        }}
+        onEndReachedThreshold={0.5}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void refresh()}
+            colors={[colors.primary]}
+            progressBackgroundColor={colors.surfaceContainer}
+          />
+        }
+      />
+    </View>
+  );
+}

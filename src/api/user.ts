@@ -6,6 +6,7 @@ import { api, getAuthStatus, getErrorMessage, subscribeAuth } from './client';
 // ---- Dane zalogowanego użytkownika (wspólne dla wszystkich ekranów, hook: src/hooks/useCurrentUser.ts) ----
 
 export type CurrentUser = {
+  id: string | null;
   /** `null`, dopóki GET /api/user/me nie odpowie 200 (działa tylko dla zweryfikowanych kont). */
   email: string | null;
   /** Ścieżka względna (`/media/avatars/...`, pełny adres daje `mediaUrl()`) albo `null` = brak zdjęcia. */
@@ -18,6 +19,7 @@ export type CurrentUser = {
 };
 
 const EMPTY_USER: CurrentUser = {
+  id: null,
   email: null,
   avatarUrl: null,
   username: null,
@@ -76,6 +78,7 @@ export async function fetchCurrentUser(): Promise<void> {
   const { data } = await api.get<MeResponse>('/api/user/me');
   if (requestVersion !== version) return;
   setCurrentUser({
+    id: data.id,
     email: data.email,
     avatarUrl: data.avatar_url ?? null,
     username: data.username ?? null,
@@ -83,6 +86,25 @@ export async function fetchCurrentUser(): Promise<void> {
     lastName: data.last_name ?? null,
     className: data.class_name ?? null,
   });
+}
+
+// ---- Publiczny profil innej osoby (GET /api/user/{id}) ----
+
+export type PublicProfile = {
+  id: string;
+  /** UTC bez strefy; parsuj przez `parseServerDate()`. */
+  created_at: string;
+  username: string | null;
+  class_name: string | null;
+  avatar_url: string | null;
+  /** Czy ja zablokowałem tę osobę. */
+  is_blocked: boolean;
+};
+
+/** 404 = konto nie istnieje albo jest zbanowane. */
+export async function fetchPublicProfile(userId: string): Promise<PublicProfile> {
+  const { data } = await api.get<PublicProfile>(`/api/user/${encodeURIComponent(userId)}`);
+  return data;
 }
 
 // ---- Zdjęcie profilowe ----

@@ -115,6 +115,13 @@ export function setOnSessionExpired(handler: (() => void) | undefined) {
   onSessionExpired = handler;
 }
 
+/** `refreshSession()`, które po odrzuceniu refresh tokenu pokazuje też komunikat o wygaśnięciu sesji. */
+export async function refreshSessionOrExpire(): Promise<RefreshResult> {
+  const result = await refreshSession();
+  if (result === 'expired') onSessionExpired?.();
+  return result;
+}
+
 type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
 // Endpointy /api/auth/*, które wymagają Bearera zalogowanego użytkownika. Pozostałe (logowanie,
@@ -133,11 +140,7 @@ api.interceptors.response.use(undefined, async (error) => {
   }
 
   config._retried = true;
-  const result = await refreshSession();
-  if (result !== 'ok') {
-    if (result === 'expired') onSessionExpired?.();
-    throw error;
-  }
+  if ((await refreshSessionOrExpire()) !== 'ok') throw error;
 
   config.headers.Authorization = `Bearer ${accessToken}`;
   return api(config);

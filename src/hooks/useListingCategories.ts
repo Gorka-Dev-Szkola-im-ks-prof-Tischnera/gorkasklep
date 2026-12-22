@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getErrorMessage } from '@/api/client';
 import { fetchCategories, type Category } from '@/api/listings';
 
-/** Drzewo kategorii z GET /api/listing/categories (z cache na czas sesji). */
+/** Drzewo kategorii z GET /api/listing/categories (z krótkim cache). */
 export function useListingCategories() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -10,10 +10,16 @@ export function useListingCategories() {
 
   // Stan zmieniamy dopiero w callbackach odpowiedzi; `loading` startuje jako true.
   const load = useCallback(
-    (force: boolean) =>
+    (force: boolean): Promise<Category[] | undefined> =>
       fetchCategories({ force })
-        .then((data) => setCategories(data))
-        .catch((err: unknown) => setError(getErrorMessage(err, 'Nie udało się pobrać kategorii')))
+        .then((data) => {
+          setCategories(data);
+          return data;
+        })
+        .catch((err: unknown) => {
+          setError(getErrorMessage(err, 'Nie udało się pobrać kategorii'));
+          return undefined;
+        })
         .finally(() => setLoading(false)),
     [],
   );
@@ -22,7 +28,7 @@ export function useListingCategories() {
     void load(false);
   }, [load]);
 
-  /** Pobiera listę od nowa z pominięciem cache. */
+  /** Pobiera drzewo od nowa z pominięciem cache i zwraca je; po błędzie zostaje poprzednie. */
   const reload = useCallback(() => {
     setLoading(true);
     setError(null);

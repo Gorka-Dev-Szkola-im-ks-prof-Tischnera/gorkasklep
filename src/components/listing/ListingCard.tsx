@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { ListingSummary } from '@/api/listings';
 import { useAppTheme } from '@/theme';
 import { FavoriteButton } from './FavoriteButton';
-import { formatPrice, formatServerDate } from './listingFormat';
+import { displayName, formatPrice, formatServerDate } from './listingFormat';
 import { StatusBadge } from './StatusBadge';
 import { Thumbnail } from './Thumbnail';
 
@@ -36,8 +36,9 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
           </Text>
           <Text style={{ fontSize: 15, color: colors.primary }}>{formatPrice(listing.price)}</Text>
           {listing.is_mine && listing.status !== 'accepted' && <StatusBadge status={listing.status} />}
-          <Text style={{ fontSize: 12, color: colors.onSurfaceVariant }}>
-            {listing.is_mine ? 'Twoje ogłoszenie · ' : ''}
+          <Text numberOfLines={1} style={{ fontSize: 12, color: colors.onSurfaceVariant }}>
+            {listing.is_mine ? 'Twoje ogłoszenie' : displayName(listing.author.username)}
+            {' · '}
             {formatServerDate(listing.created_at)}
           </Text>
         </View>

@@ -51,9 +51,19 @@ export default function Settings() {
             onPress: () => router.push('/settings/listings'),
         },
         {
+            title: 'Polubione',
+            subtitle: 'Ogłoszenia oznaczone serduszkiem',
+            onPress: () => router.push('/settings/favorites'),
+        },
+        {
             title: 'Powiadomienia',
             subtitle: 'Zarządzaj powiadomieniami',
             onPress: () => console.log('Powiadomienia'),
+        },
+        {
+            title: 'Zablokowani',
+            subtitle: 'Osoby, które nie mogą do Ciebie pisać',
+            onPress: () => router.push('/settings/blocked'),
         },
         {
             title: 'Urządzenia',
