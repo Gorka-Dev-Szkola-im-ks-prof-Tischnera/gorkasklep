@@ -11,10 +11,13 @@ export function deviceInfo() {
   };
 }
 
-/** Unieważnia sesję na serwerze, wylogowuje z Google i czyści tokeny lokalnie. */
-export async function signOut() {
+/**
+ * Unieważnia sesję na serwerze, wylogowuje z Google i czyści tokeny lokalnie.
+ * `alreadyRevoked`: serwer sam unieważnił sesję (np. reset hasła), więc go nie pytamy.
+ */
+export async function signOut({ alreadyRevoked = false } = {}) {
   try {
-    if (getAccessToken()) await api.delete('/api/auth/logout');
+    if (!alreadyRevoked && getAccessToken()) await api.delete('/api/auth/logout');
   } catch (error) {
     console.error('Błąd podczas wylogowywania na serwerze:', error);
   }

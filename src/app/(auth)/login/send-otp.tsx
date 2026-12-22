@@ -8,7 +8,7 @@ import {
   useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '@/api/client';
+import { API_URL, api, EMAIL_PATTERN, getAuthStatus, getErrorMessage } from '@/api/client';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -67,7 +67,8 @@ export default function ForgotPassword() {
       await api.post('/api/auth/reset-password', { email: emailValue });
 
       router.push({
-        pathname: '/login/verify-otp',
+        // Zalogowany (konto bez hasła) otwiera ten ekran z ustawień; grupa (auth) jest dla niego niedostępna.
+        pathname: getAuthStatus() === 'signedIn' ? '/settings/reset-password/verify' : '/login/verify-otp',
         params: {
           email: emailValue,
         },

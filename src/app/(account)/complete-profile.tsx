@@ -9,6 +9,7 @@ import {
   Icon,
   OutlinedButton,
   OutlinedTextField,
+  Row,
   Text,
   TextButton,
   useNativeState,
@@ -18,13 +19,17 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { Controller, useForm, type RegisterOptions, type SubmitHandler } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
 
 import { getAccountBlock, getErrorDetail, subscribeAccountBlock } from '@/api/accountBlock';
 import { api, getErrorMessage } from '@/api/client';
 import { signOut } from '@/api/session';
+import { getAvatarErrorMessage, uploadAvatar } from '@/api/user';
+import { Avatar } from '@/components/Avatar';
 import { useGorkaVerify } from '@/hooks/GorkaVerify';
 import { checkAccount } from '@/hooks/useAccountCheck';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
+import { pickAvatar } from '@/utils/pickAvatar';
 
 const DEFAULT_MESSAGE = 'Konto nie zostało jeszcze założone. Uzupełnij profil.';
 
@@ -87,6 +92,10 @@ export default function CompleteProfile() {
   // Pole klasy jest tylko do odczytu; jego tekst ustawiamy po wybraniu pozycji z menu.
   const classLabel = useNativeState('');
   const [serverError, setServerError] = useState<string | null>(null);
+  // Opcjonalne zdjęcie: wysyłane dopiero po założeniu profilu.
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [pickingPhoto, setPickingPhoto] = useState(false);
   // Skrót: po weryfikacji przez GorkaAPI profil zatwierdzi się od razu po zapisaniu.
   const gorka = useGorkaVerify();
 
@@ -105,6 +114,33 @@ export default function CompleteProfile() {
     mode: 'onTouched',
   });
 
+  const choosePhoto = async () => {
+    setPickingPhoto(true);
+    setPhotoError(null);
+    try {
+      const uri = await pickAvatar();
+      if (uri) setPhotoUri(uri);
+    } catch (error) {
+      console.error('Nie udało się przygotować zdjęcia:', error);
+      setPhotoError('Nie udało się przygotować zdjęcia. Wybierz inne.');
+    } finally {
+      setPickingPhoto(false);
+    }
+  };
+
+  // Profil już istnieje, więc błąd zdjęcia tylko zgłaszamy i idziemy dalej.
+  const sendPhoto = async (uri: string) => {
+    try {
+      await uploadAvatar(uri);
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: 'Profil zapisany, ale bez zdjęcia',
+        text2: getAvatarErrorMessage(error, 'Dodaj je później w ustawieniach'),
+      });
+    }
+  };
+
   const onSubmit: SubmitHandler<ProfileValues> = async ({ username, first_name, last_name, class_id }) => {
     setServerError(null);
     try {
@@ -114,6 +150,7 @@ export default function CompleteProfile() {
         last_name: last_name.trim(),
         class_id,
       });
+      if (photoUri) await sendPhoto(photoUri);
       // Zdejmuje blokadę, jeśli /me już odpowiada 200; wtedy guard przełącza na zakładki.
       await checkAccount({ force: true });
     } catch (error) {
@@ -253,9 +290,27 @@ export default function CompleteProfile() {
                 </TextButton>
               )}
 
+              <Text color={colors.onSurface} style={typography.body}>Zdjęcie profilowe (opcjonalne)</Text>
+              <Row
+                verticalAlignment="center"
+                horizontalArrangement={{ spacedBy: spacing.small }}
+                modifiers={[fillMaxWidth()]}
+              >
+                <Avatar uri={photoUri} size={64} />
+                <TextButton enabled={!isSubmitting && !pickingPhoto} onClick={() => void choosePhoto()}>
+                  <Text>{photoUri ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}</Text>
+                </TextButton>
+                {photoUri && (
+                  <TextButton enabled={!isSubmitting && !pickingPhoto} onClick={() => setPhotoUri(null)}>
+                    <Text>Usuń zdjęcie</Text>
+                  </TextButton>
+                )}
+              </Row>
+              {photoError && <Text color={colors.error}>{photoError}</Text>}
+
               {serverError && <Text color={colors.error}>{serverError}</Text>}
 
-              <Button enabled={!isSubmitting && !gorka.isLoading} modifiers={[fillMaxWidth()]} onClick={handleSubmit(onSubmit)}>
+              <Button enabled={!isSubmitting && !pickingPhoto && !gorka.isLoading} modifiers={[fillMaxWidth()]} onClick={handleSubmit(onSubmit)}>
                 <Text>{isSubmitting ? 'Zapisywanie…' : 'Zapisz profil'}</Text>
               </Button>
               <OutlinedButton enabled={!isSubmitting && !gorka.isLoading} modifiers={[fillMaxWidth()]} onClick={() => void signOut()}>

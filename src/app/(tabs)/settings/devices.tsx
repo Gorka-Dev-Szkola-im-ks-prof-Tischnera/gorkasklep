@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Host, Text as ComposeText } from '@expo/ui/jetpack-compose';
 import type { MaterialColors } from '@expo/ui/jetpack-compose';
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { api, getErrorMessage } from '@/api/client';
@@ -91,24 +92,27 @@ export default function DevicesScreen() {
     return response.data;
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    loadDevices()
-      .then((list) => {
-        if (active) setDevices(list);
-      })
-      .catch((error) => {
-        console.error('Błąd pobierania urządzeń', error);
-        Toast.show({
-          type: 'error',
-          text1: 'Nie udało się pobrać urządzeń',
-          text2: getErrorMessage(error, 'Spróbuj ponownie'),
+  // Przy każdym wejściu na ekran: np. zmiana hasła wylogowuje pozostałe urządzenia.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      loadDevices()
+        .then((list) => {
+          if (active) setDevices(list);
+        })
+        .catch((error) => {
+          console.error('Błąd pobierania urządzeń', error);
+          Toast.show({
+            type: 'error',
+            text1: 'Nie udało się pobrać urządzeń',
+            text2: getErrorMessage(error, 'Spróbuj ponownie'),
+          });
         });
-      });
-    return () => {
-      active = false;
-    };
-  }, [loadDevices]);
+      return () => {
+        active = false;
+      };
+    }, [loadDevices]),
+  );
 
   async function logoutDevice(deviceId: string) {
     try {

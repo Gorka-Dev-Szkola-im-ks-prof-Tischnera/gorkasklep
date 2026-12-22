@@ -6,9 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getAccountBlock, subscribeAccountBlock } from '@/api/accountBlock';
 import { signOut } from '@/api/session';
+import { mediaUrl } from '@/api/listings';
+import { Avatar } from '@/components/Avatar';
 import { GorkaButton } from '@/components/GorkaButton';
 import { useGorkaVerify } from '@/hooks/GorkaVerify';
 import { checkAccount } from '@/hooks/useAccountCheck';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
 const DEFAULT_MESSAGE = 'Konto nie zostało jeszcze zweryfikowane.';
@@ -25,6 +28,7 @@ export default function NotVerified() {
   const block = useSyncExternalStore(subscribeAccountBlock, getAccountBlock);
   const [checking, setChecking] = useState(false);
   const [info, setInfo] = useState<ReloadInfo>(null);
+  const { avatarUrl } = useCurrentUser();
   const gorka = useGorkaVerify();
   const busy = checking || gorka.isLoading;
 
@@ -52,6 +56,7 @@ export default function NotVerified() {
       <View style={layout.centeredContent}>
         <Host matchContents={{ vertical: true }} colorScheme={scheme}>
           <Column verticalArrangement={{ spacedBy: spacing.small }} modifiers={[fillMaxWidth()]}>
+            {avatarUrl && <Avatar uri={mediaUrl(avatarUrl)} size={72} />}
             <Text color={colors.onBackground} style={typography.screenTitle}>
               Konto czeka na weryfikację
             </Text>

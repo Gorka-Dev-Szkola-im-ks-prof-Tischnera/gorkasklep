@@ -7,7 +7,8 @@ import {
     useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { API_URL, api, getErrorMessage } from '@/api/client';
+import { API_URL, api, getAuthStatus, getErrorMessage } from '@/api/client';
+import { signOut } from '@/api/session';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -75,6 +76,13 @@ export default function ResetPassword() {
         code,
         new_password: newPassword,
       });
+
+      if (getAuthStatus() === 'signedIn') {
+        // Reset unieważnił wszystkie sesje, także tę. Po wylogowaniu guard sam pokaże ekran startowy.
+        Alert.alert('Gotowe', 'Hasło zostało ustawione. Zaloguj się ponownie.');
+        await signOut({ alreadyRevoked: true });
+        return;
+      }
 
       Alert.alert('Gotowe', 'Hasło zostało zmienione.');
       router.replace('/login');

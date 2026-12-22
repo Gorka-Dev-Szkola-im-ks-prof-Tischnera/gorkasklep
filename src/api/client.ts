@@ -119,7 +119,7 @@ type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
 // Endpointy /api/auth/*, które wymagają Bearera zalogowanego użytkownika. Pozostałe (logowanie,
 // rejestracja, OTP, wymiana kodu) zwracają 401 za złe dane, a nie za wygasły token.
-const AUTHENTICATED_AUTH_PATHS = ['/api/auth/logout', '/api/auth/gorkaapi/verify'];
+const AUTHENTICATED_AUTH_PATHS = ['/api/auth/logout', '/api/auth/gorkaapi/verify', '/api/auth/change-password'];
 
 // Po 401 jednorazowo odświeżamy sesję i ponawiamy zapytanie.
 api.interceptors.response.use(undefined, async (error) => {

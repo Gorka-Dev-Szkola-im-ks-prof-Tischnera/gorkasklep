@@ -77,6 +77,7 @@ Na obecnym etapie zaimplementowano:
   - ekran konta niezweryfikowanego z możliwością weryfikacji przez GorkaAPI.
 - Natywny dolny pasek nawigacyjny (Material 3) z zakładkami: Strona główna, Wyszukiwanie, Ustawienia.
 - Ekran ustawień z opcją wylogowania.
+- Zmianę hasła w ustawieniach oraz opcjonalne zdjęcie profilowe (dodawanie, podmiana, usuwanie).
 - Ekran „Twoje urządzenia” – lista aktywnych sesji z możliwością wylogowania wybranego urządzenia.
 - Automatyczne odświeżanie sesji i komunikat o jej wygaśnięciu.
 

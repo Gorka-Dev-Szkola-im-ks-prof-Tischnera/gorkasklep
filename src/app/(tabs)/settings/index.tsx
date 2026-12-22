@@ -11,8 +11,11 @@ import {
 import { useRouter } from 'expo-router';
 import { ScrollView } from 'react-native';
 
+import { mediaUrl } from '@/api/listings';
 import { signOut } from '@/api/session';
+import { Avatar } from '@/components/Avatar';
 import { useAccountCheckOnFocus } from '@/hooks/useAccountCheck';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { layout, useAppTheme } from '@/theme';
 
 type SettingsItem = {
@@ -20,11 +23,14 @@ type SettingsItem = {
     subtitle: string;
     onPress: () => void;
     danger?: boolean;
+    /** Pokazuje zdjęcie profilowe z lewej strony. */
+    avatar?: boolean;
 };
 
 export default function Settings() {
     const router = useRouter();
     const { scheme, colors } = useAppTheme();
+    const { avatarUrl } = useCurrentUser();
     useAccountCheckOnFocus();
 
     // Po wylogowaniu Stack.Protected w _layout.tsx sam przeniesie na ekran startowy.
@@ -35,18 +41,14 @@ export default function Settings() {
     const items: SettingsItem[] = [
         {
             title: 'Użytkownik',
-            subtitle: 'Zarządzaj swoim profilem',
-            onPress: () => console.log('Użytkownik'),
+            subtitle: 'Dane profilu, zdjęcie i zmiana hasła',
+            onPress: () => router.push('/settings/profile'),
+            avatar: true,
         },
         {
             title: 'Moje ogłoszenia',
             subtitle: 'Przeglądaj, edytuj i usuwaj swoje ogłoszenia',
             onPress: () => router.push('/settings/listings'),
-        },
-        {
-            title: 'Bezpieczeństwo',
-            subtitle: 'Hasło i zabezpieczenia konta',
-            onPress: () => console.log('Bezpieczeństwo'),
         },
         {
             title: 'Powiadomienia',
@@ -75,6 +77,11 @@ export default function Settings() {
                             key={item.title}
                             modifiers={[fillMaxWidth(), clickable(item.onPress)]}
                         >
+                            {item.avatar && (
+                                <ListItem.LeadingContent>
+                                    <Avatar uri={avatarUrl ? mediaUrl(avatarUrl) : null} size={40} />
+                                </ListItem.LeadingContent>
+                            )}
                             <ListItem.HeadlineContent>
                                 {item.danger ? (
                                     <Text color={colors.error}>{item.title}</Text>

@@ -2,7 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 
 import { type AccountBlock, parseAccountBlock, setAccountBlock } from '@/api/accountBlock';
-import { api, getAuthStatus } from '@/api/client';
+import { getAuthStatus } from '@/api/client';
+import { fetchCurrentUser } from '@/api/user';
 
 // Szybkie przełączanie zakładek nie powinno zasypywać serwera zapytaniami.
 const MIN_INTERVAL_MS = 3_000;
@@ -22,7 +23,7 @@ let lastCheckAt = 0;
 
 async function doCheck(): Promise<AccountCheckResult> {
   try {
-    await api.get('/api/user/me');
+    await fetchCurrentUser();
     // Konto jest w porządku (np. profil został uzupełniony): zdejmujemy blokadę.
     setAccountBlock(null);
     return { status: 'ok' };
