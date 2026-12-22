@@ -9,6 +9,7 @@ export default function SettingsStack() {
       <Stack.Screen name="change-password" options={{ title: 'Zmień hasło' }} />
       <Stack.Screen name="reset-password/index" options={{ title: 'Zresetuj hasło' }} />
       <Stack.Screen name="reset-password/verify" options={{ title: 'Weryfikacja OTP' }} />
+      <Stack.Screen name="linked-accounts" options={{ title: 'Połączone konta' }} />
       <Stack.Screen name="devices" options={{ title: 'Twoje urządzenia' }} />
       <Stack.Screen name="favorites" options={{ title: 'Polubione' }} />
       <Stack.Screen name="blocked" options={{ title: 'Zablokowani' }} />

@@ -67,8 +67,7 @@ export function PhotoPicker({ photos, onChange, error, photoErrors, enabled }: P
       }
       onChange([...photos, ...added]);
       if (assets.length > remaining) setPickError(`Można dodać maksymalnie ${MAX_PHOTOS} zdjęć.`);
-    } catch (err) {
-      console.error('Nie udało się przygotować zdjęcia:', err);
+    } catch {
       setPickError('Nie udało się przygotować zdjęcia. Wybierz inne.');
     } finally {
       setProcessing(false);

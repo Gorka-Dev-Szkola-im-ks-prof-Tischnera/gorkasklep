@@ -29,15 +29,13 @@ export default function RootLayout() {
     return () => setOnSessionExpired(undefined);
   }, []);
 
-  // Dopóki nie wiadomo, czy użytkownik jest zalogowany, widać splash.
-  if (status === 'unknown') return null;
-
   // Oba zestawy ekranów mają własny `index` pod adresem "/"; aktywny jest tylko ten, którego guard
   // jest spełniony. Po zmianie stanu logowania router sam zdejmuje niedostępne ekrany ze stosu,
   // więc zalogowany nie wróci do logowania (wstecz, deep link), a wylogowany nie zostanie w aplikacji.
   return (
     <>
-      <Stack screenOptions={screenOptions}>
+      {/* Dopóki nie wiadomo, czy użytkownik jest zalogowany, widać splash. */}
+      {status !== 'unknown' && <Stack screenOptions={screenOptions}>
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="(auth)/index" options={{ headerShown: false }} />
           <Stack.Screen name="(auth)/login/index" options={{ title: 'Logowanie' }} />
@@ -64,7 +62,8 @@ export default function RootLayout() {
         <Stack.Protected guard={status === 'signedIn' && accountBlock?.code === 'ACCOUNT_NOT_VERIFIED'}>
           <Stack.Screen name="(account)/not-verified" options={{ title: 'Weryfikacja konta' }} />
         </Stack.Protected>
-      </Stack>
+      </Stack>}
+      {/* Zawsze zamontowany, żeby pokazać też błędy ze startu aplikacji (src/hooks/start.ts). */}
       <Toast />
     </>
   );

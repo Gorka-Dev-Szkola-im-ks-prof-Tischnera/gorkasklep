@@ -1,4 +1,5 @@
 import axios, { create, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
+import Toast from 'react-native-toast-message';
 import { getErrorDetail, parseAccountBlock, setAccountBlock } from './accountBlock';
 import { clearRefreshToken, readRefreshToken, saveRefreshToken } from './refreshToken';
 
@@ -93,7 +94,6 @@ async function doRefresh(): Promise<RefreshResult> {
       return 'expired';
     }
     // Brak sieci / błąd serwera: zostawiamy refresh token, żeby spróbować później.
-    console.error('Odświeżenie sesji nie powiodło się:', error);
     return 'failed';
   }
 }
@@ -115,10 +115,13 @@ export function setOnSessionExpired(handler: (() => void) | undefined) {
   onSessionExpired = handler;
 }
 
-/** `refreshSession()`, które po odrzuceniu refresh tokenu pokazuje też komunikat o wygaśnięciu sesji. */
+/** `refreshSession()`, które przy niepowodzeniu pokazuje też komunikat (sesja wygasła albo brak połączenia). */
 export async function refreshSessionOrExpire(): Promise<RefreshResult> {
   const result = await refreshSession();
   if (result === 'expired') onSessionExpired?.();
+  else if (result === 'failed') {
+    Toast.show({ type: 'error', text1: 'Nie udało się odświeżyć sesji', text2: 'Sprawdź połączenie i spróbuj ponownie.' });
+  }
   return result;
 }
 
@@ -126,7 +129,13 @@ type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
 // Endpointy /api/auth/*, które wymagają Bearera zalogowanego użytkownika. Pozostałe (logowanie,
 // rejestracja, OTP, wymiana kodu) zwracają 401 za złe dane, a nie za wygasły token.
-const AUTHENTICATED_AUTH_PATHS = ['/api/auth/logout', '/api/auth/gorkaapi/verify', '/api/auth/change-password'];
+const AUTHENTICATED_AUTH_PATHS = [
+  '/api/auth/logout',
+  '/api/auth/gorkaapi/verify',
+  '/api/auth/change-password',
+  '/api/auth/linked-accounts',
+  '/api/auth/google/link',
+];
 
 // Po 401 jednorazowo odświeżamy sesję i ponawiamy zapytanie.
 api.interceptors.response.use(undefined, async (error) => {

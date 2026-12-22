@@ -83,6 +83,7 @@ Na obecnym etapie zaimplementowano:
 - Blokowanie osób (lista w zakładce Konto → Zablokowani) oraz zgłaszanie osób, ogłoszeń i rozmów.
 - Zakładkę „Konto” z opcją wylogowania.
 - Zmianę hasła w zakładce „Konto” oraz opcjonalne zdjęcie profilowe (dodawanie, podmiana, usuwanie).
+- Ekran „Połączone konta” (Konto → Użytkownik): podpinanie Google i GorkaAPI oraz odpinanie Google.
 - Ekran „Twoje urządzenia” – lista aktywnych sesji z możliwością wylogowania wybranego urządzenia.
 - Automatyczne odświeżanie sesji i komunikat o jej wygaśnięciu.
 

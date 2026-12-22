@@ -31,7 +31,6 @@ export function useGorkaAuth() {
         if (err.isInfo) setInfo(err.message);
         else setError(err.message);
       } else {
-        console.error('GorkaAPI Auth:', err);
         setError(getErrorMessage(err, 'Nie udało się zalogować przez GorkaAPI. Spróbuj ponownie.'));
       }
       return false;

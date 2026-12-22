@@ -169,7 +169,6 @@ export async function verifyWithGorka(): Promise<GorkaVerifyResult | null> {
     if (err instanceof GorkaError) throw err;
     if (isAxiosError(err) && err.response?.status === 422) {
       // Błąd konfiguracji: redirect spoza GORKA_APP_REDIRECTS albo zły code_challenge.
-      console.error('GorkaAPI verify 422 (sprawdź GORKA_APP_REDIRECTS):', redirect, err.response.data);
       throw new GorkaError('start_failed', 'verify');
     }
     throw err;

@@ -37,8 +37,7 @@ export default function ProfileScreen() {
     setBusy('picking');
     setError(null);
     try {
-      const uri = await pickAvatar().catch((err: unknown) => {
-        console.error('Nie udało się przygotować zdjęcia:', err);
+      const uri = await pickAvatar().catch(() => {
         setError('Nie udało się przygotować zdjęcia. Wybierz inne.');
         return null;
       });
@@ -114,6 +113,11 @@ export default function ProfileScreen() {
             <ListItem modifiers={[fillMaxWidth(), clickable(() => router.push('/settings/change-password'))]}>
               <ListItem.HeadlineContent><Text>Zmień hasło</Text></ListItem.HeadlineContent>
               <ListItem.SupportingContent><Text>Wyloguje pozostałe urządzenia</Text></ListItem.SupportingContent>
+              <ListItem.TrailingContent><Text>›</Text></ListItem.TrailingContent>
+            </ListItem>
+            <ListItem modifiers={[fillMaxWidth(), clickable(() => router.push('/settings/linked-accounts'))]}>
+              <ListItem.HeadlineContent><Text>Połączone konta</Text></ListItem.HeadlineContent>
+              <ListItem.SupportingContent><Text>Logowanie przez Google i GorkaAPI</Text></ListItem.SupportingContent>
               <ListItem.TrailingContent><Text>›</Text></ListItem.TrailingContent>
             </ListItem>
           </Column>

@@ -120,8 +120,7 @@ export default function CompleteProfile() {
     try {
       const uri = await pickAvatar();
       if (uri) setPhotoUri(uri);
-    } catch (error) {
-      console.error('Nie udało się przygotować zdjęcia:', error);
+    } catch {
       setPhotoError('Nie udało się przygotować zdjęcia. Wybierz inne.');
     } finally {
       setPickingPhoto(false);

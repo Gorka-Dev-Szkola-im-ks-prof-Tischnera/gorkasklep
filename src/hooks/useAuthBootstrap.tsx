@@ -1,5 +1,6 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useSyncExternalStore } from 'react';
+import Toast from 'react-native-toast-message';
 
 import { type AuthStatus, getAuthStatus, setAuthStatus, subscribeAuth } from '../api/client';
 import Startup from './start';
@@ -20,17 +21,16 @@ export function useAuthBootstrap(): AuthStatus {
       .then((ok) => {
         if (!ok && getAuthStatus() === 'unknown') setAuthStatus('signedOut');
       })
-      .catch((error) => {
-        console.error('Startup failed:', error);
+      .catch(() => {
+        Toast.show({ type: 'error', text1: 'Nie udało się przywrócić sesji', text2: 'Zaloguj się ponownie.' });
         setAuthStatus('signedOut');
       });
   }, []);
 
   useEffect(() => {
     if (status === 'unknown') return;
-    SplashScreen.hideAsync().catch((error) => {
-      console.error('Nie udało się ukryć splasha:', error);
-    });
+    // Błąd oznacza, że splash jest już ukryty: użytkownik nie ma tu nic do zrobienia.
+    SplashScreen.hideAsync().catch(() => undefined);
   }, [status]);
 
   return status;

@@ -101,7 +101,6 @@ export default function DevicesScreen() {
           if (active) setDevices(list);
         })
         .catch((error) => {
-          console.error('Błąd pobierania urządzeń', error);
           Toast.show({
             type: 'error',
             text1: 'Nie udało się pobrać urządzeń',
@@ -120,7 +119,6 @@ export default function DevicesScreen() {
       // Backend zwraca wylogowane sesje jako „Wylogowano”; robimy tak samo zamiast usuwać z listy.
       setDevices((prev) => prev.map((d) => (d.id === deviceId ? { ...d, is_logged_out: true } : d)));
     } catch (error) {
-      console.error('Błąd wylogowania urządzenia', error);
       Toast.show({
         type: 'error',
         text1: 'Nie udało się wylogować urządzenia',

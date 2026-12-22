@@ -1,6 +1,7 @@
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
+import Toast from 'react-native-toast-message';
 import { api, clearSession, getAccessToken } from './client';
 
 /** Etykieta urządzenia widoczna na liście „Twoje urządzenia”. */
@@ -18,8 +19,15 @@ export function deviceInfo() {
 export async function signOut({ alreadyRevoked = false } = {}) {
   try {
     if (!alreadyRevoked && getAccessToken()) await api.delete('/api/auth/logout');
-  } catch (error) {
-    console.error('Błąd podczas wylogowywania na serwerze:', error);
+  } catch {
+    // Bez tokenu sesja właśnie wygasła: interceptor już pokazał komunikat.
+    if (getAccessToken()) {
+      Toast.show({
+        type: 'error',
+        text1: 'Wylogowano tylko w aplikacji',
+        text2: 'Serwer nie potwierdził wylogowania.',
+      });
+    }
   }
 
   try {

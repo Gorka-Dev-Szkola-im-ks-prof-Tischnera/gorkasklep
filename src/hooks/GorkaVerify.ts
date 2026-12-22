@@ -2,11 +2,12 @@ import { useCallback, useRef, useState } from 'react';
 import Toast from 'react-native-toast-message';
 
 import { getAuthStatus, getErrorMessage } from '@/api/client';
+import { setAccountBlock } from '@/api/accountBlock';
 import { GorkaError, verifyWithGorka } from '@/auth/gorkaapi';
 import { checkAccount } from '@/hooks/useAccountCheck';
 
 /**
- * Stan przycisku „Zweryfikuj przez GorkaAPI” na ekranach blokady konta. Po sukcesie pokazuje
+ * Podpinanie GorkaAPI: „Zweryfikuj przez GorkaAPI” na ekranach blokady konta i „Podepnij” w ustawieniach. Po sukcesie pokazuje
  * `message` z backendu i odpytuje /api/user/me. Przekierowanie robi guard w src/app/_layout.tsx:
  * `verified` / `admin` → 200 → zakładki; `uncreated_account` → 403 ACCOUNT_NOT_CREATED → profil.
  */
@@ -28,6 +29,8 @@ export function useGorkaVerify() {
       if (!result) return false; // użytkownik zamknął okno przeglądarki
 
       if (result.message) Toast.show({ type: 'success', text1: result.message });
+      // Stan konta znamy już z odpowiedzi, więc odblokowanie nie zależy od powodzenia /me.
+      if (result.state === 'verified' || result.state === 'admin') setAccountBlock(null);
       await checkAccount({ force: true });
       return true;
     } catch (err) {
@@ -38,7 +41,6 @@ export function useGorkaVerify() {
         if (err.isInfo) setInfo(err.message);
         else setError(err.message);
       } else {
-        console.error('GorkaAPI Verify:', err);
         setError(getErrorMessage(err, 'Nie udało się połączyć z GorkaAPI. Spróbuj ponownie.'));
       }
       return false;

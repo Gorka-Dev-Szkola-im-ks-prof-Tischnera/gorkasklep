@@ -17,6 +17,7 @@ import { Avatar } from '@/components/Avatar';
 import { useAccountCheckOnFocus } from '@/hooks/useAccountCheck';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { layout, useAppTheme } from '@/theme';
+import { DISCORD_URL, openExternalLink, REPO_URL } from '@/utils/externalLinks';
 
 type SettingsItem = {
     title: string;
@@ -41,7 +42,7 @@ export default function Settings() {
     const items: SettingsItem[] = [
         {
             title: 'Użytkownik',
-            subtitle: 'Dane profilu, zdjęcie i zmiana hasła',
+            subtitle: 'Dane profilu, zdjęcie, hasło i połączone konta',
             onPress: () => router.push('/settings/profile'),
             avatar: true,
         },
@@ -69,6 +70,16 @@ export default function Settings() {
             title: 'Urządzenia',
             subtitle: 'Zarządzaj zalogowanymi urządzeniami',
             onPress: () => router.push('/settings/devices'),
+        },
+        {
+            title: 'Discord',
+            subtitle: 'Dołącz do naszego serwera',
+            onPress: () => void openExternalLink(DISCORD_URL),
+        },
+        {
+            title: 'Kod źródłowy',
+            subtitle: 'Repozytorium aplikacji na GitHubie',
+            onPress: () => void openExternalLink(REPO_URL),
         },
         {
             title: 'Wyloguj się',

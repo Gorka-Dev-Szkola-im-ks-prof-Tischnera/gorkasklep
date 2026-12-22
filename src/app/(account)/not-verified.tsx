@@ -1,7 +1,7 @@
 import { Button, Column, Host, OutlinedButton, Text } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { useState, useSyncExternalStore } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getAccountBlock, subscribeAccountBlock } from '@/api/accountBlock';
@@ -13,13 +13,14 @@ import { useGorkaVerify } from '@/hooks/GorkaVerify';
 import { checkAccount } from '@/hooks/useAccountCheck';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
+import { DISCORD_URL, openExternalLink } from '@/utils/externalLinks';
 
 const DEFAULT_MESSAGE = 'Konto nie zostało jeszcze zweryfikowane.';
 
 type ReloadInfo = 'unchanged' | 'error' | null;
 
 // Pokazywany przez guard w src/app/_layout.tsx, gdy backend zwróci 403 ACCOUNT_NOT_VERIFIED.
-// Konto weryfikuje się przez GorkaAPI (useGorkaVerify) albo u administracji („Przeładuj ponownie”).
+// Konto weryfikuje się przez GorkaAPI (useGorkaVerify) albo u administracji na Discordzie („Przeładuj ponownie”).
 // Gdy /api/user/me odpowie 200, guard sam wróci do zakładek (przy innym kodzie blokady przełączy
 // na jego ekran, np. profil po `uncreated_account`).
 export default function NotVerified() {
@@ -53,7 +54,8 @@ export default function NotVerified() {
         { backgroundColor: colors.background, paddingBottom: insets.bottom },
       ]}
     >
-      <View style={layout.centeredContent}>
+      {/* Przewijane, żeby na małych ekranach tekst nie wchodził pod przyciski. */}
+      <ScrollView style={layout.screen} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
         <Host matchContents={{ vertical: true }} colorScheme={scheme}>
           <Column verticalArrangement={{ spacedBy: spacing.small }} modifiers={[fillMaxWidth()]}>
             {avatarUrl && <Avatar uri={mediaUrl(avatarUrl)} size={72} />}
@@ -64,8 +66,8 @@ export default function NotVerified() {
               {block?.message || DEFAULT_MESSAGE}
             </Text>
             <Text color={colors.onSurfaceVariant} style={typography.body}>
-              Zweryfikuj konto przez GorkaAPI albo u administracji. Po weryfikacji u administracji naciśnij
-              „Przeładuj ponownie”.
+              Zweryfikuj konto przez GorkaAPI albo na naszym serwerze Discord: wyślij tam zrzut ekranu z aplikacji
+              Librus. Gdy administracja potwierdzi konto, naciśnij „Przeładuj ponownie”.
             </Text>
             {info === 'unchanged' && (
               <Text color={colors.error} style={typography.body}>
@@ -84,7 +86,7 @@ export default function NotVerified() {
             )}
           </Column>
         </Host>
-      </View>
+      </ScrollView>
 
       <View style={layout.bottomActions}>
         <Host matchContents={{ vertical: true }} colorScheme={scheme}>
@@ -95,6 +97,13 @@ export default function NotVerified() {
               busy={gorka.isLoading}
               disabled={checking}
             />
+            <OutlinedButton
+              enabled={!busy}
+              onClick={() => void openExternalLink(DISCORD_URL)}
+              modifiers={[fillMaxWidth()]}
+            >
+              <Text>Zweryfikuj na Discordzie</Text>
+            </OutlinedButton>
             <Button enabled={!busy} onClick={() => void reload()} modifiers={[fillMaxWidth()]}>
               <Text>{checking ? 'Sprawdzanie…' : 'Przeładuj ponownie'}</Text>
             </Button>
