@@ -6,6 +6,7 @@ import { setOnSessionExpired } from '../api/client';
 import { checkAccount } from '../hooks/useAccountCheck';
 import { useAuthBootstrap } from '../hooks/useAuthBootstrap';
 import { useChatConnection } from '../hooks/useChat';
+import { usePushNotifications } from '../hooks/usePushNotifications';
 import { useStackScreenOptions } from '../theme';
 
 function showSessionExpired() {
@@ -17,7 +18,9 @@ export default function RootLayout() {
   const screenOptions = useStackScreenOptions();
   const accountBlock = useSyncExternalStore(subscribeAccountBlock, getAccountBlock);
 
-  useChatConnection(status === 'signedIn' && accountBlock === null);
+  const hasAccess = status === 'signedIn' && accountBlock === null;
+  useChatConnection(hasAccess);
+  usePushNotifications(status, hasAccess);
 
   // Zaraz po zalogowaniu (i po odtworzeniu sesji przy starcie) sprawdzamy, czy konto nie ma blokady.
   useEffect(() => {
@@ -46,7 +49,7 @@ export default function RootLayout() {
         </Stack.Protected>
 
         {/* 403 z kodem blokującym (src/api/accountBlock.ts) zamienia zakładki na ekran danego kodu. */}
-        <Stack.Protected guard={status === 'signedIn' && accountBlock === null}>
+        <Stack.Protected guard={hasAccess}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="listing/add" options={{ title: 'Dodaj ogłoszenie' }} />
           <Stack.Screen name="listing/[id]" options={{ title: 'Ogłoszenie' }} />

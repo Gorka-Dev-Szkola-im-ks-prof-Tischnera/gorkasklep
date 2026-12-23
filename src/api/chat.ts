@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios';
 
+import { getErrorDetail } from './accountBlock';
 import { api, getErrorMessage } from './client';
 
 // ---- Czat: typy i zapytania REST. Stan rozmów trzyma chatStore.ts. ----
@@ -9,12 +10,17 @@ export const CONVERSATIONS_PAGE_SIZE = 20;
 /** Najwięcej, ile backend zwraca na jednej stronie. */
 export const CHAT_MAX_PAGE_SIZE = 100;
 
+/** `url` wymaga tokenu, więc zdjęcia pokazuje tylko `ChatPhoto`. */
+export type MessageImage = { url: string; width: number; height: number };
+
 export type Message = {
   /** Rośnie; po nim sortujemy. */
   id: number;
   conversation_id: string;
   client_id: string | null;
+  /** Puste, gdy wiadomość to samo zdjęcie. */
   body: string;
+  image: MessageImage | null;
   is_mine: boolean;
   /** UTC bez strefy; parsuj przez `parseServerDate()`. */
   created_at: string;
@@ -93,6 +99,35 @@ export async function postFirstMessage(listingId: string, message: NewMessage): 
   return data;
 }
 
+type NewImage = NewMessage & { uri: string };
+
+// Zdjęcie idzie dłużej niż domyślne 15 s.
+const IMAGE_TIMEOUT_MS = 60_000;
+
+function imageForm({ uri, body, client_id }: NewImage): FormData {
+  const form = new FormData();
+  // Plik w stylu React Native; typ się nie zgadza z webowym Blob, stąd rzutowanie.
+  form.append('image', { uri, name: 'photo.jpg', type: 'image/jpeg' } as unknown as Blob);
+  form.append('client_id', client_id);
+  if (body) form.append('body', body);
+  return form;
+}
+
+/** `uri` to lokalny JPEG z `toUploadPhoto()`. */
+export async function postImage(conversationId: string, image: NewImage): Promise<Message> {
+  const { data } = await api.post<Message>(`${conversationPath(conversationId)}/messages/image`, imageForm(image), {
+    timeout: IMAGE_TIMEOUT_MS,
+  });
+  return data;
+}
+
+export async function postFirstImage(listingId: string, image: NewImage): Promise<Message> {
+  const form = imageForm(image);
+  form.append('listing_id', listingId);
+  const { data } = await api.post<Message>('/api/chat/image', form, { timeout: IMAGE_TIMEOUT_MS });
+  return data;
+}
+
 export async function putRead(conversationId: string, messageId: number): Promise<void> {
   await api.put(`${conversationPath(conversationId)}/read`, { message_id: messageId });
 }
@@ -113,8 +148,8 @@ export function withRetryAfter(error: unknown, message: string): string {
 }
 
 export function getSendErrorMessage(error: unknown): string {
-  // 422 z walidacji ma angielską listę, więc dajemy własny tekst.
-  if (isAxiosError(error) && error.response?.status === 422) {
+  // 422 z walidacji ma angielską listę, więc dajemy własny tekst. Błędy zdjęć mają kod i polski opis.
+  if (isAxiosError(error) && error.response?.status === 422 && !getErrorDetail(error)?.code) {
     return `Wiadomość musi mieć od 1 do ${MESSAGE_MAX} znaków.`;
   }
   return withRetryAfter(error, getErrorMessage(error, 'Nie udało się wysłać wiadomości'));

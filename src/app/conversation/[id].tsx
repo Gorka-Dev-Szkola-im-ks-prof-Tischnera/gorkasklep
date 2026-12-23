@@ -96,7 +96,7 @@ export default function ConversationScreen() {
         {conversation && !conversation.can_send ? (
           <CannotSend conversation={conversation} />
         ) : (
-          <Composer onSend={(body) => sendMessage(key, body)} />
+          <Composer onSend={(body, photos) => sendMessage(key, body, photos)} />
         )}
       </View>
     </KeyboardAvoidingView>

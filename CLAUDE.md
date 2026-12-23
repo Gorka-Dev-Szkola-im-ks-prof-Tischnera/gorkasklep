@@ -85,6 +85,12 @@ Screens are built with `@expo/ui/jetpack-compose` (`Host`, `Column`, `Button`, `
 - Every message, from REST or the socket, enters the store through `ingest()`, which removes duplicates by id. Only REST advances the `syncedTo` cursor, so after a reconnect `?after=` fetches everything that was missed. Never advance it from a socket event.
 - A retry must reuse the same `client_id`: the backend uses it to avoid saving the message twice.
 - The socket sends the access token in its first frame, never in the URL or a header. On close code 4401 it refreshes through `refreshSessionOrExpire()` (single-flight). `useChatConnection()` in the root layout opens it only when signed in and in the foreground.
+- **Photos**: one message has at most one photo (`Message.image`), so several picked photos become several messages and the caption goes with the first. They are sent as multipart (`postImage()` / `postFirstImage()`) from `toUploadPhoto()`. `image.url` is an API path that needs the Bearer token, not a public `/media` file: render it only with `ChatPhoto`, never with `mediaUrl()`. The image cache is cleared on sign-out.
+
+### Push notifications
+- Android only, straight from the backend through FCM (no Expo Push Service, no EAS project). `src/api/push.ts` + `usePushNotifications()` in the root layout: asks for permission and sends the FCM token (`PUT /api/user/push-token`) after sign-in, opens `conversation/[id]` on tap, and unregisters the token on sign-out.
+- In the background the system shows the notification itself; `setNotificationHandler` only runs in the foreground and hides it when that conversation is open. The channel id `messages` must match `push/fcm.py` and `defaultChannel` in `app.json`.
+- Needs `google-services.json` from Firebase (`expo.android.googleServicesFile`) and a rebuild. Without it the app works, but no token is registered.
 
 ### Blocking and reporting
 - `src/api/moderation.ts`. Change blocks with `confirmBlock()` / `changeBlock()` (`src/utils/confirmBlock.ts`): they refresh the conversations with that person and notify `subscribeBlocks()` listeners.

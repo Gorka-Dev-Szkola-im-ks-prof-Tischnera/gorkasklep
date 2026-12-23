@@ -2,14 +2,16 @@ import type { ReactElement } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 
 import type { Message } from '@/api/chat';
-import { discardMessage, retryMessage, type OutgoingMessage, type Thread } from '@/api/chatStore';
+import { discardMessage, getSentPhoto, retryMessage, type OutgoingMessage, type Thread } from '@/api/chatStore';
 import { parseServerDate } from '@/api/listings';
 import { spacing, useAppTheme } from '@/theme';
+import { CHAT_PHOTO_WIDTH, ChatPhoto, type ChatPhotoSource } from './ChatPhoto';
 import { formatDay, formatTime, isSameDay } from './chatFormat';
 
 type Item = {
   key: string;
   body: string;
+  photo: ChatPhotoSource | null;
   isMine: boolean;
   date: Date;
   /** Dzień do pokazania nad wiadomością (pierwsza danego dnia). */
@@ -19,6 +21,13 @@ type Item = {
   outgoing: OutgoingMessage | null;
 };
 
+function toPhoto({ image, is_mine, client_id }: Message): ChatPhotoSource | null {
+  if (!image) return null;
+  // Własne zdjęcie mamy na telefonie: dymek nie mrugnie po potwierdzeniu.
+  const local = is_mine && client_id ? getSentPhoto(client_id) : undefined;
+  return { uri: local ?? image.url, width: image.width, height: image.height };
+}
+
 function toItems(messages: Message[], outbox: OutgoingMessage[], otherLastReadId: number): Item[] {
   const lastMine = messages.findLast((message) => message.is_mine);
   const items: Item[] = [
@@ -26,6 +35,7 @@ function toItems(messages: Message[], outbox: OutgoingMessage[], otherLastReadId
       // Ten sam klucz przed i po potwierdzeniu, żeby dymek nie mrugnął.
       key: message.is_mine && message.client_id ? message.client_id : String(message.id),
       body: message.body,
+      photo: toPhoto(message),
       isMine: message.is_mine,
       date: parseServerDate(message.created_at),
       day: null,
@@ -40,6 +50,7 @@ function toItems(messages: Message[], outbox: OutgoingMessage[], otherLastReadId
     ...outbox.map((item) => ({
       key: item.clientId,
       body: item.body,
+      photo: item.photo,
       isMine: true,
       date: new Date(item.createdAt),
       day: null,
@@ -107,8 +118,7 @@ function MessageBubble({ item }: { item: Item }) {
         <View
           style={{
             maxWidth: '82%',
-            paddingHorizontal: 14,
-            paddingVertical: 8,
+            overflow: 'hidden',
             borderRadius: 18,
             borderBottomRightRadius: item.isMine ? 4 : 18,
             borderBottomLeftRadius: item.isMine ? 18 : 4,
@@ -116,12 +126,24 @@ function MessageBubble({ item }: { item: Item }) {
             opacity: outgoing ? 0.7 : 1,
           }}
         >
-          <Text selectable style={{ fontSize: 16, lineHeight: 22, color: textColor }}>
-            {item.body}
-          </Text>
-          <Text style={{ alignSelf: 'flex-end', fontSize: 11, color: textColor, opacity: 0.7 }}>
-            {formatTime(item.date)}
-          </Text>
+          {item.photo && <ChatPhoto photo={item.photo} />}
+          <View
+            style={{
+              // Podpis zawija się do szerokości zdjęcia.
+              width: item.photo ? CHAT_PHOTO_WIDTH : undefined,
+              paddingHorizontal: 14,
+              paddingVertical: item.photo && !item.body ? 4 : 8,
+            }}
+          >
+            {item.body !== '' && (
+              <Text selectable style={{ fontSize: 16, lineHeight: 22, color: textColor }}>
+                {item.body}
+              </Text>
+            )}
+            <Text style={{ alignSelf: 'flex-end', fontSize: 11, color: textColor, opacity: 0.7 }}>
+              {formatTime(item.date)}
+            </Text>
+          </View>
         </View>
         {(outgoing?.status === 'sending' || item.receipt) && (
           <Text style={{ fontSize: 12, paddingHorizontal: 4, color: colors.onSurfaceVariant }}>

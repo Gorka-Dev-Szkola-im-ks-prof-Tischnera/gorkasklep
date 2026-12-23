@@ -1,5 +1,8 @@
 import { isAxiosError } from 'axios';
 import * as Crypto from 'expo-crypto';
+import { Image } from 'expo-image';
+
+import type { UploadPhoto } from '@/utils/uploadImage';
 
 import { getErrorDetail } from './accountBlock';
 import {
@@ -11,7 +14,9 @@ import {
   fetchUnreadCount,
   getSendErrorMessage,
   mergeMessages,
+  postFirstImage,
   postFirstMessage,
+  postImage,
   postMessage,
   putRead,
   type ChatListing,
@@ -40,6 +45,7 @@ export type OutgoingMessage = {
   /** Stały przez cały czas życia wiadomości: ponowienie z tym samym id nie tworzy duplikatu. */
   clientId: string;
   body: string;
+  photo: UploadPhoto | null;
   createdAt: number;
   status: 'sending' | 'failed';
   error: string | null;
@@ -136,12 +142,21 @@ let session = 0;
 const syncedTo = new Map<string, number>();
 /** Rozmowy widoczne teraz na ekranie. */
 const openThreads = new Set<string>();
+export const isThreadOpen = (id: string) => openThreads.has(id);
+
+/** Zdjęcia wysłane z tego telefonu (`client_id` → plik): po potwierdzeniu nie pobieramy ich z serwera. */
+const sentPhotos = new Map<string, string>();
+export const getSentPhoto = (clientId: string) => sentPhotos.get(clientId);
 
 subscribeAuth(() => {
   if (getAuthStatus() === 'signedIn') return;
   session += 1;
   syncedTo.clear();
   openThreads.clear();
+  sentPhotos.clear();
+  // Prywatne zdjęcia z rozmów nie mogą zostać w telefonie po wylogowaniu.
+  void Image.clearDiskCache().catch(() => undefined);
+  void Image.clearMemoryCache().catch(() => undefined);
   catchingUp.clear();
   loadingLatest.clear();
   reading.clear();
@@ -550,9 +565,14 @@ async function deliver(clientId: string) {
   const message = { body: item.body, client_id: clientId };
   const isDraft = key.startsWith(DRAFT_PREFIX);
   try {
-    const sent = isDraft
-      ? await postFirstMessage(key.slice(DRAFT_PREFIX.length), message)
-      : await postMessage(key, message);
+    const listingId = key.slice(DRAFT_PREFIX.length);
+    let sent: Message;
+    if (item.photo) {
+      const image = { ...message, uri: item.photo.uri };
+      sent = isDraft ? await postFirstImage(listingId, image) : await postImage(key, image);
+    } else {
+      sent = isDraft ? await postFirstMessage(listingId, message) : await postMessage(key, message);
+    }
     if (at !== session) return;
     ingest(sent.conversation_id, [sent]);
     socket.wake();
@@ -576,14 +596,24 @@ async function deliver(clientId: string) {
 }
 
 /** Pokazuje wiadomość od razu i wysyła ją w tle. `key` to id rozmowy albo `draftKey()`. */
-export function sendMessage(key: string, body: string) {
+export function sendMessage(key: string, body: string, photos: UploadPhoto[] = []) {
   const thread = state.threads.get(key);
   const text = body.trim();
-  if (!thread || !text) return;
-  const clientId = Crypto.randomUUID();
-  const item: OutgoingMessage = { clientId, body: text, createdAt: Date.now(), status: 'sending', error: null };
-  updateThread(key, { outbox: [...thread.outbox, item] });
-  enqueue(clientId);
+  if (!thread || (!text && photos.length === 0)) return;
+  // Wiadomość ma najwyżej jedno zdjęcie; podpis idzie z pierwszym.
+  const items = (photos.length > 0 ? photos : [null]).map((photo, index): OutgoingMessage => ({
+    clientId: Crypto.randomUUID(),
+    body: index === 0 ? text : '',
+    photo,
+    createdAt: Date.now(),
+    status: 'sending',
+    error: null,
+  }));
+  updateThread(key, { outbox: [...thread.outbox, ...items] });
+  for (const { clientId, photo } of items) {
+    if (photo) sentPhotos.set(clientId, photo.uri);
+    enqueue(clientId);
+  }
 }
 
 export function retryMessage(clientId: string) {

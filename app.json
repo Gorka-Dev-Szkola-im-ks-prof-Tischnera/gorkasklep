@@ -20,7 +20,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "eu.gorka.gorkamarket"
+      "package": "eu.gorka.gorkamarket",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "server",
@@ -41,9 +42,17 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Aplikacja potrzebuje dostępu do zdjęć, żeby dodać je do ogłoszenia lub profilu.",
-          "cameraPermission": "Aplikacja potrzebuje dostępu do aparatu, żeby zrobić zdjęcie do ogłoszenia.",
+          "photosPermission": "Aplikacja potrzebuje dostępu do zdjęć, żeby dodać je do ogłoszenia, profilu lub wiadomości.",
+          "cameraPermission": "Aplikacja potrzebuje dostępu do aparatu, żeby zrobić zdjęcie do ogłoszenia lub wiadomości.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#4C6A00",
+          "defaultChannel": "messages"
         }
       ]
     ],

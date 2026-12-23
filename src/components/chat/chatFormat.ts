@@ -1,3 +1,5 @@
+import type { Message } from '@/api/chat';
+
 const timeFormat = new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit' });
 const dayFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' });
 const dayWithYearFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -26,4 +28,11 @@ export function formatDay(date: Date): string {
 export function formatListTime(date: Date): string {
   if (isSameDay(date, new Date())) return timeFormat.format(date);
   return isYesterday(date) ? 'wczoraj' : shortFormat.format(date);
+}
+
+/** Wiadomość w jednej linii na liście rozmów. */
+export function messagePreview({ body, image }: Message): string {
+  const text = body.replace(/\s+/g, ' ');
+  if (!image) return text;
+  return text ? `Zdjęcie: ${text}` : 'Zdjęcie';
 }

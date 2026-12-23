@@ -81,7 +81,7 @@ Na obecnym etapie zaimplementowano:
 - Wyszukiwanie ogłoszeń z filtrami kategorii, zakresem cen i sortowaniem oraz ekran szczegółów ogłoszenia.
 - Polubione ogłoszenia (zakładka Konto → Polubione).
 - Profil autora z listą jego ogłoszeń (wejście ze szczegółów ogłoszenia).
-- Czat o ogłoszeniu na żywo (WebSocket): lista rozmów, status „Przeczytane”, ponawianie niewysłanych wiadomości.
+- Czat o ogłoszeniu na żywo (WebSocket): lista rozmów, status „Przeczytane”, zdjęcia, ponawianie niewysłanych wiadomości, powiadomienia push (Android, FCM).
 - Blokowanie osób (lista w zakładce Konto → Zablokowani) oraz zgłaszanie osób, ogłoszeń i rozmów.
 - Zakładkę „Konto” z linkami do Discorda i repozytorium oraz opcją wylogowania.
 - Zmianę hasła w zakładce „Konto” oraz opcjonalne zdjęcie profilowe (dodawanie, podmiana, usuwanie).

@@ -6,7 +6,7 @@ import { parseServerDate } from '@/api/listings';
 import { displayName } from '@/components/listing/listingFormat';
 import { UserAvatar } from '@/components/UserAvatar';
 import { spacing, useAppTheme } from '@/theme';
-import { formatListTime } from './chatFormat';
+import { formatListTime, messagePreview } from './chatFormat';
 
 /** Rozmowa na liście „Wiadomości”. */
 export function ConversationRow({ conversation }: { conversation: Conversation }) {
@@ -53,7 +53,7 @@ export function ConversationRow({ conversation }: { conversation: Conversation }
             }}
           >
             {last.is_mine ? 'Ty: ' : ''}
-            {last.body.replace(/\s+/g, ' ')}
+            {messagePreview(last)}
           </Text>
           {isUnread && (
             <View

@@ -12,6 +12,7 @@ import {
   stopChatConnection,
   subscribeChat,
 } from '@/api/chatStore';
+import { dismissConversationNotifications } from '@/api/push';
 
 function useChatState() {
   return useSyncExternalStore(subscribeChat, getChatState);
@@ -71,7 +72,9 @@ export function useThread(conversationId: string | null) {
   const active = useAppActive();
   useFocusEffect(
     useCallback(() => {
-      if (conversationId && active) return openThread(conversationId);
+      if (!conversationId || !active) return;
+      void dismissConversationNotifications(conversationId);
+      return openThread(conversationId);
     }, [conversationId, active]),
   );
   return {
