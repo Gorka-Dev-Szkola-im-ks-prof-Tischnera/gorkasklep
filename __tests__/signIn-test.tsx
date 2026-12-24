@@ -117,6 +117,13 @@ describe.each([
     expect(shows('Wyślij kod ponownie za 60 s')).toBe(true);
   });
 
+  test('dwa szybkie tapnięcia to jedna prośba', async () => {
+    await open();
+    await wait(60);
+    await doubleTap('Wyślij kod ponownie');
+    expect(paths()).toEqual([path]);
+  });
+
   test('czas spędzony w poczcie też się liczy', async () => {
     await open();
     // W tle zegary JS stoją, a czas płynie.

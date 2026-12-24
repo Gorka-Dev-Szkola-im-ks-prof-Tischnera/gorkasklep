@@ -107,6 +107,13 @@ describe('logowanie', () => {
   test.each<[string, () => Promise<unknown>]>([
     ['bez rozpoczętej próby', () => renderHook(() => useGorkaAuth())],
     [
+      'po próbie weryfikacji, a nie logowania,',
+      async () => {
+        await saveGorkaAttempt('verify', 'verifier-z-weryfikacji');
+        await renderHook(() => useGorkaAuth());
+      },
+    ],
+    [
       'po zalogowaniu się inaczej',
       async () => {
         const { unmount } = await signInAndLookBack();
