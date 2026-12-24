@@ -1,4 +1,4 @@
-import { Button, Column, Host, OutlinedTextField, Text } from '@expo/ui/jetpack-compose';
+import { Button, Column, Host, OutlinedButton, OutlinedTextField, Text } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { isAxiosError } from 'axios';
 import { useRouter } from 'expo-router';
@@ -21,14 +21,15 @@ export default function RegisterScreen() {
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [serverError, setServerError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+  // Adres, na który poszedł kod: tyle widać po cofnięciu się z ekranu kodu.
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
   const router = useRouter();
   const hadFocus = useRef<Record<keyof RegisterValues, boolean>>({
     email: false,
     password: false,
     confirmPassword: false,
   });
-  const { control, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
+  const { control, handleSubmit, getValues, reset, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
     defaultValues: { email: '', password: '', confirmPassword: '' },
     mode: 'onTouched',
   });
@@ -38,6 +39,8 @@ export default function RegisterScreen() {
     else if (hadFocus.current[name]) onBlur();
   };
 
+  const goToOtp = (email: string) => router.push({ pathname: '/register/otp', params: { email } });
+
   const onSubmit: SubmitHandler<RegisterValues> = async ({ email, password }) => {
     setServerError(null);
     if (!API_URL) {
@@ -46,12 +49,11 @@ export default function RegisterScreen() {
     }
 
     const trimmedEmail = email.trim();
-    const goToOtp = () => router.push({ pathname: '/register/otp', params: { email: trimmedEmail } });
 
     try {
       await api.post('/api/auth/register', { email: trimmedEmail, password });
-      setSubmitted(true);
-      goToOtp();
+      setSubmittedEmail(trimmedEmail);
+      goToOtp(trimmedEmail);
     } catch (error) {
       const detail = isAxiosError<{ detail?: unknown }>(error) ? error.response?.data?.detail : undefined;
       // 409 + „nie przeszło weryfikacji”: konto istnieje, ale e-mail nie jest potwierdzony → wyślij nowy kod.
@@ -62,11 +64,18 @@ export default function RegisterScreen() {
         } catch (otpError) {
           console.warn('Nie udało się wysłać nowego kodu:', otpError);
         }
-        goToOtp();
+        goToOtp(trimmedEmail);
         return;
       }
       setServerError(getErrorMessage(error, 'Błąd rejestracji'));
     }
+  };
+
+  // Pola formularza powstaną od nowa i będą puste, więc wszystko, co o nich pamiętamy, też czyścimy.
+  const startOver = () => {
+    reset();
+    hadFocus.current = { email: false, password: false, confirmPassword: false };
+    setSubmittedEmail(null);
   };
 
   return (
@@ -75,8 +84,18 @@ export default function RegisterScreen() {
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[layout.screenContent, { paddingTop: spacing.large }]}>
           <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
             <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
-              {submitted ? (
-                <Text color={colors.onBackground} style={typography.body}>Dane rejestracji zostały wysłane.</Text>
+              {submittedEmail ? (
+                <>
+                  <Text color={colors.onBackground} style={typography.body}>
+                    {`Wysłaliśmy kod na adres ${submittedEmail}. Wpisz go, żeby dokończyć rejestrację.`}
+                  </Text>
+                  <Button modifiers={[fillMaxWidth()]} onClick={() => goToOtp(submittedEmail)}>
+                    <Text>Wpisz kod</Text>
+                  </Button>
+                  <OutlinedButton modifiers={[fillMaxWidth()]} onClick={startOver}>
+                    <Text>Użyj innego adresu</Text>
+                  </OutlinedButton>
+                </>
               ) : (
                 <>
                   <Text color={colors.onSurfaceVariant} style={typography.body}>Wpisz dane nowego konta.</Text>

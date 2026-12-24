@@ -1,4 +1,5 @@
 import { act, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import Toast from 'react-native-toast-message';
 
 import { clearSession } from '@/api/client';
@@ -107,5 +108,41 @@ describe.each([
 
     expect(Toast.show).toHaveBeenCalledWith(toast('Nie udało się wysłać kodu'));
     expect(hasButton('Wyślij kod ponownie')).toBe(true);
+  });
+});
+
+describe('rejestracja', () => {
+  const register = async (email = EMAIL, password = PASSWORD) => {
+    await type('Email', email);
+    await type('Hasło', password);
+    await type('Powtórz hasło', password);
+    await tap('Zarejestruj się');
+  };
+
+  test('po cofnięciu się z ekranu kodu można do niego wrócić', async () => {
+    await openApp('/register');
+    await register();
+    expect(screen).toHavePathname('/register/otp');
+
+    await act(async () => router.back());
+    expect(shows(new RegExp(`Wysłaliśmy kod na adres ${EMAIL}`))).toBe(true);
+    await tap('Wpisz kod');
+    expect(screen).toHavePathnameWithParams(`/register/otp?email=${encodeURIComponent(EMAIL)}`);
+    expect(paths()).toEqual(['/api/auth/register']);
+  });
+
+  test('po cofnięciu się można poprawić adres', async () => {
+    await openApp('/register');
+    await register('ola@exmaple.com');
+    await act(async () => router.back());
+    await tap('Użyj innego adresu');
+
+    // Puste pola naprawdę są puste, a nie tylko tak wyglądają.
+    await tap('Zarejestruj się');
+    expect(shows('Podaj email')).toBe(true);
+
+    await register();
+    expect(requests.map((request) => request.body.email)).toEqual(['ola@exmaple.com', EMAIL]);
+    expect(screen).toHavePathnameWithParams(`/register/otp?email=${encodeURIComponent(EMAIL)}`);
   });
 });
