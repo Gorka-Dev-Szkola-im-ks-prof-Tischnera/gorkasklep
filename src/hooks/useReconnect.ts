@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { getAuthStatus } from '../api/client';
+import { getAuthStatus, getOfflineReason } from '../api/client';
 import Startup from './start';
 
 const FIRST_DELAY_MS = 2_000;
@@ -56,7 +56,9 @@ export function startReconnecting(onConnecting: (connecting: boolean) => void) {
     // Zsunięcie panelu szybkich ustawień, w którym włącza się Wi-Fi, nie zmienia stanu aplikacji (tylko Android).
     AppState.addEventListener('focus', retryNow),
   ];
-  schedule();
+  // Zapytanie ze startu jeszcze trwa: `Startup()` dołącza do niego, zamiast wysyłać drugie.
+  if (getOfflineReason() === 'connecting') void attempt();
+  else schedule();
 
   return {
     retryNow,

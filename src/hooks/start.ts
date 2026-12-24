@@ -1,6 +1,9 @@
 import Toast from 'react-native-toast-message';
-import { api, getAccessToken, getAuthStatus, getErrorMessage, refreshSession, setAuthStatus } from '../api/client';
+import { api, getAccessToken, getAuthStatus, getErrorMessage, refreshSession, setOffline } from '../api/client';
 import { readRefreshToken } from '../api/refreshToken';
+
+/** Dłużej nie trzymamy splasha: wygląda jak zawieszona aplikacja. */
+const SPLASH_LIMIT_MS = 5_000;
 
 async function validateSession(): Promise<boolean> {
   if (getAccessToken()) {
@@ -14,28 +17,30 @@ async function validateSession(): Promise<boolean> {
     }
   }
 
-  let hadRefreshToken = true;
+  // Odświeżenia nie przerywamy (REFRESH_TIMEOUT_MS), tylko pokazujemy, co się dzieje.
+  const slow = setTimeout(() => {
+    if (getAuthStatus() === 'unknown') setOffline('connecting');
+  }, SPLASH_LIMIT_MS);
+
   try {
-    hadRefreshToken = Boolean(await readRefreshToken());
+    const hadRefreshToken = Boolean(await readRefreshToken());
+    const result = await refreshSession();
+
+    if (result === 'expired' && hadRefreshToken) {
+      Toast.show({ type: 'error', text1: 'Sesja wygasła', text2: 'Zaloguj się ponownie.' });
+    } else if (result === 'failed') {
+      // Bez odpowiedzi serwera nie wiadomo, czy sesja jest ważna, więc nikogo nie wylogowujemy.
+      // Dalej próbuje src/hooks/useReconnect.ts.
+      setOffline('noConnection');
+    }
+    return result === 'ok';
   } catch {
-    // Coś jest zapisane, tylko telefon nie potrafi tego teraz odczytać. To nie jest brak internetu.
-    Toast.show({
-      type: 'error',
-      text1: 'Nie udało się odczytać sesji z telefonu',
-      text2: 'Jeśli to się powtarza, wyloguj się i zaloguj.',
-    });
+    // SecureStore: coś jest zapisane, tylko telefon nie potrafi tego teraz odczytać. To nie jest brak internetu.
+    setOffline('storage');
+    return false;
+  } finally {
+    clearTimeout(slow);
   }
-  const result = await refreshSession();
-
-  if (result === 'expired' && hadRefreshToken) {
-    Toast.show({ type: 'error', text1: 'Sesja wygasła', text2: 'Zaloguj się ponownie.' });
-  } else if (result === 'failed') {
-    // Bez odpowiedzi serwera nie wiadomo, czy sesja jest ważna, więc nikogo nie wylogowujemy.
-    // Dalej próbuje src/hooks/useReconnect.ts.
-    setAuthStatus('offline');
-  }
-
-  return result === 'ok';
 }
 
 let startupInProgress: Promise<boolean> | undefined;
