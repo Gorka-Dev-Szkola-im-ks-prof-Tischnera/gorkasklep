@@ -8,6 +8,8 @@ import {
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { API_URL, api, getErrorMessage } from '@/api/client';
+import { sendRegisterCode } from '@/api/emailCode';
+import { ResendCodeButton } from '@/components/ResendCodeButton';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -114,7 +116,7 @@ export default function OTP() {
               style={typography.body}
               color={colors.onSurfaceVariant}
             >
-              Jeśli nie otrzymałeś kodu, sprawdź folder SPAM lub spróbuj ponownie.
+              Jeśli nie otrzymałeś kodu, sprawdź folder SPAM lub wyślij go ponownie.
             </Text>
           </Column>
 
@@ -139,6 +141,8 @@ export default function OTP() {
               {isSubmitting ? 'Weryfikowanie…' : 'Potwierdź kod'}
             </Text>
           </Button>
+
+          {login && <ResendCodeButton onSend={() => sendRegisterCode(login)} />}
         </Column>
       </Host>
     </ScrollView>

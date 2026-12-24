@@ -7,6 +7,11 @@ export async function sendRegisterCode(email: string): Promise<void> {
   await api.post('/api/auth/register/new-otp', { email });
 }
 
+/** Prosi o kod do ustawienia nowego hasła. Odpowiedź nie zdradza, czy konto istnieje. */
+export async function sendResetCode(email: string): Promise<void> {
+  await api.post('/api/auth/reset-password', { email });
+}
+
 /**
  * Hasło było dobre, tylko adres e-mail nie jest jeszcze potwierdzony. Backend nie ma na to osobnego
  * kodu błędu, więc poznajemy to po treści.

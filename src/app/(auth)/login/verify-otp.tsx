@@ -8,7 +8,9 @@ import {
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { API_URL, api, getAuthStatus, getErrorMessage } from '@/api/client';
+import { sendResetCode } from '@/api/emailCode';
 import { signOut } from '@/api/session';
+import { ResendCodeButton } from '@/components/ResendCodeButton';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -180,6 +182,8 @@ export default function ResetPassword() {
               {isSubmitting ? 'Zapisywanie…' : 'Zmień hasło'}
             </Text>
           </Button>
+
+          {email && <ResendCodeButton onSend={() => sendResetCode(email)} />}
         </Column>
       </Host>
     </ScrollView>
