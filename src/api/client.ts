@@ -56,8 +56,8 @@ export function setAccessToken(token: string | null) {
 
 type TokenResponse = { access_token?: unknown; refresh_token?: unknown };
 
-// Rośnie przy każdym zalogowaniu i wylogowaniu. Odpowiedź na odświeżenie wysłane wcześniej należy do
-// poprzedniej sesji: nie może przywrócić jej po „Wyloguj się” ani zastąpić nowej.
+// Rośnie przy każdym zalogowaniu i wylogowaniu. Odpowiedź na zapytanie wysłane wcześniej należy do
+// poprzedniej sesji: nie może przywrócić jej po „Wyloguj się” ani ruszyć nowej.
 let sessionVersion = 0;
 
 /** Zapisuje parę tokenów z odpowiedzi logowania/odświeżenia i oznacza użytkownika jako zalogowanego. */
@@ -166,7 +166,17 @@ export async function refreshSessionOrExpire(): Promise<RefreshResult> {
   return result;
 }
 
-type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
+type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean; _sessionVersion?: number };
+
+// Każde zapytanie pamięta, w której sesji wyszło. `synchronous`: numer zapisuje się w tej samej chwili co token.
+api.interceptors.request.use(
+  (config: RetriableConfig) => {
+    config._sessionVersion = sessionVersion;
+    return config;
+  },
+  undefined,
+  { synchronous: true },
+);
 
 // Endpointy /api/auth/*, które wymagają Bearera zalogowanego użytkownika. Pozostałe (logowanie,
 // rejestracja, OTP, wymiana kodu) zwracają 401 za złe dane, a nie za wygasły token.
@@ -178,14 +188,16 @@ const AUTHENTICATED_AUTH_PATHS = [
   '/api/auth/google/link',
 ];
 
-// Po 401 jednorazowo odświeżamy sesję i ponawiamy zapytanie.
+// Po 401 jednorazowo odświeżamy sesję i ponawiamy zapytanie. Nie dotyczy to zapytań z poprzedniej sesji:
+// po wylogowaniu pokazałyby „Sesja wygasła”, a po zalogowaniu innej osoby wykonałyby się na jej koncie.
 api.interceptors.response.use(undefined, async (error) => {
   const config = isAxiosError(error) ? (error.config as RetriableConfig | undefined) : undefined;
   const url = config?.url ?? '';
   const isAuthEndpoint =
     url.startsWith('/api/auth/') && !AUTHENTICATED_AUTH_PATHS.some((path) => url.startsWith(path));
 
-  if (!config || error.response?.status !== 401 || config._retried || isAuthEndpoint) {
+  if (!config || error.response?.status !== 401 || config._retried || isAuthEndpoint ||
+      config._sessionVersion !== sessionVersion) {
     throw error;
   }
 
