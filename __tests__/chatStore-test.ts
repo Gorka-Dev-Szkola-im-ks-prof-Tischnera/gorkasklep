@@ -423,4 +423,23 @@ describe('połączenie i sesja', () => {
     expect(Image.clearDiskCache).toHaveBeenCalledTimes(1);
     expect(Image.clearMemoryCache).toHaveBeenCalled();
   });
+
+  test('wiadomość następnej osoby nie czeka, aż poprzednia wyśle swoją', async () => {
+    openThread(ROOM);
+    await settle();
+    const stuck = deferred<Reply>();
+    onPost = ({ body }, save) => (field(body, 'body') === 'od Oli' ? stuck.promise : save());
+    sendMessage(ROOM, 'od Oli');
+    await settle();
+
+    await clearSession();
+    await storeSession({ access_token: 'jan-access', refresh_token: 'jan-refresh' });
+    openThread(ROOM);
+    await settle();
+    sendMessage(ROOM, 'od Jana');
+    await settle();
+    expect(posts().map(({ body }) => field(body, 'body'))).toEqual(['od Oli', 'od Jana']);
+    expect(thread()?.outbox).toEqual([]);
+    stuck.resolve('offline');
+  });
 });
