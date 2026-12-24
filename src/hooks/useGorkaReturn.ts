@@ -12,7 +12,11 @@ import { gorkaRedirectUrl } from '@/auth/gorkaapi';
 export function useGorkaReturn(onReturn: (url: string) => void) {
   useEffect(() => {
     const handle = (url: string | null) => {
-      if (url?.startsWith(gorkaRedirectUrl())) onReturn(url);
+      if (!url?.startsWith(gorkaRedirectUrl())) return;
+      // System pamięta ostatni link, a nie tylko ten ze startu. Bez tego po ponownym otwarciu ekranu wróciłby
+      // tu stary i zużył następną próbę.
+      Linking.clearInitialURL();
+      onReturn(url);
     };
     handle(Linking.getLinkingURL());
     const subscription = Linking.addEventListener('url', ({ url }) => handle(url));

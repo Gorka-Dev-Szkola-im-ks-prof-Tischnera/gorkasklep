@@ -21,6 +21,9 @@ jest.mock('expo-linking', () => ({
   createURL: (path: string) => `listingapp://${path}`,
   parse: (url: string) => ({ queryParams: Object.fromEntries(new URL(url).searchParams) }),
   getLinkingURL: () => mockLinking.launchUrl,
+  clearInitialURL: () => {
+    mockLinking.launchUrl = null;
+  },
   addEventListener: (_type: string, listener: (event: { url: string }) => void) => {
     mockLinking.listeners.add(listener);
     return { remove: () => mockLinking.listeners.delete(listener) };
@@ -35,7 +38,12 @@ let requests: FakeRequest[];
 let replies: Record<string, Reply>;
 
 const openBrowser = jest.mocked(WebBrowser.openAuthSessionAsync);
-const openLink = (url: string) => act(async () => mockLinking.listeners.forEach((listener) => listener({ url })));
+// Android zapamiętuje też link, który przyszedł do działającej aplikacji, a nie tylko ten, który ją uruchomił.
+const openLink = (url: string) =>
+  act(async () => {
+    mockLinking.launchUrl = url;
+    mockLinking.listeners.forEach((listener) => listener({ url }));
+  });
 const sent = (path: string) => requests.filter((request) => request.path === path).map((request) => request.body);
 
 beforeEach(async () => {
@@ -102,6 +110,20 @@ describe('logowanie', () => {
 
     await openLink(LINK);
     expect(requests).toHaveLength(0);
+  });
+
+  test('link z poprzedniej próby nie zużywa następnej', async () => {
+    const first = await signInAndLookBack();
+    await openLink('listingapp://auth?error=access_denied');
+    expect(first.result.current.info).toBe('Anulowano logowanie przez GorkaAPI.');
+
+    await act(async () => void (await first.result.current.signIn()));
+    await first.unmount();
+    const second = await renderHook(() => useGorkaAuth());
+    expect(second.result.current).toMatchObject({ error: null, info: null });
+
+    await openLink(LINK);
+    expect(getAuthStatus()).toBe('signedIn');
   });
 
   test.each<[string, () => Promise<unknown>]>([
