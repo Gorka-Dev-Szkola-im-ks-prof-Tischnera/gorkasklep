@@ -12,7 +12,7 @@ import { useRef, useState } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { API_URL, api, EMAIL_PATTERN, getErrorMessage, storeSession } from '@/api/client';
+import { API_URL, api, EMAIL_PATTERN, getErrorMessage, startSession } from '@/api/client';
 import { needsEmailCode, sendRegisterCode } from '@/api/emailCode';
 import { deviceInfo } from '@/api/session';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
@@ -78,13 +78,15 @@ export default function LoginForm() {
 
     submitLock.current = true;
     try {
-      const response = await api.post('/api/auth/login', {
-        email: data.email.trim(),
-        password: data.password,
-        ...deviceInfo(),
-      });
       // Stack.Protected w _layout.tsx sam zdejmie ekrany logowania i pokaże ekran główny.
-      await storeSession(response.data);
+      await startSession(async () => {
+        const response = await api.post('/api/auth/login', {
+          email: data.email.trim(),
+          password: data.password,
+          ...deviceInfo(),
+        });
+        return response.data;
+      });
     } catch (err) {
       setServerError(getErrorMessage(err, 'Nie udało się zalogować'));
       if (needsEmailCode(err)) setUnconfirmedEmail(data.email.trim());

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { getAuthStatus, getErrorMessage, storeSession } from '@/api/client';
+import { getAuthStatus, getErrorMessage, startSession } from '@/api/client';
 import { GorkaError, loginWithGorka, resumeGorkaLogin, type Tokens } from '@/auth/gorkaapi';
 import { forgetGorkaAttempt } from '@/auth/gorkaAttempt';
 import { useGorkaReturn } from '@/hooks/useGorkaReturn';
 
 /**
- * Stan przycisku „Zaloguj przez GorkaAPI”. Po udanym logowaniu `storeSession()` ustawia status
+ * Stan przycisku „Zaloguj przez GorkaAPI”. Po udanym logowaniu `startSession()` ustawia status
  * `signedIn`, a Stack.Protected w src/app/_layout.tsx sam przełącza na zakładki i sprawdza /api/user/me.
  */
 export function useGorkaAuth() {
@@ -24,10 +24,7 @@ export function useGorkaAuth() {
     setInfo(null);
 
     try {
-      const tokens = await getTokens();
-      if (!tokens) return false; // użytkownik wrócił z przeglądarki bez kodu
-      await storeSession(tokens);
-      return true;
+      return await startSession(getTokens); // `null`: użytkownik wrócił z przeglądarki bez kodu
     } catch (err) {
       if (err instanceof GorkaError) {
         if (err.isInfo) setInfo(err.message);

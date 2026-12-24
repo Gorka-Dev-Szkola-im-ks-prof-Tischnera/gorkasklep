@@ -81,6 +81,10 @@ type TokenResponse = { access_token?: unknown; refresh_token?: unknown };
 // poprzedniej sesji: nie może przywrócić jej po „Wyloguj się” ani ruszyć nowej.
 let sessionVersion = 0;
 
+export function getSessionVersion(): number {
+  return sessionVersion;
+}
+
 /** Zapisuje parę tokenów z odpowiedzi logowania/odświeżenia i oznacza użytkownika jako zalogowanego. */
 export async function storeSession(data: TokenResponse, version = sessionVersion + 1) {
   const { access_token, refresh_token } = data;
@@ -103,6 +107,31 @@ export async function storeSession(data: TokenResponse, version = sessionVersion
   if (version !== sessionVersion) return;
   setAccessToken(access_token);
   setAuthStatus('signedIn');
+}
+
+/** Zamyka na serwerze sesję, której aplikacja nie użyje. Bez tego wisiałaby 30 dni na liście „Twoje urządzenia”. */
+function discardSession({ access_token }: TokenResponse) {
+  if (typeof access_token !== 'string') return;
+  // Zwykły axios, nie `api`: tam jest już token innej osoby.
+  void axios
+    .delete(`${API_URL}/api/auth/logout`, { headers: { Authorization: `Bearer ${access_token}` }, timeout: 15_000 })
+    .catch(() => undefined);
+}
+
+/**
+ * Logowanie: `request` zwraca tokeny albo `null`, gdy użytkownik zrezygnował. Kto w tym czasie zalogował się
+ * inaczej, zostaje na swoim koncie, a spóźniona odpowiedź go nie zastępuje. Zwraca, czy ta próba zalogowała.
+ */
+export async function startSession(request: () => Promise<TokenResponse | null>): Promise<boolean> {
+  const version = sessionVersion;
+  const tokens = await request();
+  if (!tokens) return false;
+  if (version !== sessionVersion) {
+    discardSession(tokens);
+    return false;
+  }
+  await storeSession(tokens);
+  return true;
 }
 
 /** Czyści tokeny lokalnie (bez zapytania do serwera). */
