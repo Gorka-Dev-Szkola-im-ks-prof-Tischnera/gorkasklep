@@ -170,6 +170,19 @@ describe('rejestracja', () => {
     expect(requests.map((request) => request.body.email)).toEqual(['ola@exmaple.com', EMAIL]);
     expect(screen).toHavePathnameWithParams(`/register/otp?email=${encodeURIComponent(EMAIL)}`);
   });
+
+  test('gdy nowy kod się nie wysłał, zostaje formularz i można spróbować jeszcze raz', async () => {
+    replies['/api/auth/register'] = { status: 409, data: { detail: 'Konto nie przeszło weryfikacji.' } };
+    replies['/api/auth/register/new-otp'] = 'offline';
+    await openApp('/register');
+    await register();
+    expect(screen).toHavePathname('/register');
+    expect(shows('Brak połączenia z serwerem. Spróbuj ponownie.')).toBe(true);
+
+    delete replies['/api/auth/register/new-otp'];
+    await tap('Zarejestruj się');
+    expect(screen).toHavePathname('/register/otp');
+  });
 });
 
 describe('adres e-mail ze spacją na końcu', () => {

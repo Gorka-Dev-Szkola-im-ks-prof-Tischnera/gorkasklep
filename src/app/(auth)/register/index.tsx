@@ -7,6 +7,7 @@ import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '@/api/client';
+import { sendRegisterCode } from '@/api/emailCode';
 import { checkNewPassword } from '@/api/password';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
@@ -66,11 +67,11 @@ export default function RegisterScreen() {
       if (isAxiosError(error) && error.response?.status === 409 &&
           typeof detail === 'string' && detail.includes('weryfikacji')) {
         try {
-          await api.post('/api/auth/register/new-otp', { email: trimmedEmail });
-        } catch (otpError) {
-          console.warn('Nie udało się wysłać nowego kodu:', otpError);
+          await sendRegisterCode(trimmedEmail);
+          goToOtp(trimmedEmail);
+        } catch (codeError) {
+          setServerError(getErrorMessage(codeError, 'Nie udało się wysłać kodu'));
         }
-        goToOtp(trimmedEmail);
         return;
       }
       setServerError(getErrorMessage(error, 'Błąd rejestracji'));
