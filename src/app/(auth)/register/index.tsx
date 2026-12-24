@@ -40,9 +40,13 @@ export default function RegisterScreen() {
     else if (hadFocus.current[name]) onBlur();
   };
 
+  // Blokada synchroniczna: drugie szybkie tapnięcie przychodzi, zanim przycisk się wyłączy.
+  const submitLock = useRef(false);
+
   const goToOtp = (email: string) => router.push({ pathname: '/register/otp', params: { email } });
 
   const onSubmit: SubmitHandler<RegisterValues> = async ({ email, password }) => {
+    if (submitLock.current) return;
     setServerError(null);
     if (!API_URL) {
       setServerError('Brak adresu API (EXPO_PUBLIC_API_URL).');
@@ -51,6 +55,7 @@ export default function RegisterScreen() {
 
     const trimmedEmail = email.trim();
 
+    submitLock.current = true;
     try {
       await api.post('/api/auth/register', { email: trimmedEmail, password });
       setSubmittedEmail(trimmedEmail);
@@ -69,6 +74,8 @@ export default function RegisterScreen() {
         return;
       }
       setServerError(getErrorMessage(error, 'Błąd rejestracji'));
+    } finally {
+      submitLock.current = false;
     }
   };
 
@@ -138,7 +145,7 @@ export default function RegisterScreen() {
                       </OutlinedTextField>
                     )} />
                   {serverError && <Text color={colors.error}>{serverError}</Text>}
-                  <Button enabled={!isSubmitting} modifiers={[fillMaxWidth()]} onClick={handleSubmit(onSubmit)}>
+                  <Button enabled={!isSubmitting} modifiers={[fillMaxWidth()]} onClick={() => void handleSubmit(onSubmit)()}>
                     <Text>{isSubmitting ? 'Wysyłanie…' : 'Zarejestruj się'}</Text>
                   </Button>
                 </>

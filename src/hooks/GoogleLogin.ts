@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { api, storeSession } from '../api/client';
 import { deviceInfo } from '../api/session';
 import { forgetGoogleAccount, getGoogleErrorMessage, getGoogleIdToken } from '../auth/google';
@@ -7,10 +7,12 @@ import { forgetGoogleAccount, getGoogleErrorMessage, getGoogleIdToken } from '..
 export function useGoogleAuth() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Blokada synchroniczna: drugie tapnięcie przerwałoby pierwsze i zostawiło komunikat „Logowanie już trwa”.
+  const inProgress = useRef(false);
 
   const signIn = useCallback(async (): Promise<boolean> => {
-    if (isLoading) return false;
-
+    if (inProgress.current) return false;
+    inProgress.current = true;
     setIsLoading(true);
     setError(null);
 
@@ -32,9 +34,10 @@ export function useGoogleAuth() {
       setError(getGoogleErrorMessage(err, 'Nie udało się zalogować przez Google'));
       return false;
     } finally {
+      inProgress.current = false;
       setIsLoading(false);
     }
-  }, [isLoading]);
+  }, []);
 
   return { signIn, isLoading, error };
 }

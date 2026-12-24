@@ -1,11 +1,11 @@
 import { act, screen } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { Alert } from 'react-native';
 import Toast from 'react-native-toast-message';
 
 import { clearSession, getAuthStatus, storeSession } from '@/api/client';
 
-import { openApp, shows, tap, type } from './helpers/authScreens';
+import { doubleTap, openApp, shows, tap, type } from './helpers/authScreens';
 import { type FakeRequest, type Reply, startFakeServer } from './helpers/fakeServer';
 
 // Jak biblioteka na Androidzie: raz wybrane konto bierze potem po cichu, aż do signOut().
@@ -304,5 +304,34 @@ describe('kod z maila przyjęty przez serwer, ale bez odpowiedzi', () => {
     await reset();
     expect(alertTitle()).toBe('Hasło mogło zostać już zmienione');
     expect(getAuthStatus()).toBe('signedOut');
+  });
+});
+
+describe('dwa szybkie tapnięcia to jedno zapytanie', () => {
+  beforeEach(() => {
+    mockGoogle.picked = 'konto-1';
+  });
+
+  test.each<[string, Href, Record<string, string>, string]>([
+    [
+      'Zarejestruj się',
+      '/register',
+      { Email: EMAIL, Hasło: PASSWORD, 'Powtórz hasło': PASSWORD },
+      '/api/auth/register',
+    ],
+    ['Potwierdź kod', `/register/otp?email=${EMAIL}`, { 'Kod weryfikacyjny': '123456' }, '/api/auth/verify-email'],
+    ['Wyślij kod', '/login/send-otp', { 'Adres e-mail': EMAIL }, '/api/auth/reset-password'],
+    [
+      'Zmień hasło',
+      `/login/verify-otp?email=${EMAIL}`,
+      { 'Kod weryfikacyjny': '123456', 'Nowe hasło': PASSWORD, 'Potwierdź nowe hasło': PASSWORD },
+      '/api/auth/reset-password/verify',
+    ],
+    ['Zaloguj się przez Google', '/', {}, '/api/auth/google'],
+  ])('%s', async (label, url, fields, path) => {
+    await openApp(url);
+    for (const [field, value] of Object.entries(fields)) await type(field, value);
+    await doubleTap(label);
+    expect(paths()).toEqual([path]);
   });
 });

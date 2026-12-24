@@ -10,7 +10,7 @@ import {
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { API_URL, api, EMAIL_PATTERN, getAuthStatus, getErrorMessage } from '@/api/client';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import {
   layout,
@@ -37,9 +37,11 @@ export default function ForgotPassword() {
 
   // Zwykły stan Reacta
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Blokada synchroniczna: drugie szybkie tapnięcie przychodzi, zanim przycisk się wyłączy.
+  const submitLock = useRef(false);
 
   const sendResetCode = async () => {
-    if (isSubmitting) return;
+    if (submitLock.current) return;
 
     const emailValue = email.get().trim();
 
@@ -61,6 +63,7 @@ export default function ForgotPassword() {
       return;
     }
 
+    submitLock.current = true;
     setIsSubmitting(true);
 
     try {
@@ -76,6 +79,7 @@ export default function ForgotPassword() {
     } catch (error) {
       Alert.alert('Nie udało się wysłać kodu', getErrorMessage(error, 'Spróbuj ponownie'));
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   };

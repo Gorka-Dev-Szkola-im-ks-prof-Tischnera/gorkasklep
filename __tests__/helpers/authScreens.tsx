@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { Stack } from 'expo-router';
+import { type Href, router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 import Welcome from '@/app/(auth)/index';
@@ -9,8 +9,8 @@ import ResetPassword from '@/app/(auth)/login/verify-otp';
 import Register from '@/app/(auth)/register/index';
 import RegisterCode from '@/app/(auth)/register/otp';
 
-/** Prawdziwe ekrany z grupy (auth) i prawdziwy router, od podanego adresu. */
-export async function openApp(initialUrl = '/') {
+/** Prawdziwe ekrany z grupy (auth) i prawdziwy router: ekran powitalny, a na nim ten spod `url`. */
+export async function openApp(url?: Href) {
   await renderRouter(
     {
       _layout: () => <Stack />,
@@ -21,8 +21,9 @@ export async function openApp(initialUrl = '/') {
       '(auth)/register/index': Register,
       '(auth)/register/otp': RegisterCode,
     },
-    { initialUrl },
+    { initialUrl: '/' },
   );
+  if (url) await act(async () => router.push(url));
 }
 
 /** Stack zostawia ekrany pod spodem, więc ten sam napis może być na kilku: liczy się ten na wierzchu. */
@@ -34,11 +35,17 @@ const onTop = <T,>(found: T[]): T => {
 
 export const shows = (text: string | RegExp) => screen.queryAllByText(text).length > 0;
 
-/** Dotyka przycisku z tym napisem. `times` > 1: kolejne tapnięcia, zanim React narysuje zablokowany przycisk. */
-export async function tap(name: string, times = 1) {
-  const target = onTop(screen.getAllByText(name));
+export async function tap(name: string) {
+  await fireEvent.press(onTop(screen.getAllByText(name)));
+}
+
+/** Dwa tapnięcia, zanim React zdąży narysować wyłączony przycisk. */
+export async function doubleTap(name: string) {
+  let target: ReturnType<typeof screen.getByText> | null = onTop(screen.getAllByText(name));
+  while (target && !target.props.onClick) target = target.parent;
   await act(async () => {
-    for (let i = 0; i < times; i += 1) void fireEvent.press(target);
+    target?.props.onClick();
+    target?.props.onClick();
   });
 }
 

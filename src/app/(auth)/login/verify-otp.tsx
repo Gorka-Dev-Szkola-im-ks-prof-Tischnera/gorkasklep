@@ -14,7 +14,7 @@ import { signOut } from '@/api/session';
 import { ResendCodeButton } from '@/components/ResendCodeButton';
 import { checkAccount } from '@/hooks/useAccountCheck';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import {
     layout,
@@ -36,9 +36,11 @@ export default function ResetPassword() {
   const password = useNativeState('');
   const confirmPassword = useNativeState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Blokada synchroniczna: drugie szybkie tapnięcie przychodzi, zanim przycisk się wyłączy.
+  const submitLock = useRef(false);
 
   const resetPassword = async () => {
-    if (isSubmitting) return;
+    if (submitLock.current) return;
 
     const code = otpCode.get().trim();
     const newPassword = password.get();
@@ -78,6 +80,7 @@ export default function ResetPassword() {
       return;
     }
 
+    submitLock.current = true;
     setIsSubmitting(true);
 
     try {
@@ -113,6 +116,7 @@ export default function ResetPassword() {
       }
       Alert.alert('Nie udało się zmienić hasła', getErrorMessage(error, 'Sprawdź kod i spróbuj ponownie'));
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   };

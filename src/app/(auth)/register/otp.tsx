@@ -11,7 +11,7 @@ import { API_URL, getErrorMessage } from '@/api/client';
 import { CodeMaybeUsedError, confirmEmail, sendRegisterCode } from '@/api/emailCode';
 import { ResendCodeButton } from '@/components/ResendCodeButton';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import {
   layout,
@@ -31,6 +31,8 @@ export default function OTP() {
   const login = Array.isArray(loginParam) ? loginParam[0] : loginParam;
   const otpCode = useNativeState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Blokada synchroniczna: drugie szybkie tapnięcie przychodzi, zanim przycisk się wyłączy.
+  const submitLock = useRef(false);
 
   // Rejestracja i OTP schodzą ze stosu, żeby „wstecz” z logowania nie wracało do kodu.
   const goToLogin = () => {
@@ -39,7 +41,7 @@ export default function OTP() {
   };
 
   const sendOTP = async () => {
-    if (isSubmitting) return;
+    if (submitLock.current) return;
 
     const code = otpCode.get().trim();
 
@@ -58,6 +60,7 @@ export default function OTP() {
       return;
     }
 
+    submitLock.current = true;
     setIsSubmitting(true);
 
     try {
@@ -79,6 +82,7 @@ export default function OTP() {
       }
       Alert.alert('Błąd weryfikacji OTP', getErrorMessage(error, 'Nie udało się zweryfikować kodu'));
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   };
