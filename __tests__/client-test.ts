@@ -272,7 +272,20 @@ describe('awaria SecureStore', () => {
 });
 
 describe('401 na zapytanie z poprzedniej sesji', () => {
-  test('po wylogowaniu nie mówi, że sesja wygasła, i nie rusza trwającego logowania', async () => {
+  test('po wylogowaniu nie mówi, że sesja wygasła', async () => {
+    const late = deferred<Reply>();
+    startFakeServer(() => late.promise);
+    await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
+    const old = api.get('/api/user/me').catch((error) => error);
+    await settle();
+    await clearSession();
+    late.resolve(UNAUTHORIZED);
+
+    expect(await old).toMatchObject({ response: { status: 401 } });
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
+  test('nie przerywa trwającego logowania', async () => {
     const late = deferred<Reply>();
     const requests = startFakeServer(() => late.promise);
     await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
@@ -292,7 +305,6 @@ describe('401 na zapytanie z poprzedniej sesji', () => {
     expect(getAuthStatus()).toBe('signedIn');
     expect(getAccessToken()).toBe('inny-access');
     expect(requests).toHaveLength(1);
-    expect(onExpired).not.toHaveBeenCalled();
   });
 
   test('nie jest powtarzane na koncie osoby, która zalogowała się po niej', async () => {
