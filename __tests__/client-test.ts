@@ -352,6 +352,28 @@ describe('zapytanie z odpowiedzią 401', () => {
     expect(await readRefreshToken()).toBe('refresh-2');
   });
 
+  test('401, które przyszło już po odświeżeniu, nie odświeża drugi raz', async () => {
+    const late = deferred<Reply>();
+    let refreshes = 0;
+    const requests = startFakeServer((request) => {
+      if (request.path === REFRESH) {
+        refreshes += 1;
+        return { status: 200, data: { access_token: `nowy-${refreshes}`, refresh_token: `refresh-${refreshes + 1}` } };
+      }
+      if (bearer(request) === 'Bearer nowy-1') return { status: 200, data: { path: request.path } };
+      return request.path === '/api/b' ? late.promise : UNAUTHORIZED;
+    });
+    await storeSession({ access_token: 'wygasły', refresh_token: 'refresh-1' });
+
+    const second = api.get('/api/b');
+    await api.get('/api/a');
+    late.resolve(UNAUTHORIZED);
+
+    expect((await second).data).toEqual({ path: '/api/b' });
+    expect(only(requests, REFRESH)).toHaveLength(1);
+    expect(await readRefreshToken()).toBe('refresh-2');
+  });
+
   test('zapytanie, które dołączyło w trakcie odświeżania, czeka na ten sam wynik', async () => {
     const reply = deferred<Reply>();
     const requests = startFakeServer((request) => {

@@ -265,7 +265,10 @@ api.interceptors.response.use(undefined, async (error) => {
   }
 
   config._retried = true;
-  if ((await refreshSessionOrExpire()) !== 'ok') throw error;
+  // Gdy inne zapytanie już odświeżyło sesję, wystarczy powtórzyć. Każde zbędne odświeżenie to okazja, żeby
+  // przy słabym zasięgu stracić sesję.
+  const alreadyRefreshed = accessToken !== null && config.headers.Authorization !== `Bearer ${accessToken}`;
+  if (!alreadyRefreshed && (await refreshSessionOrExpire()) !== 'ok') throw error;
 
   config.headers.Authorization = `Bearer ${accessToken}`;
   return api(config);
