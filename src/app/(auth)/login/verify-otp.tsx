@@ -7,10 +7,11 @@ import {
     useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { API_URL, api, getAuthStatus, getErrorMessage } from '@/api/client';
-import { sendResetCode } from '@/api/emailCode';
+import { API_URL, getAuthStatus, getErrorMessage } from '@/api/client';
+import { CodeMaybeUsedError, sendResetCode, setNewPassword } from '@/api/emailCode';
 import { signOut } from '@/api/session';
 import { ResendCodeButton } from '@/components/ResendCodeButton';
+import { checkAccount } from '@/hooks/useAccountCheck';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -73,11 +74,7 @@ export default function ResetPassword() {
     setIsSubmitting(true);
 
     try {
-      await api.post('/api/auth/reset-password/verify', {
-        email,
-        code,
-        new_password: newPassword,
-      });
+      await setNewPassword(email, code, newPassword);
 
       if (getAuthStatus() === 'signedIn') {
         // Reset unieważnił wszystkie sesje, także tę. Po wylogowaniu guard sam pokaże ekran startowy.
@@ -89,6 +86,24 @@ export default function ResetPassword() {
       Alert.alert('Gotowe', 'Hasło zostało zmienione.');
       router.replace('/login');
     } catch (error) {
+      if (error instanceof CodeMaybeUsedError) {
+        const title = 'Hasło mogło zostać już zmienione';
+        if (getAuthStatus() === 'signedIn') {
+          Alert.alert(title, 'Jeśli tak się stało, zaraz poprosimy o ponowne zalogowanie. Jeśli nie, wyślij nowy kod.');
+          // Udany reset unieważnił także tę sesję, więc to zapytanie samo wyloguje.
+          void checkAccount({ force: true });
+          return;
+        }
+        Alert.alert(
+          title,
+          'Poprzednia próba mogła się udać, mimo że nie przyszła odpowiedź. Spróbuj się zalogować nowym hasłem.',
+          [
+            { text: 'Zostań', style: 'cancel' },
+            { text: 'Zaloguj się', onPress: () => router.replace('/login') },
+          ],
+        );
+        return;
+      }
       Alert.alert('Nie udało się zmienić hasła', getErrorMessage(error, 'Sprawdź kod i spróbuj ponownie'));
     } finally {
       setIsSubmitting(false);

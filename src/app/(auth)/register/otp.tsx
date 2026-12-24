@@ -7,8 +7,8 @@ import {
   useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { API_URL, api, getErrorMessage } from '@/api/client';
-import { sendRegisterCode } from '@/api/emailCode';
+import { API_URL, getErrorMessage } from '@/api/client';
+import { CodeMaybeUsedError, confirmEmail, sendRegisterCode } from '@/api/emailCode';
 import { ResendCodeButton } from '@/components/ResendCodeButton';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -31,6 +31,12 @@ export default function OTP() {
   const login = Array.isArray(loginParam) ? loginParam[0] : loginParam;
   const otpCode = useNativeState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Rejestracja i OTP schodzą ze stosu, żeby „wstecz” z logowania nie wracało do kodu.
+  const goToLogin = () => {
+    router.dismissAll();
+    router.push('/login');
+  };
 
   const sendOTP = async () => {
     if (isSubmitting) return;
@@ -55,16 +61,22 @@ export default function OTP() {
     setIsSubmitting(true);
 
     try {
-      await api.post('/api/auth/verify-email', {
-        email: login,
-        code,
-      });
+      await confirmEmail(login, code);
 
       Alert.alert('Gotowe', 'Kod OTP został zweryfikowany.');
-      // Rejestracja i OTP schodzą ze stosu, żeby „wstecz” z logowania nie wracało do kodu.
-      router.dismissAll();
-      router.push('/login');
+      goToLogin();
     } catch (error) {
+      if (error instanceof CodeMaybeUsedError) {
+        Alert.alert(
+          'Kod mógł już zadziałać',
+          'Poprzednia próba mogła się udać, mimo że nie przyszła odpowiedź. Spróbuj się zalogować.',
+          [
+            { text: 'Zostań', style: 'cancel' },
+            { text: 'Zaloguj się', onPress: goToLogin },
+          ],
+        );
+        return;
+      }
       Alert.alert('Błąd weryfikacji OTP', getErrorMessage(error, 'Nie udało się zweryfikować kodu'));
     } finally {
       setIsSubmitting(false);

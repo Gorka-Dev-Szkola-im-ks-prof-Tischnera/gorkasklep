@@ -1,8 +1,9 @@
 import { act, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Alert } from 'react-native';
 import Toast from 'react-native-toast-message';
 
-import { clearSession, getAuthStatus } from '@/api/client';
+import { clearSession, getAuthStatus, storeSession } from '@/api/client';
 
 import { openApp, shows, tap, type } from './helpers/authScreens';
 import { type FakeRequest, type Reply, startFakeServer } from './helpers/fakeServer';
@@ -37,12 +38,16 @@ const wait = async (seconds: number) => {
   for (let i = 0; i < seconds; i += 1) await act(() => jest.advanceTimersByTimeAsync(1_000));
 };
 const toast = (text1: string) => expect.objectContaining({ text1 });
+const alertTitle = () => jest.mocked(Alert.alert).mock.lastCall?.[0];
+const pressInAlert = (text: string) =>
+  act(async () => jest.mocked(Alert.alert).mock.lastCall?.[2]?.find((option) => option.text === text)?.onPress?.());
 
 beforeEach(async () => {
   await clearSession();
   jest.clearAllMocks();
   replies = {};
   requests = startFakeServer((request) => replies[request.path] ?? { status: 200, data: {} });
+  jest.spyOn(Alert, 'alert').mockImplementation();
   mockGoogle.remembered = '';
   mockGoogle.signIn.mockImplementation(async () => {
     mockGoogle.remembered ||= mockGoogle.picked;
@@ -197,5 +202,79 @@ describe('logowanie przez Google', () => {
     await openApp();
     await tap(GOOGLE);
     expect(mockGoogle.remembered).toBe('konto-1');
+  });
+});
+
+describe('kod z maila przyjęty przez serwer, ale bez odpowiedzi', () => {
+  const REJECTED: Reply = { status: 400, data: { detail: 'Kod nieprawidłowy, wygasł lub został wykorzystany' } };
+  const VERIFY = '/api/auth/verify-email';
+  const RESET = '/api/auth/reset-password/verify';
+
+  const confirm = async (code = '123456') => {
+    await type('Kod weryfikacyjny', code);
+    await tap('Potwierdź kod');
+  };
+  const reset = async () => {
+    await type('Kod weryfikacyjny', '123456');
+    await type('Nowe hasło', PASSWORD);
+    await type('Potwierdź nowe hasło', PASSWORD);
+    await tap('Zmień hasło');
+  };
+
+  test.each<[string, Reply]>([
+    ['brak sieci', 'offline'],
+    ['błąd 502', { status: 502, data: '<h1>Bad Gateway</h1>' }],
+  ])('rejestracja, %s: druga próba proponuje logowanie', async (_name, lost) => {
+    await openApp(`/register/otp?email=${EMAIL}`);
+    replies[VERIFY] = lost;
+    await confirm();
+    expect(alertTitle()).toBe('Błąd weryfikacji OTP');
+
+    replies[VERIFY] = REJECTED;
+    await confirm();
+    expect(alertTitle()).toBe('Kod mógł już zadziałać');
+    await pressInAlert('Zaloguj się');
+    expect(screen).toHavePathname('/login');
+  });
+
+  test('zły kod to dalej zły kod, także inny niż ten bez odpowiedzi', async () => {
+    await openApp(`/register/otp?email=${EMAIL}`);
+    replies[VERIFY] = REJECTED;
+    await confirm('000000');
+    expect(alertTitle()).toBe('Błąd weryfikacji OTP');
+
+    replies[VERIFY] = 'offline';
+    await confirm('111111');
+    replies[VERIFY] = REJECTED;
+    await confirm('222222');
+    expect(alertTitle()).toBe('Błąd weryfikacji OTP');
+  });
+
+  test('reset hasła: druga próba proponuje logowanie nowym hasłem', async () => {
+    await openApp(`/login/verify-otp?email=${EMAIL}`);
+    replies[RESET] = 'offline';
+    await reset();
+    expect(alertTitle()).toBe('Nie udało się zmienić hasła');
+
+    replies[RESET] = REJECTED;
+    await reset();
+    expect(alertTitle()).toBe('Hasło mogło zostać już zmienione');
+    await pressInAlert('Zaloguj się');
+    expect(screen).toHavePathname('/login');
+  });
+
+  test('reset hasła z ustawień: jeśli się udał, wylogowuje, bo serwer zamknął wszystkie sesje', async () => {
+    await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
+    await openApp(`/login/verify-otp?email=${EMAIL}`);
+    replies[RESET] = 'offline';
+    await reset();
+    expect(getAuthStatus()).toBe('signedIn');
+
+    replies[RESET] = REJECTED;
+    replies['/api/user/me'] = { status: 401 };
+    replies['/api/auth/session_token'] = { status: 401 };
+    await reset();
+    expect(alertTitle()).toBe('Hasło mogło zostać już zmienione');
+    expect(getAuthStatus()).toBe('signedOut');
   });
 });
