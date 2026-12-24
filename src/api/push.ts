@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { isThreadOpen } from './chatStore';
 import { api, getErrorMessage } from './client';
@@ -47,7 +47,7 @@ async function register() {
 
 async function unregister() {
   await Notifications.dismissAllNotificationsAsync();
-  // Także bez sieci albo gdy serwer nie potwierdził wylogowania: stary token przestaje działać.
+  // Token przestaje działać także wtedy, gdy nasz serwer nie potwierdził wylogowania. FCM musi jednak odpowiedzieć.
   await Notifications.unregisterForNotificationsAsync();
 }
 
@@ -65,8 +65,49 @@ function enqueue(task: () => Promise<void>) {
 /** Prosi o zgodę i przypina telefon do bieżącej sesji. */
 export const registerPush = () => enqueue(register);
 
-/** Po wylogowaniu: usuwa powiadomienia i unieważnia token telefonu. */
-export const unregisterPush = () => enqueue(unregister);
+const UNREGISTER_RETRY_MS = 30_000;
+
+/**
+ * Po wylogowaniu: usuwa powiadomienia i unieważnia token telefonu. Bez internetu to się nie uda, a serwer dalej
+ * wysyłałby tu wiadomości poprzedniej osoby, więc próbuje do skutku, póki aplikacja jest otwarta.
+ * Zwraca funkcję, która kończy próby (następne logowanie).
+ */
+export function unregisterPush(): () => void {
+  let stopped = false;
+  let waiting = false;
+  let failed = false;
+
+  const attempt = () => {
+    if (stopped || waiting) return;
+    waiting = true;
+    enqueue(async () => {
+      try {
+        if (stopped) return;
+        await unregister();
+        stop();
+      } catch (error) {
+        // Do logów tylko pierwszy błąd: bez google-services.json każda próba kończy się tak samo.
+        if (!failed) throw error;
+      } finally {
+        failed = true;
+        waiting = false;
+      }
+    });
+  };
+
+  const timer = setInterval(attempt, UNREGISTER_RETRY_MS);
+  const subscription = AppState.addEventListener('change', (state) => {
+    if (state === 'active') attempt();
+  });
+  const stop = () => {
+    stopped = true;
+    clearInterval(timer);
+    subscription.remove();
+  };
+
+  attempt();
+  return stop;
+}
 
 /** FCM czasem zmienia token w trakcie działania aplikacji. */
 export function subscribePushToken() {
