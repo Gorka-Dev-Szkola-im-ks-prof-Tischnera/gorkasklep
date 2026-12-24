@@ -7,6 +7,7 @@ import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '@/api/client';
+import { checkNewPassword } from '@/api/password';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
 
@@ -116,7 +117,7 @@ export default function RegisterScreen() {
                       </OutlinedTextField>
                     )} />
                   <Controller control={control} name="password"
-                    rules={{ required: 'Podaj hasło', minLength: { value: 8, message: 'Minimum 8 znaków' } }}
+                    rules={{ required: 'Podaj hasło', validate: (value) => checkNewPassword(value) ?? true }}
                     render={({ field }) => (
                       <OutlinedTextField singleLine isError={!!errors.password} modifiers={[fillMaxWidth()]} visualTransformation="password"
                         keyboardOptions={{ keyboardType: 'password', capitalization: 'none', autoCorrectEnabled: false, imeAction: 'next' }}

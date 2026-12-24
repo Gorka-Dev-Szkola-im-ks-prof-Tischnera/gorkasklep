@@ -9,6 +9,7 @@ import {
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { API_URL, getAuthStatus, getErrorMessage } from '@/api/client';
 import { CodeMaybeUsedError, sendResetCode, setNewPassword } from '@/api/emailCode';
+import { checkNewPassword } from '@/api/password';
 import { signOut } from '@/api/session';
 import { ResendCodeButton } from '@/components/ResendCodeButton';
 import { checkAccount } from '@/hooks/useAccountCheck';
@@ -58,6 +59,12 @@ export default function ResetPassword() {
 
     if (!newPassword) {
       Alert.alert('Brak hasła', 'Wpisz nowe hasło.');
+      return;
+    }
+
+    const passwordError = checkNewPassword(newPassword);
+    if (passwordError) {
+      Alert.alert('Nieprawidłowe hasło', passwordError);
       return;
     }
 

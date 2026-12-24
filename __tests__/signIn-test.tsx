@@ -172,6 +172,34 @@ describe('rejestracja', () => {
   });
 });
 
+describe('hasło, którego serwer nie przyjmie', () => {
+  // 40 znaków, ale 80 bajtów: limit bcrypt to 72.
+  const TOO_LONG = 'ż'.repeat(40);
+
+  test('rejestracja mówi o tym przy polu i nic nie wysyła', async () => {
+    await openApp('/register');
+    await type('Email', EMAIL);
+    await type('Hasło', TOO_LONG);
+    await type('Powtórz hasło', TOO_LONG);
+    await tap('Zarejestruj się');
+    expect(shows(/Hasło jest za długie/)).toBe(true);
+    expect(requests).toHaveLength(0);
+  });
+
+  test.each([
+    ['krotkie', /Minimum 8 znaków/],
+    [TOO_LONG, /Hasło jest za długie/],
+  ])('reset przy „%s” nie każe sprawdzać kodu', async (password, message) => {
+    await openApp(`/login/verify-otp?email=${EMAIL}`);
+    await type('Kod weryfikacyjny', '123456');
+    await type('Nowe hasło', password);
+    await type('Potwierdź nowe hasło', password);
+    await tap('Zmień hasło');
+    expect(Alert.alert).toHaveBeenCalledWith('Nieprawidłowe hasło', expect.stringMatching(message));
+    expect(requests).toHaveLength(0);
+  });
+});
+
 describe('logowanie przez Google', () => {
   const GOOGLE = 'Zaloguj się przez Google';
   const TOKENS: Reply = { status: 200, data: { access_token: 'access-1', refresh_token: 'refresh-1' } };
