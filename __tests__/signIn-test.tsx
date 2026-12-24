@@ -132,6 +132,23 @@ describe.each([
     expect(shows('Wyślij kod ponownie')).toBe(true);
   });
 
+  test('cofnięcie zegara telefonu nie blokuje przycisku na godziny', async () => {
+    await open();
+    jest.setSystemTime(Date.now() - 3 * 60 * 60_000);
+    await wait(1);
+    expect(shows('Wyślij kod ponownie za 60 s')).toBe(true);
+    await wait(60);
+    expect(shows('Wyślij kod ponownie')).toBe(true);
+  });
+
+  test('po pierwszym ponowieniu uprzedza o limicie, bo ponad nim serwer po cichu nic nie wysyła', async () => {
+    await open();
+    await wait(60);
+    expect(shows(/najwyżej 5 kodów/)).toBe(false);
+    await tap('Wyślij kod ponownie');
+    expect(shows(/najwyżej 5 kodów/)).toBe(true);
+  });
+
   test('bez połączenia mówi o tym i pozwala od razu spróbować jeszcze raz', async () => {
     replies[path] = 'offline';
     await open();
