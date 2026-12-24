@@ -147,34 +147,35 @@ describe('spóźnione sprawdzenie konta poprzedniej osoby', () => {
   async function changePerson() {
     const slow = deferred<Reply>();
     replies[`ola-access ${ME}`] = slow.promise;
-    void checkAccount({ force: true });
+    const late = checkAccount({ force: true });
     await settle();
     await clearSession();
     await storeSession(JAN);
     const check = checkAccount({ force: true });
     await settle();
-    return { slow, check };
+    return { slow, late, check };
   }
 
   test('nie zastępuje sprawdzenia nowej i nie blokuje jej ekranu', async () => {
-    const { slow, check } = await changePerson();
+    const { slow, late, check } = await changePerson();
     expect(sent()).toEqual([`ola-access ${ME}`, `jan-access ${ME}`]);
     expect(await check).toEqual({ status: 'ok' });
     expect(getCurrentUser().id).toBe('jan-access');
 
     slow.resolve(NO_PROFILE);
-    await settle();
+    expect(await late).toEqual({ status: 'skipped' });
     expect(getAccountBlock()).toBeNull();
   });
 
   test('nie zdejmuje blokady nowej osoby', async () => {
     replies[`jan-access ${ME}`] = NO_PROFILE;
-    const { slow, check } = await changePerson();
+    const { slow, late, check } = await changePerson();
     expect(await check).toMatchObject({ status: 'blocked' });
 
     slow.resolve({ status: 200, data: { id: 'ola' } });
-    await settle();
+    expect(await late).toEqual({ status: 'skipped' });
     expect(getAccountBlock()?.code).toBe('ACCOUNT_NOT_CREATED');
+    expect(getCurrentUser().id).toBeNull();
   });
 
   test('zakończone nie przerywa trwającego: następne pytanie dołącza do tego samego', async () => {
