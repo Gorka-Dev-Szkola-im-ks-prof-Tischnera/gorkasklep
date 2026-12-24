@@ -162,6 +162,8 @@ subscribeAuth(() => {
   reading.clear();
   fetchingUnknown.clear();
   clearTimeout(unreadTimer);
+  // Wiadomość, która utknęła bez sieci, wstrzymałaby wiadomości następnej osoby nawet na minutę.
+  queue = Promise.resolve();
   update(EMPTY_STATE);
 });
 

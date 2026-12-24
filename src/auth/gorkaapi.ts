@@ -118,7 +118,7 @@ function isTokens(data: unknown): data is Tokens {
 
 /**
  * Pełne logowanie przez GorkaAPI. Zwraca tokeny albo `null`, gdy użytkownik wrócił z przeglądarki bez kodu.
- * Rzuca `GorkaError`. Tokenów nie zapisuje: robi to wywołujący przez `storeSession()`.
+ * Rzuca `GorkaError`. Tokenów nie zapisuje: robi to wywołujący przez `startSession()`.
  */
 export async function loginWithGorka(): Promise<Tokens | null> {
   if (!API_URL) throw new Error('Brak adresu API (EXPO_PUBLIC_API_URL).');

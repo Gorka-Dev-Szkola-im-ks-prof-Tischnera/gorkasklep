@@ -3,7 +3,8 @@ import { type Href, router } from 'expo-router';
 import { Alert } from 'react-native';
 import Toast from 'react-native-toast-message';
 
-import { clearSession, getAuthStatus, storeSession } from '@/api/client';
+import { clearSession, getAccessToken, getAuthStatus, storeSession } from '@/api/client';
+import { readRefreshToken } from '@/api/refreshToken';
 
 import { doubleTap, openApp, shows, tap, type } from './helpers/authScreens';
 import { deferred, type FakeRequest, type Reply, startFakeServer } from './helpers/fakeServer';
@@ -306,6 +307,39 @@ describe('logowanie przez Google', () => {
     expect(screen).toHavePathname('/login');
   });
 
+  test('spóźniona odpowiedź na logowanie hasłem nie przełącza na inne konto', async () => {
+    const slow = deferred<Reply>();
+    replies['/api/auth/login'] = slow.promise;
+    replies['/api/auth/google'] = TOKENS;
+    await openApp('/login');
+    await type('Email', EMAIL);
+    await type('Hasło', PASSWORD);
+    await tap('Zaloguj się');
+
+    await act(async () => router.back());
+    await tap(GOOGLE);
+    expect(getAccessToken()).toBe('access-1');
+
+    await act(async () =>
+      slow.resolve({ status: 200, data: { access_token: 'spozniony-access', refresh_token: 'spozniony-refresh' } }),
+    );
+    expect(getAccessToken()).toBe('access-1');
+    expect(await readRefreshToken()).toBe('refresh-1');
+    // Niepotrzebna sesja nie zostaje na liście „Twoje urządzenia”.
+    expect(requests.at(-1)).toMatchObject({ method: 'DELETE', path: '/api/auth/logout' });
+    expect(requests.at(-1)?.headers.get('Authorization')).toBe('Bearer spozniony-access');
+  });
+
+  test('odpowiedź po wylogowaniu też już nie loguje', async () => {
+    const slow = deferred<Reply>();
+    replies['/api/auth/google'] = slow.promise;
+    await openApp();
+    await tap(GOOGLE);
+    await clearSession();
+    await act(async () => slow.resolve(TOKENS));
+    expect(getAuthStatus()).toBe('signedOut');
+  });
+
   test('brak internetu w oknie Google mówi po polsku, co zrobić', async () => {
     mockGoogle.signIn.mockRejectedValue(Object.assign(new Error('NETWORK_ERROR'), { code: '7' }));
     await openApp('/');
@@ -346,6 +380,17 @@ describe('kod z maila przyjęty przez serwer, ale bez odpowiedzi', () => {
     expect(alertTitle()).toBe('Kod mógł już zadziałać');
     await pressInAlert('Zaloguj się');
     expect(screen).toHavePathname('/login');
+  });
+
+  test('strona HTML zamiast odpowiedzi nie potwierdza kodu', async () => {
+    await openApp(`/register/otp?email=${EMAIL}`);
+    replies[VERIFY] = { status: 200, data: '<!DOCTYPE html><h1>Zaloguj się do sieci</h1>' };
+    await confirm();
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'Błąd weryfikacji OTP',
+      'Brak połączenia z serwerem. Spróbuj ponownie.',
+    );
+    expect(screen).toHavePathname('/register/otp');
   });
 
   test('zły kod to dalej zły kod, także inny niż ten bez odpowiedzi', async () => {
