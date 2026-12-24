@@ -73,16 +73,14 @@ const UNREGISTER_RETRY_MS = 30_000;
  * Zwraca funkcję, która kończy próby (następne logowanie).
  */
 export function unregisterPush(): () => void {
-  let stopped = false;
   let waiting = false;
   let failed = false;
 
   const attempt = () => {
-    if (stopped || waiting) return;
+    if (waiting) return;
     waiting = true;
     enqueue(async () => {
       try {
-        if (stopped) return;
         await unregister();
         stop();
       } catch (error) {
@@ -100,7 +98,6 @@ export function unregisterPush(): () => void {
     if (state === 'active') attempt();
   });
   const stop = () => {
-    stopped = true;
     clearInterval(timer);
     subscription.remove();
   };
