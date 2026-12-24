@@ -39,6 +39,27 @@ export function setAuthStatus(status: AuthStatus) {
   listeners.forEach((listener) => listener());
 }
 
+/**
+ * Dlaczego status to `offline` (od tego zależy tekst na `OfflineScreen`): `connecting` = pierwsze zapytanie trwa
+ * dłużej niż splash, `noConnection` = serwer nie odpowiedział, `storage` = telefon nie potrafi odczytać tokenu.
+ */
+export type OfflineReason = 'connecting' | 'noConnection' | 'storage';
+
+let offlineReason: OfflineReason = 'noConnection';
+
+export function getOfflineReason(): OfflineReason {
+  return offlineReason;
+}
+
+/** Ustawia `offline`, ale tylko przy starcie: spóźniona próba nie cofa zalogowania ani wylogowania. */
+export function setOffline(reason: OfflineReason) {
+  if (authStatus === 'signedIn' || authStatus === 'signedOut') return;
+  if (authStatus === 'offline' && offlineReason === reason) return;
+  offlineReason = reason;
+  authStatus = 'offline';
+  listeners.forEach((listener) => listener());
+}
+
 // ---- Tokeny ----
 
 let accessToken: string | null = null;
@@ -108,6 +129,10 @@ export async function clearSession() {
  */
 export type RefreshResult = 'ok' | 'expired' | 'failed' | 'cancelled';
 
+// Przerwanie zapytania nie cofa wymiany: serwer mógł już unieważnić stary token, a nowy przepada razem
+// z odpowiedzią i trzeba się zalogować od nowa. Dlatego przy słabym zasięgu czekamy dłużej niż zwykle.
+const REFRESH_TIMEOUT_MS = 60_000;
+
 let refreshInProgress: Promise<RefreshResult> | undefined;
 
 async function doRefresh(): Promise<RefreshResult> {
@@ -123,7 +148,7 @@ async function doRefresh(): Promise<RefreshResult> {
     // Zwykły axios, nie `api`: to zapytanie nie może przejść przez interceptor 401.
     const response = await axios.post(`${API_URL}/api/auth/session_token`, '', {
       headers: { 'refresh-token': refreshToken },
-      timeout: 15_000,
+      timeout: REFRESH_TIMEOUT_MS,
     });
     if (version !== sessionVersion) return 'cancelled';
     await storeSession(response.data, version);

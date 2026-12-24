@@ -4,7 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { AppState, type AppStateStatus } from 'react-native';
 import Toast from 'react-native-toast-message';
 
-import { clearSession, getAccessToken, getAuthStatus, setAuthStatus } from '@/api/client';
+import { clearSession, getAccessToken, getAuthStatus, getOfflineReason, setAuthStatus } from '@/api/client';
 import { readRefreshToken, saveRefreshToken } from '@/api/refreshToken';
 import { signOut } from '@/api/session';
 import { useAuthBootstrap } from '@/hooks/useAuthBootstrap';
@@ -102,26 +102,94 @@ describe('start aplikacji', () => {
     expect(Toast.show).not.toHaveBeenCalled();
   });
 
-  test('nieczytelny SecureStore nie wylogowuje, a kolejna próba może się udać', async () => {
-    reply = TOKENS;
-    await saveRefreshToken('refresh-1');
-    jest.mocked(SecureStore.getItemAsync).mockRejectedValueOnce(new Error('Keystore'));
-    jest.mocked(SecureStore.getItemAsync).mockRejectedValueOnce(new Error('Keystore'));
-    setAuthStatus('unknown');
-    const { result } = await renderHook(() => useAuthBootstrap());
-    await wait(0);
+  test('serwer odpowiada dopiero po 17 s: ten sam token, jedno zapytanie i dalej zalogowany', async () => {
+    const slow = deferred<Reply>();
+    reply = slow.promise;
+    const app = await startApp();
+    await wait(4_900);
+    expect(app.status()).toBe('unknown');
 
-    expect(result.current).toBe('offline');
-    expect(requests).toHaveLength(0);
-    expect(Toast.show).toHaveBeenCalledWith(
-      expect.objectContaining({ text1: 'Nie udało się odczytać sesji z telefonu' }),
-    );
+    // Splash ustępuje ekranowi, ale zapytanie trwa: serwer mógł już wymienić token.
+    await wait(100);
+    expect(app.status()).toBe('offline');
+    expect(getOfflineReason()).toBe('connecting');
+    expect(SplashScreen.hideAsync).toHaveBeenCalled();
 
-    const { retryNow, stop } = startReconnecting(jest.fn());
+    const onConnecting = jest.fn();
+    const { retryNow, stop } = startReconnecting(onConnecting);
+    expect(onConnecting).toHaveBeenLastCalledWith(true);
     retryNow();
-    await wait(0);
-    expect(result.current).toBe('signedIn');
+    await wait(12_000);
+    slow.resolve(TOKENS);
+    await wait(500);
+
+    expect(app.status()).toBe('signedIn');
+    expect(requests).toHaveLength(1);
+    expect(await readRefreshToken()).toBe('refresh-2');
+    expect(Toast.show).not.toHaveBeenCalled();
     stop();
+  });
+
+  test('serwer, który w ogóle nie odpowiada: po minucie brak połączenia i kolejne próby', async () => {
+    reply = new Promise<Reply>(() => undefined);
+    const app = await startApp();
+    await wait(5_000);
+    const { stop } = startReconnecting(jest.fn());
+    await wait(55_000);
+
+    expect(app.status()).toBe('offline');
+    expect(getOfflineReason()).toBe('noConnection');
+    expect(requests).toHaveLength(1);
+
+    reply = TOKENS;
+    await wait(3_000);
+    expect(app.status()).toBe('signedIn');
+    stop();
+  });
+
+  describe('nieczytelny SecureStore', () => {
+    const readItem = jest.mocked(SecureStore.getItemAsync).getMockImplementation();
+    afterEach(() => void jest.mocked(SecureStore.getItemAsync).mockImplementation(readItem));
+    beforeEach(async () => {
+      reply = TOKENS;
+      await saveRefreshToken('refresh-1');
+      jest.mocked(SecureStore.getItemAsync).mockRejectedValue(new Error('Keystore'));
+    });
+
+    test('nie wylogowuje i nie udaje braku internetu, a gdy znów działa, wraca ta sama sesja', async () => {
+      const app = await startApp(null);
+      const { stop } = startReconnecting(jest.fn());
+      await wait(5 * 60_000);
+
+      expect(app.status()).toBe('offline');
+      expect(getOfflineReason()).toBe('storage');
+      expect(requests).toHaveLength(0);
+      // Powód jest na ekranie, a toast wracałby przy każdej próbie.
+      expect(Toast.show).not.toHaveBeenCalled();
+
+      jest.mocked(SecureStore.getItemAsync).mockImplementation(readItem);
+      await wait(31_000);
+      expect(app.status()).toBe('signedIn');
+      stop();
+    });
+
+    test('wylogowanie w trakcie odczytu zostaje wylogowaniem', async () => {
+      const app = await startApp(null);
+      const reading = deferred<void>();
+      jest.mocked(SecureStore.getItemAsync).mockImplementation(async () => {
+        await reading.promise;
+        throw new Error('Keystore');
+      });
+      const { retryNow, stop } = startReconnecting(jest.fn());
+      retryNow();
+      await wait(0);
+      await act(() => signOut());
+      reading.resolve();
+      await wait(1_000);
+
+      expect(app.status()).toBe('signedOut');
+      stop();
+    });
   });
 });
 
