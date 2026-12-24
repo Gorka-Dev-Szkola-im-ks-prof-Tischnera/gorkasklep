@@ -1,7 +1,9 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { getErrorMessage, storeSession } from '@/api/client';
-import { GorkaError, loginWithGorka } from '@/auth/gorkaapi';
+import { getAuthStatus, getErrorMessage, storeSession } from '@/api/client';
+import { GorkaError, loginWithGorka, resumeGorkaLogin, type Tokens } from '@/auth/gorkaapi';
+import { forgetGorkaAttempt } from '@/auth/gorkaAttempt';
+import { useGorkaReturn } from '@/hooks/useGorkaReturn';
 
 /**
  * Stan przycisku „Zaloguj przez GorkaAPI”. Po udanym logowaniu `storeSession()` ustawia status
@@ -14,7 +16,7 @@ export function useGorkaAuth() {
   // Blokada synchroniczna: dwa szybkie tapnięcia nie mogą otworzyć dwóch logowań.
   const inProgress = useRef(false);
 
-  const signIn = useCallback(async (): Promise<boolean> => {
+  const run = useCallback(async (getTokens: () => Promise<Tokens | null>): Promise<boolean> => {
     if (inProgress.current) return false;
     inProgress.current = true;
     setIsLoading(true);
@@ -22,8 +24,8 @@ export function useGorkaAuth() {
     setInfo(null);
 
     try {
-      const tokens = await loginWithGorka();
-      if (!tokens) return false; // użytkownik zamknął okno przeglądarki
+      const tokens = await getTokens();
+      if (!tokens) return false; // użytkownik wrócił z przeglądarki bez kodu
       await storeSession(tokens);
       return true;
     } catch (err) {
@@ -39,6 +41,18 @@ export function useGorkaAuth() {
       setIsLoading(false);
     }
   }, []);
+
+  const signIn = useCallback(() => run(loginWithGorka), [run]);
+  useGorkaReturn(useCallback((url) => void run(() => resumeGorkaLogin(url)), [run]));
+
+  // Kto w międzyczasie zalogował się inaczej, tego spóźniony link nie może już przelogować. Ekran zamknięty
+  // przez system (status bez zmian) nie kończy próby.
+  useEffect(
+    () => () => {
+      if (getAuthStatus() === 'signedIn') void forgetGorkaAttempt();
+    },
+    [],
+  );
 
   return { signIn, isLoading, error, info };
 }

@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { getErrorDetail } from '@/api/accountBlock';
 import { API_URL, api } from '@/api/client';
 import { deviceInfo } from '@/api/session';
+import { forgetGorkaAttempt, type GorkaFlow as Flow, saveGorkaAttempt, takeGorkaAttempt } from './gorkaAttempt';
 import { createPkcePair } from './pkce';
 
 /**
@@ -32,8 +33,6 @@ export type GorkaErrorCode =
   | 'start_failed' // weryfikacja: 422 przy starcie (zły app_redirect / code_challenge)
   | 'GORKAAPI_ALREADY_USED' // weryfikacja: 409
   | 'GORKAAPI_OTHER_LINKED'; // weryfikacja: 409
-
-type Flow = 'login' | 'verify';
 
 const MESSAGES: Record<Flow, Partial<Record<GorkaErrorCode, string>>> = {
   login: {
@@ -81,15 +80,22 @@ function firstParam(value: string | string[] | undefined): string | undefined {
 }
 
 /**
- * Otwiera przeglądarkę i czeka na deep link. Zwraca `code` albo `null`, gdy użytkownik zamknął okno.
- * Błąd z deep linku rzuca jako GorkaError.
+ * Otwiera przeglądarkę i czeka na deep link. Zwraca `code` albo `null`, gdy użytkownik wrócił do aplikacji
+ * bez niego. Błąd z deep linku rzuca jako GorkaError.
  */
-async function authorizeInBrowser(url: string, redirect: string, flow: Flow): Promise<string | null> {
+async function authorizeInBrowser(url: string, redirect: string, flow: Flow, verifier: string): Promise<string | null> {
+  await saveGorkaAttempt(flow, verifier);
   const result = await WebBrowser.openAuthSessionAsync(url, redirect);
-  // `cancel` / `dismiss`: użytkownik zamknął okno. Wracamy bez komunikatu.
+  // Użytkownik zamknął okno albo tylko zajrzał do aplikacji i zaraz dokończy w przeglądarce: nie da się tego
+  // odróżnić. Wracamy bez komunikatu, a późniejszy link obsłuży src/hooks/useGorkaReturn.ts.
   if (result.type !== 'success') return null;
 
-  const params = Linking.parse(result.url).queryParams ?? {};
+  await forgetGorkaAttempt();
+  return readCode(result.url, flow);
+}
+
+function readCode(url: string, flow: Flow): string {
+  const params = Linking.parse(url).queryParams ?? {};
   const error = firstParam(params.error);
   if (error) {
     const known = flow === 'login' && (error === 'account_banned' || error === 'email_not_verified');
@@ -111,7 +117,7 @@ function isTokens(data: unknown): data is Tokens {
 }
 
 /**
- * Pełne logowanie przez GorkaAPI. Zwraca tokeny albo `null`, gdy użytkownik zamknął okno przeglądarki.
+ * Pełne logowanie przez GorkaAPI. Zwraca tokeny albo `null`, gdy użytkownik wrócił z przeglądarki bez kodu.
  * Rzuca `GorkaError`. Tokenów nie zapisuje: robi to wywołujący przez `storeSession()`.
  */
 export async function loginWithGorka(): Promise<Tokens | null> {
@@ -125,9 +131,17 @@ export async function loginWithGorka(): Promise<Tokens | null> {
     `${API_URL}/api/auth/gorkaapi/login` +
     `?app_redirect=${encodeURIComponent(redirect)}&code_challenge=${challenge}`;
 
-  const code = await authorizeInBrowser(loginUrl, redirect, 'login');
-  if (!code) return null;
+  const code = await authorizeInBrowser(loginUrl, redirect, 'login', verifier);
+  return code ? exchangeLoginCode(code, verifier) : null;
+}
 
+/** Dokańcza logowanie spóźnionym linkiem powrotnym. `null`: żadna próba na niego nie czeka. */
+export async function resumeGorkaLogin(url: string): Promise<Tokens | null> {
+  const verifier = await takeGorkaAttempt('login');
+  return verifier ? exchangeLoginCode(readCode(url, 'login'), verifier) : null;
+}
+
+async function exchangeLoginCode(code: string, verifier: string): Promise<Tokens> {
   try {
     // Kod jest jednorazowy i ważny 2 minuty: wymieniamy go od razu.
     const response = await api.post('/api/auth/gorkaapi/token', {
@@ -150,7 +164,7 @@ export type GorkaVerifyResult = { message: string; state: GorkaVerifyState | str
 /**
  * Weryfikacja zalogowanego konta kontem GorkaAPI. Oba zapytania idą z Bearerem bieżącej sesji
  * (401 obsługuje interceptor w client.ts: odświeżenie albo wylogowanie). Nie zmienia sesji ani tokenów.
- * Zwraca `{ message, state }` albo `null`, gdy użytkownik zamknął okno. Rzuca `GorkaError`.
+ * Zwraca `{ message, state }` albo `null`, gdy użytkownik wrócił bez kodu. Rzuca `GorkaError`.
  */
 export async function verifyWithGorka(): Promise<GorkaVerifyResult | null> {
   const { verifier, challenge } = await createPkcePair();
@@ -174,9 +188,17 @@ export async function verifyWithGorka(): Promise<GorkaVerifyResult | null> {
     throw err;
   }
 
-  const code = await authorizeInBrowser(authorizeUrl, redirect, 'verify');
-  if (!code) return null;
+  const code = await authorizeInBrowser(authorizeUrl, redirect, 'verify', verifier);
+  return code ? completeVerify(code, verifier) : null;
+}
 
+/** Jak `resumeGorkaLogin()`, tylko dla weryfikacji. */
+export async function resumeGorkaVerify(url: string): Promise<GorkaVerifyResult | null> {
+  const verifier = await takeGorkaAttempt('verify');
+  return verifier ? completeVerify(readCode(url, 'verify'), verifier) : null;
+}
+
+async function completeVerify(code: string, verifier: string): Promise<GorkaVerifyResult> {
   try {
     const response = await api.post<GorkaVerifyResult>('/api/auth/gorkaapi/verify/complete', {
       code,
