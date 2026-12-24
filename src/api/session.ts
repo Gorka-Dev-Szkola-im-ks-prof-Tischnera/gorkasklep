@@ -2,7 +2,7 @@ import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 import Toast from 'react-native-toast-message';
-import { api, clearSession, getAccessToken, getAuthStatus } from './client';
+import { api, clearSession, getAccessToken, getAuthStatus, getSessionVersion } from './client';
 
 /** Etykieta urządzenia widoczna na liście „Twoje urządzenia”. */
 export function deviceInfo() {
@@ -20,31 +20,46 @@ function showSignedOutLocally() {
   });
 }
 
+let signingOut: { version: number; done: Promise<void> } | undefined;
+
 /**
  * Unieważnia sesję na serwerze, wylogowuje z Google i czyści tokeny lokalnie.
  * `alreadyRevoked`: serwer sam unieważnił sesję (np. reset hasła), więc go nie pytamy.
  */
-export async function signOut({ alreadyRevoked = false } = {}) {
-  const offline = getAuthStatus() === 'offline';
-  if (offline) {
+export function signOut({ alreadyRevoked = false } = {}): Promise<void> {
+  const version = getSessionVersion();
+  // Drugie tapnięcie, zanim serwer odpowie, dostałoby 401 i komunikat „Sesja wygasła”.
+  if (signingOut?.version !== version) signingOut = { version, done: endSession(version, alreadyRevoked) };
+  return signingOut.done;
+}
+
+async function endSession(version: number, alreadyRevoked: boolean) {
+  // Na początku, a nie na końcu: spóźnione przeszkodziłoby następnej osobie w logowaniu przez Google.
+  const forgettingGoogle = forgetGoogle();
+
+  if (getAuthStatus() === 'offline') {
     // Bez access tokenu nie da się zawiadomić serwera. Czyścimy od razu, żeby próba połączenia, która
     // właśnie trwa, nie zalogowała z powrotem.
     showSignedOutLocally();
     await clearSession();
+  } else if (!alreadyRevoked && getAccessToken()) {
+    try {
+      await api.delete('/api/auth/logout');
+    } catch {
+      // Inny numer: sesja w tym czasie wygasła i interceptor już pokazał komunikat.
+      if (version === getSessionVersion()) showSignedOutLocally();
+    }
   }
 
-  try {
-    if (!alreadyRevoked && getAccessToken()) await api.delete('/api/auth/logout');
-  } catch {
-    // Bez tokenu sesja właśnie wygasła: interceptor już pokazał komunikat.
-    if (getAccessToken()) showSignedOutLocally();
-  }
+  await forgettingGoogle;
+  // Zanim serwer odpowiedział, mógł się tu zalogować ktoś inny.
+  if (version === getSessionVersion()) await clearSession();
+}
 
+async function forgetGoogle() {
   try {
     await GoogleSignin.signOut();
   } catch {
     // Użytkownik nie był zalogowany przez Google albo Google Sign-In nie jest skonfigurowany.
   }
-
-  if (!offline) await clearSession();
 }

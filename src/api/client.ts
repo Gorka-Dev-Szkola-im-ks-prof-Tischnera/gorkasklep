@@ -264,10 +264,12 @@ api.interceptors.response.use(undefined, async (error) => {
 
 // 403 z kodem blokującym (np. ACCOUNT_NOT_CREATED) przełącza aplikację na odpowiedni ekran
 // przez guard w src/app/_layout.tsx. Dotyczy każdego zapytania poza /api/auth/* (logowanie
-// zwraca własne 403, np. „konto zbanowane”). Błąd i tak leci dalej do wywołującego.
+// zwraca własne 403, np. „konto zbanowane”) i z poprzedniej sesji: tamta blokada nie dotyczy osoby, która
+// zalogowała się potem. Błąd i tak leci dalej do wywołującego.
 api.interceptors.response.use(undefined, (error) => {
-  const url = isAxiosError(error) ? error.config?.url : undefined;
-  if (getAuthStatus() === 'signedIn' && !url?.startsWith('/api/auth/')) {
+  const config = isAxiosError(error) ? (error.config as RetriableConfig | undefined) : undefined;
+  if (getAuthStatus() === 'signedIn' && config?._sessionVersion === sessionVersion &&
+      !config.url?.startsWith('/api/auth/')) {
     const block = parseAccountBlock(error);
     if (block) setAccountBlock(block);
   }

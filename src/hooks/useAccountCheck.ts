@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 
 import { type AccountBlock, parseAccountBlock, setAccountBlock } from '@/api/accountBlock';
-import { getAuthStatus, getErrorMessage } from '@/api/client';
+import { getAuthStatus, getErrorMessage, getSessionVersion } from '@/api/client';
 import { fetchCurrentUser } from '@/api/user';
 
 // Szybkie przełączanie zakładek nie powinno zasypywać serwera zapytaniami.
@@ -10,7 +10,8 @@ const MIN_INTERVAL_MS = 3_000;
 
 /**
  * Wynik sprawdzenia: `ok` (200, blokada zdjęta), `blocked` (403 z kodem blokującym),
- * `error` (sieć, 401 itp.: stan blokady bez zmian) albo `skipped` (limit częstotliwości / wylogowany).
+ * `error` (sieć, 401 itp.: stan blokady bez zmian) albo `skipped` (limit częstotliwości, wylogowany albo
+ * w tym czasie zalogował się ktoś inny).
  */
 export type AccountCheckResult =
   | { status: 'ok' }
@@ -18,16 +19,18 @@ export type AccountCheckResult =
   | { status: 'error' }
   | { status: 'skipped' };
 
-let inProgress: Promise<AccountCheckResult> | undefined;
+let inProgress: { version: number; result: Promise<AccountCheckResult> } | undefined;
 let lastCheckAt = 0;
 
-async function doCheck(): Promise<AccountCheckResult> {
+async function doCheck(version: number): Promise<AccountCheckResult> {
   try {
     await fetchCurrentUser();
+    if (version !== getSessionVersion()) return { status: 'skipped' };
     // Konto jest w porządku (np. profil został uzupełniony): zdejmujemy blokadę.
     setAccountBlock(null);
     return { status: 'ok' };
   } catch (error) {
+    if (version !== getSessionVersion()) return { status: 'skipped' };
     // 403 z kodem blokującym ustawia już interceptor w client.ts; 401 obsługuje odświeżanie sesji.
     const block = parseAccountBlock(error);
     if (block) return { status: 'blocked', block };
@@ -43,14 +46,17 @@ async function doCheck(): Promise<AccountCheckResult> {
  */
 export function checkAccount({ force = false } = {}): Promise<AccountCheckResult> {
   if (getAuthStatus() !== 'signedIn') return Promise.resolve({ status: 'skipped' });
-  if (inProgress) return inProgress;
+  // Trwające sprawdzenie poprzedniej osoby nic nie mówi o tej, która właśnie się zalogowała.
+  const version = getSessionVersion();
+  if (inProgress?.version === version) return inProgress.result;
   if (!force && Date.now() - lastCheckAt < MIN_INTERVAL_MS) return Promise.resolve({ status: 'skipped' });
 
   lastCheckAt = Date.now();
-  inProgress = doCheck().finally(() => {
-    inProgress = undefined;
+  const result = doCheck(version).finally(() => {
+    if (inProgress?.version === version) inProgress = undefined;
   });
-  return inProgress;
+  inProgress = { version, result };
+  return result;
 }
 
 /**
