@@ -3,16 +3,13 @@ import { useEffect, useSyncExternalStore } from 'react';
 import Toast from 'react-native-toast-message';
 import { getAccountBlock, subscribeAccountBlock } from '../api/accountBlock';
 import { setOnSessionExpired } from '../api/client';
+import { showSessionExpired } from '../api/session';
 import { OfflineScreen } from '../components/OfflineScreen';
 import { checkAccount } from '../hooks/useAccountCheck';
 import { useAuthBootstrap } from '../hooks/useAuthBootstrap';
 import { useChatConnection } from '../hooks/useChat';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import { useStackScreenOptions } from '../theme';
-
-function showSessionExpired() {
-  Toast.show({ type: 'error', text1: 'Sesja wygasła', text2: 'Zaloguj się ponownie.' });
-}
 
 export default function RootLayout() {
   const status = useAuthBootstrap();

@@ -22,15 +22,26 @@ function showSignedOutLocally() {
 
 let signingOut: { version: number; done: Promise<void> } | undefined;
 
+/** Sesja wygasła w trakcie używania aplikacji (`setOnSessionExpired()` w src/app/_layout.tsx). */
+export function showSessionExpired() {
+  // Kto właśnie tapnął „Wyloguj się”, dostał to, czego chciał.
+  if (signingOut) return;
+  Toast.show({ type: 'error', text1: 'Sesja wygasła', text2: 'Zaloguj się ponownie.' });
+}
+
 /**
  * Unieważnia sesję na serwerze, wylogowuje z Google i czyści tokeny lokalnie.
  * `alreadyRevoked`: serwer sam unieważnił sesję (np. reset hasła), więc go nie pytamy.
  */
 export function signOut({ alreadyRevoked = false } = {}): Promise<void> {
   const version = getSessionVersion();
-  // Drugie tapnięcie, zanim serwer odpowie, dostałoby 401 i komunikat „Sesja wygasła”.
-  if (signingOut?.version !== version) signingOut = { version, done: endSession(version, alreadyRevoked) };
-  return signingOut.done;
+  // Drugie tapnięcie, zanim serwer odpowie, zawiadomiłoby go drugi raz.
+  if (signingOut?.version === version) return signingOut.done;
+  const done = endSession(version, alreadyRevoked).finally(() => {
+    if (signingOut?.done === done) signingOut = undefined;
+  });
+  signingOut = { version, done };
+  return done;
 }
 
 async function endSession(version: number, alreadyRevoked: boolean) {
@@ -46,7 +57,7 @@ async function endSession(version: number, alreadyRevoked: boolean) {
     try {
       await api.delete('/api/auth/logout');
     } catch {
-      // Inny numer: sesja w tym czasie wygasła i interceptor już pokazał komunikat.
+      // Inny numer: sesja w tym czasie wygasła i ta osoba jest już wylogowana.
       if (version === getSessionVersion()) showSignedOutLocally();
     }
   }

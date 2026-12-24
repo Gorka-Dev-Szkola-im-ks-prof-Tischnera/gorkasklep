@@ -2,9 +2,9 @@ import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import Toast from 'react-native-toast-message';
 
 import { getAccountBlock } from '@/api/accountBlock';
-import { api, clearSession, getAccessToken, getAuthStatus, storeSession } from '@/api/client';
+import { api, clearSession, getAccessToken, getAuthStatus, setOnSessionExpired, storeSession } from '@/api/client';
 import { readRefreshToken } from '@/api/refreshToken';
-import { signOut } from '@/api/session';
+import { showSessionExpired, signOut } from '@/api/session';
 import { getCurrentUser } from '@/api/user';
 import { checkAccount } from '@/hooks/useAccountCheck';
 
@@ -43,6 +43,7 @@ beforeEach(async () => {
   requests = startFakeServer(
     (request) => replies[`${who(request)} ${request.path}`] ?? { status: 200, data: { id: who(request) } },
   );
+  setOnSessionExpired(showSessionExpired);
   await storeSession(OLA);
 });
 afterEach(() => jest.restoreAllMocks());
@@ -83,6 +84,35 @@ describe('wylogowanie', () => {
     slow.resolve({ status: 200 });
     await signingOut;
     expect(getAuthStatus()).toBe('signedOut');
+  });
+
+  test('zapytanie wysłane w trakcie nie mówi wylogowującemu się, że sesja wygasła', async () => {
+    const slow = deferred<Reply>();
+    replies[`ola-access ${LOGOUT}`] = slow.promise;
+    // Serwer zamknął już sesję, tylko jego odpowiedź jest jeszcze w drodze.
+    replies['ola-access /api/chat/unread'] = UNAUTHORIZED;
+    replies[' /api/auth/session_token'] = UNAUTHORIZED;
+    const signingOut = signOut();
+    await api.get('/api/chat/unread').catch(() => undefined);
+    slow.resolve({ status: 200 });
+    await signingOut;
+    expect(getAuthStatus()).toBe('signedOut');
+    expect(toasts()).toEqual([]);
+  });
+
+  test('zapytanie wysłane już po wylogowaniu nie odświeża sesji, której nie ma', async () => {
+    await signOut();
+    replies[' /api/user/devices'] = UNAUTHORIZED;
+    await expect(api.get('/api/user/devices')).rejects.toMatchObject({ response: { status: 401 } });
+    expect(toasts()).toEqual([]);
+  });
+
+  test('sesja, która wygasła bez wylogowania, dalej to mówi', async () => {
+    replies[`ola-access ${ME}`] = UNAUTHORIZED;
+    replies[' /api/auth/session_token'] = UNAUTHORIZED;
+    await api.get(ME).catch(() => undefined);
+    expect(getAuthStatus()).toBe('signedOut');
+    expect(toasts()).toEqual(['Sesja wygasła']);
   });
 
   test.each<[string, Reply]>([

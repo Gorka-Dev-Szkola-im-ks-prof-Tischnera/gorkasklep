@@ -251,7 +251,7 @@ const AUTHENTICATED_AUTH_PATHS = [
   '/api/auth/google/link',
 ];
 
-// Po 401 jednorazowo odświeżamy sesję i ponawiamy zapytanie. Nie dotyczy to zapytań z poprzedniej sesji:
+// Po 401 jednorazowo odświeżamy sesję i ponawiamy zapytanie. Nie dotyczy to zapytań bez sesji i z poprzedniej:
 // po wylogowaniu pokazałyby „Sesja wygasła”, a po zalogowaniu innej osoby wykonałyby się na jej koncie.
 api.interceptors.response.use(undefined, async (error) => {
   const config = isAxiosError(error) ? (error.config as RetriableConfig | undefined) : undefined;
@@ -260,7 +260,7 @@ api.interceptors.response.use(undefined, async (error) => {
     url.startsWith('/api/auth/') && !AUTHENTICATED_AUTH_PATHS.some((path) => url.startsWith(path));
 
   if (!config || error.response?.status !== 401 || config._retried || isAuthEndpoint ||
-      config._sessionVersion !== sessionVersion) {
+      config._sessionVersion !== sessionVersion || getAuthStatus() === 'signedOut') {
     throw error;
   }
 
