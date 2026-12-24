@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 
 import { type AccountBlock, parseAccountBlock, setAccountBlock } from '@/api/accountBlock';
-import { getAuthStatus } from '@/api/client';
+import { getAuthStatus, getErrorMessage } from '@/api/client';
 import { fetchCurrentUser } from '@/api/user';
 
 // Szybkie przełączanie zakładek nie powinno zasypywać serwera zapytaniami.
@@ -31,7 +31,8 @@ async function doCheck(): Promise<AccountCheckResult> {
     // 403 z kodem blokującym ustawia już interceptor w client.ts; 401 obsługuje odświeżanie sesji.
     const block = parseAccountBlock(error);
     if (block) return { status: 'blocked', block };
-    console.log('Sprawdzenie konta nie powiodło się:', error);
+    // Sam komunikat: cały błąd axiosa ma w środku nagłówek z tokenem.
+    console.log('Sprawdzenie konta nie powiodło się:', getErrorMessage(error, 'błąd'));
     return { status: 'error' };
   }
 }
