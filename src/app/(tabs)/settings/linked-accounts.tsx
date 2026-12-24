@@ -45,7 +45,6 @@ export default function LinkedAccountsScreen() {
   const router = useRouter();
   const { scheme, colors } = useAppTheme();
   const { email } = useCurrentUser();
-  const gorka = useGorkaVerify();
 
   const [accounts, setAccounts] = useState<LinkedAccount[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -74,6 +73,7 @@ export default function LinkedAccountsScreen() {
       void load();
     }, [load]),
   );
+  const gorka = useGorkaVerify(load);
 
   /** `action` zwraca `false`, gdy nic się nie zmieniło (np. anulowanie) i nie trzeba odświeżać listy. */
   const run = async (name: Operation, action: () => Promise<boolean>) => {

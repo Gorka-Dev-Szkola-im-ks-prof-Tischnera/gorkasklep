@@ -183,7 +183,7 @@ src/
 - Dostęp do ekranów jest kontrolowany przez `Stack.Protected`: zalogowany użytkownik nie może wrócić do ekranu logowania, a niezalogowany nie zobaczy zakładek.
 - Każde logowanie tworzy nową sesję powiązaną z informacjami o urządzeniu, widoczną na liście „Twoje urządzenia”.
 - Jeśli backend zwróci blokadę konta (403 z kodem `ACCOUNT_NOT_CREATED` lub `ACCOUNT_NOT_VERIFIED`), aplikacja przełącza użytkownika na odpowiedni ekran (uzupełnienie profilu lub weryfikacja).
-- Logowanie przez GorkaAPI odbywa się w przeglądarce systemowej z użyciem PKCE; powrót do aplikacji następuje przez deep link `listingapp://auth`.
+- Logowanie przez GorkaAPI odbywa się w przeglądarce systemowej z użyciem PKCE; powrót do aplikacji następuje przez deep link `listingapp://auth`. Logowanie można dokończyć także wtedy, gdy ktoś w trakcie zajrzał do aplikacji albo system ją zamknął (do 10 minut).
 
 ### Plany rozwoju
 

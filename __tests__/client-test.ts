@@ -271,6 +271,62 @@ describe('awaria SecureStore', () => {
   });
 });
 
+describe('401 na zapytanie z poprzedniej sesji', () => {
+  test('po wylogowaniu nie mówi, że sesja wygasła', async () => {
+    const late = deferred<Reply>();
+    startFakeServer(() => late.promise);
+    await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
+    const old = api.get('/api/user/me').catch((error) => error);
+    await settle();
+    await clearSession();
+    late.resolve(UNAUTHORIZED);
+
+    expect(await old).toMatchObject({ response: { status: 401 } });
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
+  test('nie przerywa trwającego logowania', async () => {
+    const late = deferred<Reply>();
+    const requests = startFakeServer(() => late.promise);
+    await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
+    const old = expect(api.get('/api/user/me')).rejects.toMatchObject({ response: { status: 401 } });
+    await settle();
+    await clearSession();
+
+    // Odpowiedź przychodzi akurat wtedy, gdy nowe tokeny zapisują się w telefonie.
+    const saving = deferred<void>();
+    jest.mocked(SecureStore.setItemAsync).mockReturnValueOnce(saving.promise);
+    const signingIn = storeSession({ access_token: 'inny-access', refresh_token: 'inny-refresh' });
+    late.resolve(UNAUTHORIZED);
+    await old;
+    saving.resolve();
+    await signingIn;
+
+    expect(getAuthStatus()).toBe('signedIn');
+    expect(getAccessToken()).toBe('inny-access');
+    expect(requests).toHaveLength(1);
+  });
+
+  test('nie jest powtarzane na koncie osoby, która zalogowała się po niej', async () => {
+    const late = deferred<Reply>();
+    const requests = startFakeServer((request) =>
+      bearer(request) === 'Bearer access-1'
+        ? late.promise
+        : { status: 200, data: { access_token: 'inny-access-2', refresh_token: 'inny-refresh-2' } },
+    );
+    await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
+    const old = api.post('/api/listing/', { title: 'Zeszyt' }).catch((error) => error);
+    await settle();
+    await clearSession();
+    await storeSession({ access_token: 'inny-access', refresh_token: 'inny-refresh' });
+    late.resolve(UNAUTHORIZED);
+
+    expect(await old).toMatchObject({ response: { status: 401 } });
+    expect(requests.map((request) => request.path)).toEqual(['/api/listing/']);
+    expect(await readRefreshToken()).toBe('inny-refresh');
+  });
+});
+
 describe('zapytanie z odpowiedzią 401', () => {
   test('odświeża sesję i powtarza to samo zapytanie z nowym tokenem', async () => {
     const requests = rotatingServer();

@@ -7,10 +7,14 @@ import {
     useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { API_URL, api, getAuthStatus, getErrorMessage } from '@/api/client';
+import { API_URL, getAuthStatus, getErrorMessage } from '@/api/client';
+import { CodeMaybeUsedError, sendResetCode, setNewPassword } from '@/api/emailCode';
+import { checkNewPassword } from '@/api/password';
 import { signOut } from '@/api/session';
+import { ResendCodeButton } from '@/components/ResendCodeButton';
+import { checkAccount } from '@/hooks/useAccountCheck';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import {
     layout,
@@ -32,9 +36,11 @@ export default function ResetPassword() {
   const password = useNativeState('');
   const confirmPassword = useNativeState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Blokada synchroniczna: drugie szybkie tapnięcie przychodzi, zanim przycisk się wyłączy.
+  const submitLock = useRef(false);
 
   const resetPassword = async () => {
-    if (isSubmitting) return;
+    if (submitLock.current) return;
 
     const code = otpCode.get().trim();
     const newPassword = password.get();
@@ -58,6 +64,12 @@ export default function ResetPassword() {
       return;
     }
 
+    const passwordError = checkNewPassword(newPassword);
+    if (passwordError) {
+      Alert.alert('Nieprawidłowe hasło', passwordError);
+      return;
+    }
+
     if (newPassword !== confirmation) {
       Alert.alert('Hasła są różne', 'Sprawdź potwierdzenie hasła.');
       return;
@@ -68,14 +80,11 @@ export default function ResetPassword() {
       return;
     }
 
+    submitLock.current = true;
     setIsSubmitting(true);
 
     try {
-      await api.post('/api/auth/reset-password/verify', {
-        email,
-        code,
-        new_password: newPassword,
-      });
+      await setNewPassword(email, code, newPassword);
 
       if (getAuthStatus() === 'signedIn') {
         // Reset unieważnił wszystkie sesje, także tę. Po wylogowaniu guard sam pokaże ekran startowy.
@@ -87,8 +96,27 @@ export default function ResetPassword() {
       Alert.alert('Gotowe', 'Hasło zostało zmienione.');
       router.replace('/login');
     } catch (error) {
+      if (error instanceof CodeMaybeUsedError) {
+        const title = 'Hasło mogło zostać już zmienione';
+        if (getAuthStatus() === 'signedIn') {
+          Alert.alert(title, 'Jeśli tak się stało, zaraz poprosimy o ponowne zalogowanie. Jeśli nie, wyślij nowy kod.');
+          // Udany reset unieważnił także tę sesję, więc to zapytanie samo wyloguje.
+          void checkAccount({ force: true });
+          return;
+        }
+        Alert.alert(
+          title,
+          'Poprzednia próba mogła się udać, mimo że nie przyszła odpowiedź. Spróbuj się zalogować nowym hasłem.',
+          [
+            { text: 'Zostań', style: 'cancel' },
+            { text: 'Zaloguj się', onPress: () => router.replace('/login') },
+          ],
+        );
+        return;
+      }
       Alert.alert('Nie udało się zmienić hasła', getErrorMessage(error, 'Sprawdź kod i spróbuj ponownie'));
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   };
@@ -180,6 +208,8 @@ export default function ResetPassword() {
               {isSubmitting ? 'Zapisywanie…' : 'Zmień hasło'}
             </Text>
           </Button>
+
+          {email && <ResendCodeButton onSend={() => sendResetCode(email)} />}
         </Column>
       </Host>
     </ScrollView>

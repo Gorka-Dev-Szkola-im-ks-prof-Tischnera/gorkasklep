@@ -50,10 +50,11 @@ export default function Menu() {
       <View style={layout.bottomActions}>
         <Host matchContents={{ vertical: true }} colorScheme={scheme}>
           <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
-            <Button onClick={() => router.push('/login')} modifiers={[fillMaxWidth()]}>
+            {/* Drugie logowanie w trakcie pierwszego: wygrałoby to, które skończy się później. */}
+            <Button enabled={!busy} onClick={() => router.push('/login')} modifiers={[fillMaxWidth()]}>
               <Text>Zaloguj się</Text>
             </Button>
-            <OutlinedButton onClick={() => router.push('/register')} modifiers={[fillMaxWidth()]}>
+            <OutlinedButton enabled={!busy} onClick={() => router.push('/register')} modifiers={[fillMaxWidth()]}>
               <Text>Zarejestruj się</Text>
             </OutlinedButton>
             <GorkaButton onPress={() => void gorka.signIn()} busy={gorka.isLoading} disabled={isLoading} />
