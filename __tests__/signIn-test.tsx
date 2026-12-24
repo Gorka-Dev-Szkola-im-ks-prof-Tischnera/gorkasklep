@@ -172,6 +172,28 @@ describe('rejestracja', () => {
   });
 });
 
+describe('adres e-mail ze spacją na końcu', () => {
+  test.each<[string, Href, string[], string]>([
+    ['logowanie', '/login', ['Hasło'], 'Zaloguj się'],
+    ['rejestracja', '/register', ['Hasło', 'Powtórz hasło'], 'Zarejestruj się'],
+  ])('%s przyjmuje go i wysyła bez spacji', async (_name, url, passwordFields, label) => {
+    await openApp(url);
+    await type('Email', `${EMAIL} `);
+    for (const field of passwordFields) await type(field, PASSWORD);
+    await tap(label);
+    expect(requests[0].body.email).toBe(EMAIL);
+  });
+
+  test('sam zły adres dalej jest zły', async () => {
+    await openApp('/login');
+    await type('Email', 'ola example.com');
+    await type('Hasło', PASSWORD);
+    await tap('Zaloguj się');
+    expect(shows('Podaj poprawny adres email')).toBe(true);
+    expect(requests).toHaveLength(0);
+  });
+});
+
 describe('hasło, którego serwer nie przyjmie', () => {
   // 40 znaków, ale 80 bajtów: limit bcrypt to 72.
   const TOO_LONG = 'ż'.repeat(40);

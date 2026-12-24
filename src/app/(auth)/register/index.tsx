@@ -110,10 +110,8 @@ export default function RegisterScreen() {
                   <Controller control={control} name="email"
                   rules={{
                     required: 'Podaj email',
-                    pattern: {
-                      value: EMAIL_PATTERN,
-                      message: 'Podaj poprawny adres email',
-                      },
+                    // Klawiatura potrafi dodać spację na końcu; wysyłamy adres już bez niej.
+                    validate: (value) => EMAIL_PATTERN.test(value.trim()) || 'Podaj poprawny adres email',
                     }}
                     render={({ field }) => (
                       <OutlinedTextField singleLine isError={!!errors.email} modifiers={[fillMaxWidth()]}
