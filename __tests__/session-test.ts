@@ -2,7 +2,7 @@ import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import Toast from 'react-native-toast-message';
 
 import { getAccountBlock } from '@/api/accountBlock';
-import { clearSession, getAccessToken, getAuthStatus, storeSession } from '@/api/client';
+import { api, clearSession, getAccessToken, getAuthStatus, storeSession } from '@/api/client';
 import { readRefreshToken } from '@/api/refreshToken';
 import { signOut } from '@/api/session';
 import { getCurrentUser } from '@/api/user';
@@ -159,4 +159,14 @@ describe('spóźnione sprawdzenie konta poprzedniej osoby', () => {
     janReply.resolve({ status: 200, data: { id: 'jan' } });
     await settle();
   });
+});
+
+test('strona HTML z kodem 200 to brak połączenia, a nie udana odpowiedź', async () => {
+  replies['ola-access /api/user/class'] = { status: 200, data: '\n<!DOCTYPE html><h1>Zaloguj się do sieci</h1>' };
+  replies['ola-access /api/tekst'] = { status: 200, data: 'zwykły tekst' };
+  const error = await api.get('/api/user/class').catch((e) => e);
+  expect(error).toMatchObject({ isAxiosError: true, code: 'ERR_BAD_RESPONSE' });
+  // `response` oznacza w aplikacji „serwer odpowiedział”, a tu odpowiedział ktoś inny.
+  expect(error.response).toBeUndefined();
+  await expect(api.get('/api/tekst')).resolves.toMatchObject({ data: 'zwykły tekst' });
 });

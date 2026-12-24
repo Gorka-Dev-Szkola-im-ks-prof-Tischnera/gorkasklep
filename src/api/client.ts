@@ -1,4 +1,4 @@
-import axios, { create, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError, create, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
 import Toast from 'react-native-toast-message';
 import { getErrorDetail, parseAccountBlock, setAccountBlock } from './accountBlock';
 import { clearRefreshToken, readRefreshToken, saveRefreshToken } from './refreshToken';
@@ -231,6 +231,15 @@ api.interceptors.request.use(
   undefined,
   { synchronous: true },
 );
+
+// Strona HTML z kodem 200 (np. od serwera pośredniczącego) to nie odpowiedź API. Bez tego np. kod z maila
+// wyglądałby na przyjęty.
+api.interceptors.response.use((response) => {
+  if (typeof response.data === 'string' && response.data.trimStart().startsWith('<')) {
+    throw new AxiosError('HTML zamiast odpowiedzi API', AxiosError.ERR_BAD_RESPONSE, response.config);
+  }
+  return response;
+});
 
 // Endpointy /api/auth/*, które wymagają Bearera zalogowanego użytkownika. Pozostałe (logowanie,
 // rejestracja, OTP, wymiana kodu) zwracają 401 za złe dane, a nie za wygasły token.

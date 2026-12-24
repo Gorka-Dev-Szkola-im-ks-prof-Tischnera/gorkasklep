@@ -382,6 +382,17 @@ describe('kod z maila przyjęty przez serwer, ale bez odpowiedzi', () => {
     expect(screen).toHavePathname('/login');
   });
 
+  test('strona HTML zamiast odpowiedzi nie potwierdza kodu', async () => {
+    await openApp(`/register/otp?email=${EMAIL}`);
+    replies[VERIFY] = { status: 200, data: '<!DOCTYPE html><h1>Zaloguj się do sieci</h1>' };
+    await confirm();
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'Błąd weryfikacji OTP',
+      'Brak połączenia z serwerem. Spróbuj ponownie.',
+    );
+    expect(screen).toHavePathname('/register/otp');
+  });
+
   test('zły kod to dalej zły kod, także inny niż ten bez odpowiedzi', async () => {
     await openApp(`/register/otp?email=${EMAIL}`);
     replies[VERIFY] = REJECTED;
