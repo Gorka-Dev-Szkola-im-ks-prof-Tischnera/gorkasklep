@@ -179,6 +179,7 @@ src/
 
 - **Access Token** (ważny 15 minut) jest przechowywany wyłącznie w pamięci aplikacji, a **Refresh Token** (ważny 30 dni) – w szyfrowanym magazynie `expo-secure-store`.
 - Przy odpowiedzi 401 aplikacja jednorazowo odświeża sesję i ponawia żądanie. Backend rotuje Refresh Tokeny i traktuje ponowne użycie starego tokenu jako próbę kradzieży, dlatego odświeżanie jest zawsze wykonywane pojedynczo.
+- Gdy przy starcie nie ma połączenia z serwerem, użytkownik pozostaje zalogowany: widzi ekran „Brak połączenia”, a aplikacja sama ponawia próby. Wylogowuje dopiero odpowiedź serwera, że token jest nieważny.
 - Dostęp do ekranów jest kontrolowany przez `Stack.Protected`: zalogowany użytkownik nie może wrócić do ekranu logowania, a niezalogowany nie zobaczy zakładek.
 - Każde logowanie tworzy nową sesję powiązaną z informacjami o urządzeniu, widoczną na liście „Twoje urządzenia”.
 - Jeśli backend zwróci blokadę konta (403 z kodem `ACCOUNT_NOT_CREATED` lub `ACCOUNT_NOT_VERIFIED`), aplikacja przełącza użytkownika na odpowiedni ekran (uzupełnienie profilu lub weryfikacja).
