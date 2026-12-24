@@ -17,6 +17,3 @@
   - Otwarte pytanie: jaka domena HTTPS?
 - **Play Integrity** (`@expo/app-integrity`, wersja 58.x): natywnie, bez WebView, potwierdza prawdziwą aplikację z Google Play i prawdziwe urządzenie. Wymaga Play Console + Google Cloud; emulator i dev build nie przejdą → furtka w backendzie dla dev.
 - **reCAPTCHA Enterprise** (natywne SDK, ocena ryzyka, płatne konto Google Cloud) / **proof-of-work** (ALTCHA) jako tani dodatek.
-
-## Frontend
-- Start bez internetu: pokazuje się ekran logowania, a stary refresh token zostaje; ponowne zalogowanie tworzy drugą sesję.

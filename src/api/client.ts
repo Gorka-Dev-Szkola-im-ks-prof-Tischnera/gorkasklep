@@ -13,7 +13,11 @@ export const api = create({
 
 // ---- Stan logowania (obserwowany przez src/hooks/useAuthBootstrap.tsx) ----
 
-export type AuthStatus = 'unknown' | 'signedIn' | 'signedOut';
+/**
+ * `offline`: przy starcie na telefonie jest refresh token, ale serwer nie odpowiedział. Użytkownik jest
+ * zalogowany, tylko nie ma jeszcze access tokenu, więc widzi `OfflineScreen` zamiast zakładek.
+ */
+export type AuthStatus = 'unknown' | 'offline' | 'signedIn' | 'signedOut';
 
 let authStatus: AuthStatus = 'unknown';
 const listeners = new Set<() => void>();
@@ -35,6 +39,27 @@ export function setAuthStatus(status: AuthStatus) {
   listeners.forEach((listener) => listener());
 }
 
+/**
+ * Dlaczego status to `offline` (od tego zależy tekst na `OfflineScreen`): `connecting` = pierwsze zapytanie trwa
+ * dłużej niż splash, `noConnection` = serwer nie odpowiedział, `storage` = telefon nie potrafi odczytać tokenu.
+ */
+export type OfflineReason = 'connecting' | 'noConnection' | 'storage';
+
+let offlineReason: OfflineReason = 'noConnection';
+
+export function getOfflineReason(): OfflineReason {
+  return offlineReason;
+}
+
+/** Ustawia `offline`, ale tylko przy starcie: spóźniona próba nie cofa zalogowania ani wylogowania. */
+export function setOffline(reason: OfflineReason) {
+  if (authStatus === 'signedIn' || authStatus === 'signedOut') return;
+  if (authStatus === 'offline' && offlineReason === reason) return;
+  offlineReason = reason;
+  authStatus = 'offline';
+  listeners.forEach((listener) => listener());
+}
+
 // ---- Tokeny ----
 
 let accessToken: string | null = null;
@@ -52,48 +77,89 @@ export function setAccessToken(token: string | null) {
 
 type TokenResponse = { access_token?: unknown; refresh_token?: unknown };
 
+// Rośnie przy każdym zalogowaniu i wylogowaniu. Odpowiedź na odświeżenie wysłane wcześniej należy do
+// poprzedniej sesji: nie może przywrócić jej po „Wyloguj się” ani zastąpić nowej.
+let sessionVersion = 0;
+
 /** Zapisuje parę tokenów z odpowiedzi logowania/odświeżenia i oznacza użytkownika jako zalogowanego. */
-export async function storeSession(data: TokenResponse) {
+export async function storeSession(data: TokenResponse, version = sessionVersion + 1) {
   const { access_token, refresh_token } = data;
   if (typeof access_token !== 'string' || !access_token.trim() ||
       typeof refresh_token !== 'string' || !refresh_token.trim()) {
     throw new Error('Serwer nie zwrócił poprawnych tokenów.');
   }
-  await saveRefreshToken(refresh_token);
+  sessionVersion = version;
+  try {
+    await saveRefreshToken(refresh_token);
+  } catch {
+    // Serwer już wymienił token, więc rezygnacja oznaczałaby utratę sesji (refreshToken.ts trzyma go w pamięci).
+    Toast.show({
+      type: 'error',
+      text1: 'Nie udało się zapisać sesji',
+      text2: 'Po zamknięciu aplikacji zaloguj się ponownie.',
+    });
+  }
+  // Wylogowanie w trakcie zapisu.
+  if (version !== sessionVersion) return;
   setAccessToken(access_token);
   setAuthStatus('signedIn');
 }
 
 /** Czyści tokeny lokalnie (bez zapytania do serwera). */
 export async function clearSession() {
+  sessionVersion += 1;
   setAccessToken(null);
-  await clearRefreshToken();
+  try {
+    await clearRefreshToken();
+  } catch {
+    // Zapomniany token zalogowałby tę osobę z powrotem przy następnym starcie.
+    Toast.show({
+      type: 'error',
+      text1: 'Nie udało się usunąć sesji z telefonu',
+      text2: 'Uruchom aplikację i wyloguj się jeszcze raz.',
+    });
+  }
   setAccountBlock(null);
   setAuthStatus('signedOut');
 }
 
-export type RefreshResult = 'ok' | 'expired' | 'failed';
+/**
+ * `expired`: serwer odrzucił token albo go nie ma (użytkownik jest już wylogowany), `failed`: brak sieci
+ * lub błąd serwera (token zostaje), `cancelled`: w międzyczasie ktoś się wylogował albo zalogował.
+ */
+export type RefreshResult = 'ok' | 'expired' | 'failed' | 'cancelled';
+
+// Przerwanie zapytania nie cofa wymiany: serwer mógł już unieważnić stary token, a nowy przepada razem
+// z odpowiedzią i trzeba się zalogować od nowa. Dlatego przy słabym zasięgu czekamy dłużej niż zwykle.
+const REFRESH_TIMEOUT_MS = 60_000;
 
 let refreshInProgress: Promise<RefreshResult> | undefined;
 
 async function doRefresh(): Promise<RefreshResult> {
-  const refreshToken = await readRefreshToken();
-  if (!refreshToken) return 'expired';
-
+  const version = sessionVersion;
   try {
+    const refreshToken = await readRefreshToken();
+    if (version !== sessionVersion) return 'cancelled';
+    if (!refreshToken) {
+      await clearSession();
+      return 'expired';
+    }
+
     // Zwykły axios, nie `api`: to zapytanie nie może przejść przez interceptor 401.
     const response = await axios.post(`${API_URL}/api/auth/session_token`, '', {
       headers: { 'refresh-token': refreshToken },
-      timeout: 15_000,
+      timeout: REFRESH_TIMEOUT_MS,
     });
-    await storeSession(response.data);
-    return 'ok';
+    if (version !== sessionVersion) return 'cancelled';
+    await storeSession(response.data, version);
+    return version === sessionVersion ? 'ok' : 'cancelled';
   } catch (error) {
+    if (version !== sessionVersion) return 'cancelled';
     if (isAxiosError(error) && error.response?.status === 401) {
       await clearSession();
       return 'expired';
     }
-    // Brak sieci / błąd serwera: zostawiamy refresh token, żeby spróbować później.
+    // Brak sieci / błąd serwera / nieczytelny SecureStore: zostawiamy refresh token, żeby spróbować później.
     return 'failed';
   }
 }

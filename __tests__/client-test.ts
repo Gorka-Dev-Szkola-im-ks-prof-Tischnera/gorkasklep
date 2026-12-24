@@ -9,6 +9,7 @@ import {
   getAuthStatus,
   getErrorMessage,
   refreshSession,
+  refreshSessionOrExpire,
   setOnSessionExpired,
   storeSession,
 } from '@/api/client';
@@ -136,6 +137,7 @@ describe('refreshSession', () => {
   test.each<[string, Reply]>([
     ['brak sieci', 'offline'],
     ['błąd serwera', { status: 503 }],
+    ['strona HTML zamiast odpowiedzi', { status: 200, data: '<!DOCTYPE html>' }],
     ['odpowiedź bez tokenów', { status: 200, data: {} }],
   ])('%s zostawia token i nie wylogowuje', async (_name, reply) => {
     const requests = startFakeServer(() => reply);
@@ -154,6 +156,118 @@ describe('refreshSession', () => {
     const requests = rotatingServer();
     expect(await refreshSession()).toBe('expired');
     expect(requests).toHaveLength(0);
+  });
+
+  test('gdy token zniknął z telefonu, wylogowuje zamiast zostawić w aplikacji bez wyjścia', async () => {
+    startFakeServer(() => UNAUTHORIZED);
+    await storeSession({ access_token: 'wygasły', refresh_token: 'refresh-1' });
+    await SecureStore.deleteItemAsync('refresh_token');
+
+    await expect(api.get('/api/user/me')).rejects.toThrow();
+    expect(getAuthStatus()).toBe('signedOut');
+    expect(onExpired).toHaveBeenCalledTimes(1);
+  });
+
+  const NEW_TOKENS: Reply = { status: 200, data: { access_token: 'access-2', refresh_token: 'refresh-2' } };
+
+  test.each<[string, Reply]>([
+    ['nowymi tokenami', NEW_TOKENS],
+    ['401', UNAUTHORIZED],
+    ['brakiem sieci', 'offline'],
+  ])('odpowiedź z %s po wylogowaniu i nowym logowaniu nie rusza nowej sesji', async (_name, late) => {
+    const reply = deferred<Reply>();
+    startFakeServer(() => reply.promise);
+    await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
+    const refreshing = refreshSessionOrExpire();
+    await settle();
+
+    await clearSession();
+    await storeSession({ access_token: 'inny-access', refresh_token: 'inny-refresh' });
+    reply.resolve(late);
+
+    expect(await refreshing).toBe('cancelled');
+    expect(getAuthStatus()).toBe('signedIn');
+    expect(getAccessToken()).toBe('inny-access');
+    expect(await readRefreshToken()).toBe('inny-refresh');
+    expect(onExpired).not.toHaveBeenCalled();
+    expect(Toast.show).not.toHaveBeenCalled();
+  });
+
+  test('wylogowanie, zanim zapytanie wyszło, niczego już nie wysyła', async () => {
+    const requests = rotatingServer();
+    await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
+    const refreshing = refreshSessionOrExpire();
+    await clearSession();
+
+    expect(await refreshing).toBe('cancelled');
+    expect(requests).toHaveLength(0);
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
+  test('wylogowanie w chwili zapisu nowych tokenów wygrywa', async () => {
+    startFakeServer(() => NEW_TOKENS);
+    await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
+    const saving = deferred<void>();
+    jest.mocked(SecureStore.setItemAsync).mockReturnValueOnce(saving.promise);
+    const refreshing = refreshSession();
+    await settle();
+
+    await clearSession();
+    saving.resolve();
+
+    expect(await refreshing).toBe('cancelled');
+    expect(getAuthStatus()).toBe('signedOut');
+    expect(getAccessToken()).toBeNull();
+    expect(await readRefreshToken()).toBeNull();
+  });
+});
+
+describe('awaria SecureStore', () => {
+  test('niezapisany nowy token działa do zamknięcia aplikacji, a następny zapis go zastępuje', async () => {
+    const requests = rotatingServer();
+    await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error('Keystore'));
+
+    expect(await refreshSession()).toBe('ok');
+    expect(getAccessToken()).toBe('access-2');
+    expect(await SecureStore.getItemAsync('refresh_token')).toBe('refresh-1');
+    expect(Toast.show).toHaveBeenCalledWith(expect.objectContaining({ text1: 'Nie udało się zapisać sesji' }));
+
+    expect(await refreshSession()).toBe('ok');
+    expect(requests.map((request) => request.headers.get('refresh-token'))).toEqual(['refresh-1', 'refresh-2']);
+    expect(await SecureStore.getItemAsync('refresh_token')).toBe('refresh-3');
+  });
+
+  test('wylogowanie zapomina także token, którego nie udało się zapisać', async () => {
+    rotatingServer();
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error('Keystore'));
+    await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
+    expect(await readRefreshToken()).toBe('refresh-1');
+
+    await clearSession();
+    expect(await readRefreshToken()).toBeNull();
+  });
+
+  test('błąd odczytu nie wylogowuje', async () => {
+    const requests = rotatingServer();
+    await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
+    jest.mocked(SecureStore.getItemAsync).mockRejectedValueOnce(new Error('Keystore'));
+
+    expect(await refreshSession()).toBe('failed');
+    expect(getAuthStatus()).toBe('signedIn');
+    expect(requests).toHaveLength(0);
+  });
+
+  test('gdy tokenu nie da się usunąć, wylogowuje i mówi, że został w telefonie', async () => {
+    await storeSession({ access_token: 'access-1', refresh_token: 'refresh-1' });
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error('Keystore'));
+
+    await clearSession();
+    expect(getAuthStatus()).toBe('signedOut');
+    expect(getAccessToken()).toBeNull();
+    expect(Toast.show).toHaveBeenCalledWith(
+      expect.objectContaining({ text1: 'Nie udało się usunąć sesji z telefonu' }),
+    );
   });
 });
 

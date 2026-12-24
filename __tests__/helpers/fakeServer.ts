@@ -20,6 +20,21 @@ function parseBody(data: unknown): unknown {
   return JSON.parse(data);
 }
 
+/** Limit czasu z axiosa: aplikacja przestaje czekać, a serwer o tym nie wie i kończy swoje. */
+async function withTimeout(reply: Reply | Promise<Reply>, config: InternalAxiosRequestConfig): Promise<Reply> {
+  if (!config.timeout) return reply;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    const error = new AxiosError(`timeout of ${config.timeout}ms exceeded`, AxiosError.ECONNABORTED, config);
+    timer = setTimeout(() => reject(error), config.timeout);
+  });
+  try {
+    return await Promise.race([reply, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Podstawia „serwer” pod axios, więc interceptory i nagłówki z client.ts działają naprawdę, a żaden
  * test nie wychodzi do sieci. Zwraca listę zapytań w kolejności wysłania.
@@ -40,7 +55,7 @@ export function startFakeServer(answer: (request: FakeRequest) => Reply | Promis
     // Pętla ponowień zawiesiłaby test bez żadnego komunikatu.
     if (requests.length > 50) throw new Error(`Za dużo zapytań, ostatnie: ${request.method} ${request.path}`);
 
-    const reply = await answer(request);
+    const reply = await withTimeout(answer(request), config);
     if (reply === 'offline') throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config);
     const response: AxiosResponse = {
       status: reply.status,
