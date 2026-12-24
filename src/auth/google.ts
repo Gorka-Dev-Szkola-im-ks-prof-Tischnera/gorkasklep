@@ -9,6 +9,10 @@ import { getErrorMessage } from '@/api/client';
 
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 
+// CommonStatusCodes.NETWORK_ERROR z Usług Google Play. Biblioteka nie ma na to nazwy w `statusCodes`,
+// a jej własny komunikat to samo „NETWORK_ERROR”.
+const GOOGLE_NETWORK_ERROR = '7';
+
 let configured = false;
 
 // Konfiguracja przy pierwszym użyciu: brak zmiennej nie wywala całej aplikacji na starcie.
@@ -55,6 +59,7 @@ export function getGoogleErrorMessage(error: unknown, fallback: string): string 
   if (isErrorWithCode(error)) {
     if (error.code === statusCodes.IN_PROGRESS) return 'Logowanie już trwa';
     if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) return 'Usługi Google Play są niedostępne';
+    if (error.code === GOOGLE_NETWORK_ERROR) return 'Brak połączenia z internetem. Spróbuj ponownie.';
   }
   return getErrorMessage(error, fallback);
 }

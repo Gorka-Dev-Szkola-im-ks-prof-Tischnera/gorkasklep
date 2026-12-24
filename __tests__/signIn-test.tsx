@@ -268,6 +268,15 @@ describe('logowanie przez Google', () => {
     await tap('Zaloguj się');
     expect(screen).toHavePathname('/login');
   });
+
+  test('brak internetu w oknie Google mówi po polsku, co zrobić', async () => {
+    mockGoogle.signIn.mockRejectedValue(Object.assign(new Error('NETWORK_ERROR'), { code: '7' }));
+    await openApp('/');
+    await tap(GOOGLE);
+    expect(shows('Brak połączenia z internetem. Spróbuj ponownie.')).toBe(true);
+    expect(shows('NETWORK_ERROR')).toBe(false);
+    expect(requests).toHaveLength(0);
+  });
 });
 
 describe('kod z maila przyjęty przez serwer, ale bez odpowiedzi', () => {
