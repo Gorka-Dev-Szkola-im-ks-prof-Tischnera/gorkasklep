@@ -24,3 +24,7 @@ jest.mock('expo-crypto', () => {
 });
 
 jest.mock('react-native-toast-message', () => ({ __esModule: true, default: { show: jest.fn() } }));
+
+// Zob. fakeCompose.tsx: ekrany są prawdziwe, tylko zamiast Compose rysują je zwykłe widoki.
+jest.mock('@expo/ui/jetpack-compose', () => jest.requireActual('./fakeCompose').compose);
+jest.mock('@expo/ui/jetpack-compose/modifiers', () => ({ fillMaxWidth: jest.fn(), size: jest.fn(), width: jest.fn() }));
