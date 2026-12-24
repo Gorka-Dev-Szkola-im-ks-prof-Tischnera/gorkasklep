@@ -147,7 +147,10 @@ Przed wysłaniem zmian uruchom:
 ```bash
 npx expo lint
 npx tsc --noEmit
+npm test
 ```
+
+Te same polecenia uruchamia GitHub Actions przy każdym pull requeście i po każdym pushu na `main`.
 
 Nowe zależności instaluj poleceniem `npx expo install <pakiet>`, aby otrzymać wersje zgodne z SDK.
 
@@ -230,7 +233,7 @@ Możesz też dołączyć do naszego [serwera Discord](https://discord.gg/Je7fwYZ
 
 1. Utwórz nową gałąź od `main` (np. `feature/nazwa-funkcji`).
 2. Wprowadź zmiany – teksty widoczne dla użytkownika piszemy po polsku.
-3. Upewnij się, że `npx expo lint` i `npx tsc --noEmit` przechodzą bez błędów.
+3. Upewnij się, że `npx expo lint`, `npx tsc --noEmit` i `npm test` przechodzą bez błędów.
 4. Otwórz Pull Request z opisem zmian.
 
 ## 7. Licencja
