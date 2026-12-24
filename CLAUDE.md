@@ -27,9 +27,12 @@ npm start                # expo start (dev client; expo-dev-client is installed,
 npm run android          # expo run:android: local native build
 npx expo lint
 npx tsc --noEmit
+npm test                 # jest, all tests; one file: npx jest client
 ```
 
-There is no test framework set up. The `reset-project` script in package.json points to `scripts/reset-project.js`, which doesn't exist.
+Tests use `jest-expo` with the Android preset (config in `package.json`). They live in `__tests__/` (never in `src/app`, where every file is a route) and cover logic, not screens: session and tokens, chat sending, prices and filters. `__tests__/helpers/fakeServer.ts` puts a fake server under axios, so no test touches the network and the interceptors from `client.ts` run for real. `.github/workflows/ci.yml` runs lint, typecheck and tests on every pull request and every push to `main`.
+
+The `reset-project` script in package.json points to `scripts/reset-project.js`, which doesn't exist.
 
 Required env vars (`.env`, read via `process.env.EXPO_PUBLIC_*`):
 - `EXPO_PUBLIC_API_URL`: base URL of the FastAPI backend
