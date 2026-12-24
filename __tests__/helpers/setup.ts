@@ -2,6 +2,7 @@
 
 // Ukośnik na końcu celowo: client.ts ma go obciąć.
 process.env.EXPO_PUBLIC_API_URL = 'http://api.test/';
+process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web-client';
 
 // SecureStore w pamięci: działa jak prawdziwy, ale każdy plik testów zaczyna od pustego.
 jest.mock('expo-secure-store', () => {

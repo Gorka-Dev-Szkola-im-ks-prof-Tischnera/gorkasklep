@@ -1,7 +1,8 @@
+import { isAxiosError } from 'axios';
 import { useCallback, useState } from 'react';
 import { api, storeSession } from '../api/client';
 import { deviceInfo } from '../api/session';
-import { getGoogleErrorMessage, getGoogleIdToken } from '../auth/google';
+import { forgetGoogleAccount, getGoogleErrorMessage, getGoogleIdToken } from '../auth/google';
 
 export function useGoogleAuth() {
   const [isLoading, setIsLoading] = useState(false);
@@ -24,6 +25,10 @@ export function useGoogleAuth() {
       await storeSession(response.data);
       return true;
     } catch (err) {
+      // Serwer nie przyjął tego konta Google (np. zajęty adres). Bez tego każda następna próba po cichu
+      // wzięłaby znowu to samo i nie dałoby się wybrać innego.
+      const status = isAxiosError(err) ? err.response?.status : undefined;
+      if (status && status < 500) await forgetGoogleAccount();
       setError(getGoogleErrorMessage(err, 'Nie udało się zalogować przez Google'));
       return false;
     } finally {

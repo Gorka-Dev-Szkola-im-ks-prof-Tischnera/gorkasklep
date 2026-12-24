@@ -32,13 +32,11 @@ const onTop = <T,>(found: T[]): T => {
   return last;
 };
 
-export const button = (name: string) => onTop(screen.getAllByRole('button', { name }));
-export const hasButton = (name: string) => screen.queryAllByRole('button', { name }).length > 0;
 export const shows = (text: string | RegExp) => screen.queryAllByText(text).length > 0;
 
-/** `times` > 1: kolejne tapnięcia, zanim React zdąży narysować zablokowany przycisk. */
+/** Dotyka przycisku z tym napisem. `times` > 1: kolejne tapnięcia, zanim React narysuje zablokowany przycisk. */
 export async function tap(name: string, times = 1) {
-  const target = button(name);
+  const target = onTop(screen.getAllByText(name));
   await act(async () => {
     for (let i = 0; i < times; i += 1) void fireEvent.press(target);
   });
