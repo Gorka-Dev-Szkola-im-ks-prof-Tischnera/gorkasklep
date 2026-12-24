@@ -6,7 +6,7 @@ import Toast from 'react-native-toast-message';
 import { clearSession, getAuthStatus, storeSession } from '@/api/client';
 
 import { doubleTap, openApp, shows, tap, type } from './helpers/authScreens';
-import { type FakeRequest, type Reply, startFakeServer } from './helpers/fakeServer';
+import { deferred, type FakeRequest, type Reply, startFakeServer } from './helpers/fakeServer';
 
 // Jak biblioteka na Androidzie: raz wybrane konto bierze potem po cichu, aż do signOut().
 const mockGoogle = { remembered: '', picked: '', signIn: jest.fn() };
@@ -230,6 +230,21 @@ describe('logowanie przez Google', () => {
     await openApp();
     await tap(GOOGLE);
     expect(mockGoogle.remembered).toBe('konto-1');
+  });
+
+  test('w trakcie nie da się zacząć drugiego logowania', async () => {
+    const slow = deferred<Reply>();
+    replies['/api/auth/google'] = slow.promise;
+    await openApp();
+    await tap(GOOGLE);
+    await tap('Zaloguj się');
+    await tap('Zarejestruj się');
+    expect(screen).toHavePathname('/');
+
+    // Po nieudanej próbie przyciski znów działają.
+    await act(async () => slow.resolve('offline'));
+    await tap('Zaloguj się');
+    expect(screen).toHavePathname('/login');
   });
 });
 
