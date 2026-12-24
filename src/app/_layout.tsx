@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import Toast from 'react-native-toast-message';
 import { getAccountBlock, subscribeAccountBlock } from '../api/accountBlock';
 import { setOnSessionExpired } from '../api/client';
+import { OfflineScreen } from '../components/OfflineScreen';
 import { checkAccount } from '../hooks/useAccountCheck';
 import { useAuthBootstrap } from '../hooks/useAuthBootstrap';
 import { useChatConnection } from '../hooks/useChat';
@@ -37,8 +38,10 @@ export default function RootLayout() {
   // więc zalogowany nie wróci do logowania (wstecz, deep link), a wylogowany nie zostanie w aplikacji.
   return (
     <>
-      {/* Dopóki nie wiadomo, czy użytkownik jest zalogowany, widać splash. */}
-      {status !== 'unknown' && <Stack screenOptions={screenOptions}>
+      {/* Dopóki nie wiadomo, czy użytkownik jest zalogowany, widać splash. Przy starcie bez połączenia nie ma
+          access tokenu i żaden ekran nic by nie wczytał, więc Stack też jeszcze nie powstaje. */}
+      {status === 'offline' && <OfflineScreen />}
+      {(status === 'signedIn' || status === 'signedOut') && <Stack screenOptions={screenOptions}>
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="(auth)/index" options={{ headerShown: false }} />
           <Stack.Screen name="(auth)/login/index" options={{ title: 'Logowanie' }} />
