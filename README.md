@@ -116,12 +116,14 @@ Skopiuj `.env.example` do pliku `.env` w katalogu głównym projektu i uzupełni
 ```env
 EXPO_PUBLIC_API_URL=http://localhost:8000
 EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<identyfikator klienta OAuth typu "Web" z Google Cloud>
+EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<opcjonalnie: identyfikator klienta OAuth typu "iOS">
 ```
 
 | Zmienna | Opis |
 | --- | --- |
 | `EXPO_PUBLIC_API_URL` | Adres backendu FastAPI. |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Identyfikator klienta Google. Bez niego nie działa logowanie przez Google ani podpinanie konta Google. |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Opcjonalny, tylko iOS. Bez niego na iPhonie nie działa logowanie przez Google. Po zmianie trzeba ponownie wygenerować katalog `ios/`. |
 
 Przy lokalnym backendzie `npm start` i `npm run android` same przekierowują port 8000 na emulator lub telefon podłączony przez USB. Jeśli uruchamiasz Expo bezpośrednio (`npx expo …`), zrób to ręcznie:
 
@@ -138,7 +140,7 @@ npm run android   # zbudowanie i instalacja aplikacji na emulatorze/urządzeniu
 npm start         # uruchomienie serwera Metro przy kolejnych uruchomieniach
 ```
 
-Katalogi `android/` i `ios/` są generowane automatycznie (Continuous Native Generation) i nie trafiają do repozytorium. Konfigurację natywną zmienia się wyłącznie w `app.json` i pluginach.
+Katalogi `android/` i `ios/` są generowane automatycznie (Continuous Native Generation) i nie trafiają do repozytorium. Konfigurację natywną zmienia się wyłącznie w `app.json`, `app.config.js` i pluginach.
 
 **4. Kontrola jakości**
 
@@ -196,7 +198,14 @@ Repozytorium projektu:
 
 [gorkasklep-ios](https://youtu.be/dQw4w9WgXcQ)
 
-Tak poważnie pojawi sie w przyszłości
+A tak poważnie: wersja na iPhone'a powstaje w tym repozytorium. Interfejs jest napisany w SwiftUI (`@expo/ui/swift-ui`) z Liquid Glass na iOS 26+, w plikach `.ios.tsx` obok wersji na Androida. Kod nie był jeszcze uruchamiany na urządzeniu.
+
+```bash
+npx expo prebuild -p ios --clean   # wygenerowanie katalogu ios/
+npm run ios
+```
+
+Powiadomienia push działają na razie tylko na Androidzie.
 
 ## 5. Panel administracyjny
 

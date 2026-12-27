@@ -4,10 +4,13 @@ import {
   isSuccessResponse,
   statusCodes,
 } from '@react-native-google-signin/google-signin';
+import { Platform } from 'react-native';
 
 import { getErrorMessage } from '@/api/client';
 
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+// Osobny klient OAuth typu iOS; app.config.js rejestruje z niego schemat URL powrotu.
+const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 
 let configured = false;
 
@@ -17,7 +20,10 @@ function ensureConfigured() {
   if (!GOOGLE_WEB_CLIENT_ID) {
     throw new Error('Logowanie przez Google jest niedostępne (brak EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID).');
   }
-  GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+  if (Platform.OS === 'ios' && !GOOGLE_IOS_CLIENT_ID) {
+    throw new Error('Logowanie przez Google nie jest jeszcze dostępne na iPhonie (brak EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID).');
+  }
+  GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, iosClientId: GOOGLE_IOS_CLIENT_ID });
   configured = true;
 }
 

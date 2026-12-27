@@ -1,0 +1,109 @@
+import { Section } from '@expo/ui/swift-ui';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef, useState } from 'react';
+import { Alert } from 'react-native';
+
+import { API_URL, api, getAuthStatus, getErrorMessage } from '@/api/client';
+import { signOut } from '@/api/session';
+import { FormActions, FormButton, FormScreen, FormTextField, Note } from '@/components/swiftui';
+
+type Field = 'code' | 'password' | 'confirmation';
+
+export default function ResetPassword() {
+  const params = useLocalSearchParams<{ email?: string | string[] }>();
+  const email = Array.isArray(params.email) ? params.email[0] : params.email;
+  const router = useRouter();
+
+  const [values, setValues] = useState<Record<Field, string>>({ code: '', password: '', confirmation: '' });
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const lock = useRef(false);
+
+  const change = (name: Field) => (text: string) => {
+    setValues((current) => ({ ...current, [name]: text }));
+    setErrors((current) => ({ ...current, [name]: undefined }));
+  };
+
+  const resetPassword = async () => {
+    if (lock.current) return;
+    const code = values.code.trim();
+    const found: Partial<Record<Field, string>> = {};
+    if (!/^[0-9]{6}$/.test(code)) found.code = 'Wpisz 6-cyfrowy kod';
+    if (!values.password) found.password = 'Wpisz nowe hasło';
+    else if (values.password !== values.confirmation) found.confirmation = 'Hasła nie są takie same';
+    setErrors(found);
+    setServerError(null);
+    if (Object.keys(found).length > 0) return;
+    if (!email) {
+      setServerError('Wróć do poprzedniego ekranu i wpisz adres e-mail.');
+      return;
+    }
+    if (!API_URL) {
+      setServerError('Brak adresu API (EXPO_PUBLIC_API_URL).');
+      return;
+    }
+
+    lock.current = true;
+    setIsSubmitting(true);
+    try {
+      await api.post('/api/auth/reset-password/verify', { email, code, new_password: values.password });
+      if (getAuthStatus() === 'signedIn') {
+        // Reset unieważnił wszystkie sesje, także tę. Po wylogowaniu guard sam pokaże ekran startowy.
+        Alert.alert('Gotowe', 'Hasło zostało ustawione. Zaloguj się ponownie.');
+        await signOut({ alreadyRevoked: true });
+        return;
+      }
+      Alert.alert('Gotowe', 'Hasło zostało zmienione.');
+      router.replace('/login');
+    } catch (error) {
+      setServerError(getErrorMessage(error, 'Nie udało się zmienić hasła. Sprawdź kod i spróbuj ponownie'));
+    } finally {
+      lock.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <FormScreen>
+      <Section title="Kod z e-maila" footer={<Note>{`Wysłaliśmy go na adres ${email ?? ''}`}</Note>}>
+        <FormTextField
+          label="Kod weryfikacyjny"
+          keyboard="numeric"
+          contentType="oneTimeCode"
+          capitalization="never"
+          enabled={!isSubmitting}
+          error={errors.code}
+          onChange={change('code')}
+        />
+      </Section>
+      <Section title="Nowe hasło">
+        <FormTextField
+          secure
+          label="Nowe hasło"
+          contentType="newPassword"
+          enabled={!isSubmitting}
+          error={errors.password}
+          onChange={change('password')}
+        />
+        <FormTextField
+          secure
+          label="Potwierdź nowe hasło"
+          contentType="newPassword"
+          enabled={!isSubmitting}
+          error={errors.confirmation}
+          onChange={change('confirmation')}
+          onDone={() => void resetPassword()}
+        />
+      </Section>
+      <FormActions error={serverError}>
+        <FormButton
+          label={isSubmitting ? 'Zapisywanie…' : 'Zmień hasło'}
+          busy={isSubmitting}
+          enabled={!isSubmitting}
+          onPress={() => void resetPassword()}
+        />
+      </FormActions>
+    </FormScreen>
+  );
+}

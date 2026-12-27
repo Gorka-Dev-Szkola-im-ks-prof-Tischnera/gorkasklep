@@ -34,6 +34,9 @@ export function useAppTheme() {
   return { scheme, colors };
 }
 
+/** Dodatkowe opcje pierwszego ekranu zakładki; na iOS włączają duży tytuł (theme.ios.ts). */
+export const rootTabOptions: { headerLargeTitleEnabled?: boolean } = {};
+
 // Wspólny wygląd nagłówków dla wszystkich Stacków (root i zagnieżdżone w zakładkach).
 export function useStackScreenOptions() {
   const { colors } = useAppTheme();

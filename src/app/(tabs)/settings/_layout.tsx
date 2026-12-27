@@ -1,10 +1,10 @@
 import { Stack } from 'expo-router';
-import { useStackScreenOptions } from '@/theme';
+import { rootTabOptions, useStackScreenOptions } from '@/theme';
 
 export default function SettingsStack() {
   return (
     <Stack screenOptions={useStackScreenOptions()}>
-      <Stack.Screen name="index" options={{ title: 'Konto' }} />
+      <Stack.Screen name="index" options={{ title: 'Konto', ...rootTabOptions }} />
       <Stack.Screen name="profile" options={{ title: 'Profil' }} />
       <Stack.Screen name="change-password" options={{ title: 'Zmień hasło' }} />
       <Stack.Screen name="reset-password/index" options={{ title: 'Zresetuj hasło' }} />
