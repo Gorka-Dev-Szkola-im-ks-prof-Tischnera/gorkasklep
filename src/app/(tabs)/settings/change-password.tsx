@@ -1,23 +1,13 @@
 import { Button, Column, Host, Text, useNativeState } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
+import { Controller } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
-import Toast from 'react-native-toast-message';
 
-import { getAuthStatus } from '@/api/client';
-import { changePassword, checkNewPassword, parseChangePasswordError } from '@/api/password';
 import { PasswordField } from '@/components/PasswordField';
+import { CHANGE_PASSWORD_RULES, useChangePasswordForm } from '@/hooks/useChangePasswordForm';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
-
-type FormValues = {
-  oldPassword: string;
-  newPassword: string;
-  /** Sprawdzane tylko w aplikacji, nie jest wysyłane. */
-  repeatPassword: string;
-};
 
 export default function ChangePasswordScreen() {
   const router = useRouter();
@@ -29,48 +19,11 @@ export default function ChangePasswordScreen() {
   const newText = useNativeState('');
   const repeatText = useNativeState('');
 
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [passwordNotSet, setPasswordNotSet] = useState(false);
-  // Blokada przed podwójnym wysłaniem (tap + „Gotowe” na klawiaturze).
-  const submitLock = useRef(false);
-
-  const { control, handleSubmit, getValues, trigger, reset, setError, formState: { errors, isSubmitting } } =
-    useForm<FormValues>({
-      defaultValues: { oldPassword: '', newPassword: '', repeatPassword: '' },
-      mode: 'onTouched',
-    });
-
-  // Reguły pól zależą od siebie, więc zmiana jednego odświeża błąd drugiego (jeśli jest już wypełnione).
-  const revalidate = (name: 'newPassword' | 'repeatPassword') => {
-    if (getValues(name)) void trigger(name);
-  };
-
-  const onSubmit: SubmitHandler<FormValues> = async ({ oldPassword, newPassword }) => {
-    if (submitLock.current) return;
-    submitLock.current = true;
-    setServerError(null);
-    try {
-      await changePassword(oldPassword, newPassword);
-      reset();
-      oldText.set('');
-      newText.set('');
-      repeatText.set('');
-      Toast.show({ type: 'success', text1: 'Hasło zmienione', text2: 'Pozostałe urządzenia zostały wylogowane.' });
-    } catch (error) {
-      // Błędu nie logujemy: AxiosError zawiera treść zapytania, czyli hasła.
-      // Sesja wygasła: interceptor już wylogował i pokazał komunikat.
-      if (getAuthStatus() !== 'signedIn') return;
-      const parsed = parseChangePasswordError(error);
-      if (parsed.oldPassword) setError('oldPassword', { message: parsed.oldPassword }, { shouldFocus: false });
-      if (parsed.newPassword) setError('newPassword', { message: parsed.newPassword }, { shouldFocus: false });
-      if (parsed.general) setServerError(parsed.general);
-      if (parsed.passwordNotSet) setPasswordNotSet(true);
-    } finally {
-      submitLock.current = false;
-    }
-  };
-
-  const submit = () => void handleSubmit(onSubmit)();
+  const { control, errors, isSubmitting, serverError, passwordNotSet, revalidate, submit } = useChangePasswordForm(() => {
+    oldText.set('');
+    newText.set('');
+    repeatText.set('');
+  });
 
   return (
     <View style={[layout.screen, { backgroundColor: colors.background }]}>
@@ -105,7 +58,7 @@ export default function ChangePasswordScreen() {
                 <Controller
                   control={control}
                   name="oldPassword"
-                  rules={{ required: 'Podaj obecne hasło' }}
+                  rules={CHANGE_PASSWORD_RULES.oldPassword}
                   render={({ field }) => (
                     <PasswordField
                       label="Obecne hasło"
@@ -124,12 +77,7 @@ export default function ChangePasswordScreen() {
                 <Controller
                   control={control}
                   name="newPassword"
-                  rules={{
-                    required: 'Podaj nowe hasło',
-                    validate: (value, values) =>
-                      checkNewPassword(value) ??
-                      (value !== values.oldPassword || 'Nowe hasło musi być inne niż obecne'),
-                  }}
+                  rules={CHANGE_PASSWORD_RULES.newPassword}
                   render={({ field }) => (
                     <PasswordField
                       label="Nowe hasło"
@@ -148,10 +96,7 @@ export default function ChangePasswordScreen() {
                 <Controller
                   control={control}
                   name="repeatPassword"
-                  rules={{
-                    required: 'Powtórz nowe hasło',
-                    validate: (value, values) => value === values.newPassword || 'Hasła nie są takie same',
-                  }}
+                  rules={CHANGE_PASSWORD_RULES.repeatPassword}
                   render={({ field }) => (
                     <PasswordField
                       label="Powtórz nowe hasło"

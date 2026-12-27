@@ -51,6 +51,7 @@ export default function ConversationsScreen() {
         data={items}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <ConversationRow conversation={item} />}
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ flexGrow: 1 }}
         ListEmptyComponent={empty}
         ListFooterComponent={footer}

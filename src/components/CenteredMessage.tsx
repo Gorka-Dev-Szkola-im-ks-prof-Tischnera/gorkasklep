@@ -1,8 +1,7 @@
-import { Button, Column, Host, Text, TextButton } from '@expo/ui/jetpack-compose';
-import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { Text as NativeText, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { layout, spacing, typography, useAppTheme } from '@/theme';
+import { ActionButton } from './ActionButton';
 
 type Action = { label: string; onPress: () => void };
 
@@ -15,7 +14,7 @@ type Props = {
 
 /** Komunikat na środku ekranu albo pustej listy (błąd, brak wyników) z opcjonalnymi przyciskami. */
 export function CenteredMessage({ message, isError = false, action, secondaryAction }: Props) {
-  const { scheme, colors } = useAppTheme();
+  const { colors } = useAppTheme();
   return (
     <View
       style={[
@@ -25,7 +24,7 @@ export function CenteredMessage({ message, isError = false, action, secondaryAct
         { backgroundColor: colors.background, paddingVertical: spacing.large, gap: spacing.medium },
       ]}
     >
-      <NativeText
+      <Text
         style={{
           fontSize: typography.body.fontSize,
           color: isError ? colors.error : colors.onSurfaceVariant,
@@ -33,22 +32,14 @@ export function CenteredMessage({ message, isError = false, action, secondaryAct
         }}
       >
         {message}
-      </NativeText>
+      </Text>
       {(action || secondaryAction) && (
-        <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
-          <Column horizontalAlignment="center" modifiers={[fillMaxWidth()]}>
-            {action && (
-              <Button onClick={action.onPress}>
-                <Text>{action.label}</Text>
-              </Button>
-            )}
-            {secondaryAction && (
-              <TextButton onClick={secondaryAction.onPress}>
-                <Text>{secondaryAction.label}</Text>
-              </TextButton>
-            )}
-          </Column>
-        </Host>
+        <View style={{ alignItems: 'center' }}>
+          {action && <ActionButton label={action.label} onPress={action.onPress} />}
+          {secondaryAction && (
+            <ActionButton variant="text" label={secondaryAction.label} onPress={secondaryAction.onPress} />
+          )}
+        </View>
       )}
     </View>
   );

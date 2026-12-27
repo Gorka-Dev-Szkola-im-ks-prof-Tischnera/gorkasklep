@@ -1,6 +1,4 @@
 import { FontAwesome5 } from '@expo/vector-icons';
-import { Button, Column, Host, OutlinedButton, Text as ComposeText } from '@expo/ui/jetpack-compose';
-import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, ScrollView, Text, View } from 'react-native';
@@ -15,6 +13,7 @@ import {
   type LinkedProvider,
 } from '@/api/linkedAccounts';
 import { forgetGoogleAccount, getGoogleErrorMessage, getGoogleIdToken } from '@/auth/google';
+import { ActionButton } from '@/components/ActionButton';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { formatServerDate } from '@/components/listing/listingFormat';
 import { useGorkaVerify } from '@/hooks/GorkaVerify';
@@ -43,7 +42,7 @@ function ProviderIcon({ provider, color }: { provider: LinkedProvider; color: st
 
 export default function LinkedAccountsScreen() {
   const router = useRouter();
-  const { scheme, colors } = useAppTheme();
+  const { colors } = useAppTheme();
   const { email } = useCurrentUser();
   const gorka = useGorkaVerify();
 
@@ -165,6 +164,7 @@ export default function LinkedAccountsScreen() {
   return (
     <ScrollView
       style={[layout.screen, { backgroundColor: colors.background }]}
+      contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ padding: 16, gap: spacing.medium }}
     >
       {accounts.map((account) => {
@@ -209,40 +209,31 @@ export default function LinkedAccountsScreen() {
             )}
             {error && <Text style={{ fontSize: 14, color: colors.error }}>{error}</Text>}
 
-            {(!account.is_linked || canUnlink || isOnlyLogin) && (
-              <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
-                <Column modifiers={[fillMaxWidth()]}>
-                  {!account.is_linked && (
-                    <Button
-                      enabled={operation === null}
-                      modifiers={[fillMaxWidth()]}
-                      onClick={() => void connect(provider)}
-                    >
-                      <ComposeText>{operation === `link-${provider}` ? 'Podpinanie…' : 'Podepnij'}</ComposeText>
-                    </Button>
-                  )}
-                  {canUnlink && (
-                    <OutlinedButton
-                      enabled={operation === null}
-                      modifiers={[fillMaxWidth()]}
-                      onClick={confirmDisconnectGoogle}
-                    >
-                      <ComposeText>{operation === 'unlink-google' ? 'Odpinanie…' : 'Odepnij'}</ComposeText>
-                    </OutlinedButton>
-                  )}
-                  {isOnlyLogin && (
-                    <OutlinedButton
-                      enabled={operation === null}
-                      modifiers={[fillMaxWidth()]}
-                      onClick={() =>
-                        router.push({ pathname: '/settings/reset-password', params: { email: email ?? '' } })
-                      }
-                    >
-                      <ComposeText>Przejdź do resetu hasła</ComposeText>
-                    </OutlinedButton>
-                  )}
-                </Column>
-              </Host>
+            {!account.is_linked && (
+              <ActionButton
+                fullWidth
+                enabled={operation === null}
+                label={operation === `link-${provider}` ? 'Podpinanie…' : 'Podepnij'}
+                onPress={() => void connect(provider)}
+              />
+            )}
+            {canUnlink && (
+              <ActionButton
+                fullWidth
+                variant="outlined"
+                enabled={operation === null}
+                label={operation === 'unlink-google' ? 'Odpinanie…' : 'Odepnij'}
+                onPress={confirmDisconnectGoogle}
+              />
+            )}
+            {isOnlyLogin && (
+              <ActionButton
+                fullWidth
+                variant="outlined"
+                enabled={operation === null}
+                label="Przejdź do resetu hasła"
+                onPress={() => router.push({ pathname: '/settings/reset-password', params: { email: email ?? '' } })}
+              />
             )}
           </View>
         );

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getErrorDetail } from '@/api/accountBlock';
 import { getErrorMessage } from '@/api/client';
 import { fetchListing, supportedFilters, type Category, type FilterValue, type ListingDetails } from '@/api/listings';
+import { GlassSurface } from '@/components/GlassSurface';
 import { MoreMenu } from '@/components/MoreMenu';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { ContactButton } from '@/components/chat/ContactButton';
@@ -123,10 +124,15 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
           }}
         />
       )}
-      <ScrollView style={layout.screen} contentContainerStyle={{ paddingBottom: spacing.large }}>
+      <ScrollView
+        style={layout.screen}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingBottom: spacing.large }}
+      >
         <View>
           <PhotoGallery images={listing.images} />
-          <View
+          <GlassSurface
+            interactive
             style={{
               position: 'absolute',
               right: 12,
@@ -137,7 +143,7 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
             }}
           >
             <FavoriteButton listing={listing} />
-          </View>
+          </GlassSurface>
         </View>
 
         <View style={{ padding: 16, gap: 6 }}>

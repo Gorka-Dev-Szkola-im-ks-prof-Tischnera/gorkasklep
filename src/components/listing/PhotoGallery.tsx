@@ -5,6 +5,7 @@ import { FlatList, Modal, Pressable, Text, useWindowDimensions, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mediaUrl, type ListingDetails } from '@/api/listings';
+import { GlassSurface } from '@/components/GlassSurface';
 import { useAppTheme } from '@/theme';
 
 type Photos = ListingDetails['images'];
@@ -118,24 +119,25 @@ function FullscreenPhotos({ images, startIndex, onClose }: { images: Photos; sta
     <View style={{ flex: 1, backgroundColor: 'black' }}>
       <PhotoPager images={images} width={width} height={height} fit="contain" index={startIndex} onIndexChange={setIndex} />
       {images.length > 1 && <Counter index={index} count={images.length} bottom={insets.bottom + 16} />}
-      <Pressable
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel="Zamknij zdjęcia"
+      <GlassSurface
+        interactive
         style={{
           position: 'absolute',
           top: insets.top + 8,
           left: 8,
-          width: 48,
-          height: 48,
           borderRadius: 24,
-          alignItems: 'center',
-          justifyContent: 'center',
           backgroundColor: 'rgba(0, 0, 0, 0.6)',
         }}
       >
-        <Ionicons name="close" size={24} color="white" />
-      </Pressable>
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Zamknij zdjęcia"
+          style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Ionicons name="close" size={24} color="white" />
+        </Pressable>
+      </GlassSurface>
     </View>
   );
 }

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fetchUnreadCount } from '@/api/chat';
 import { API_URL, getAccessToken } from '@/api/client';
+import { GlassSurface } from '@/components/GlassSurface';
 import { spacing, useAppTheme } from '@/theme';
 
 /** `uri` to plik na telefonie albo ścieżka z API (`/api/chat/…`), która wymaga tokenu. */
@@ -78,24 +79,25 @@ export function ChatPhoto({ photo }: { photo: ChatPhotoSource }) {
       <Modal visible={fullscreen} animationType="fade" onRequestClose={() => setFullscreen(false)}>
         <View style={{ flex: 1, backgroundColor: 'black' }}>
           <Image source={source} contentFit="contain" accessibilityLabel="Zdjęcie" style={{ flex: 1 }} />
-          <Pressable
-            onPress={() => setFullscreen(false)}
-            accessibilityRole="button"
-            accessibilityLabel="Zamknij zdjęcie"
+          <GlassSurface
+            interactive
             style={{
               position: 'absolute',
               top: insets.top + 8,
               left: 8,
-              width: 48,
-              height: 48,
               borderRadius: 24,
-              alignItems: 'center',
-              justifyContent: 'center',
               backgroundColor: 'rgba(0, 0, 0, 0.6)',
             }}
           >
-            <Ionicons name="close" size={24} color="white" />
-          </Pressable>
+            <Pressable
+              onPress={() => setFullscreen(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Zamknij zdjęcie"
+              style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Ionicons name="close" size={24} color="white" />
+            </Pressable>
+          </GlassSurface>
         </View>
       </Modal>
     </>

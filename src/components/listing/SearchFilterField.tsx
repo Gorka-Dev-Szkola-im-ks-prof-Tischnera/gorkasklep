@@ -13,7 +13,7 @@ import { fillMaxWidth, weight } from '@expo/ui/jetpack-compose/modifiers';
 
 import type { CategoryFilter } from '@/api/listings';
 import { spacing, typography, useAppTheme } from '@/theme';
-import { rangeHint } from './FilterField';
+import { rangeHint } from './listingFormat';
 
 /** Surowy tekst z pól „od” i „do” (sprawdzany przy „Pokaż wyniki”). */
 export type MinMaxInput = { min: string; max: string };

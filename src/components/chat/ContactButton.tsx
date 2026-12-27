@@ -1,5 +1,3 @@
-import { Button, Host, Text } from '@expo/ui/jetpack-compose';
-import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import Toast from 'react-native-toast-message';
@@ -7,11 +5,10 @@ import Toast from 'react-native-toast-message';
 import { findConversation, startDraft } from '@/api/chatStore';
 import { getErrorMessage } from '@/api/client';
 import type { ListingDetails } from '@/api/listings';
-import { layout, useAppTheme } from '@/theme';
+import { ActionButton } from '@/components/ActionButton';
 
 /** „Napisz” do autora: otwiera istniejącą rozmowę albo pusty ekran nowej. */
 export function ContactButton({ listing }: { listing: ListingDetails }) {
-  const { scheme } = useAppTheme();
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
 
@@ -48,11 +45,5 @@ export function ContactButton({ listing }: { listing: ListingDetails }) {
     }
   };
 
-  return (
-    <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
-      <Button enabled={!busy} modifiers={[fillMaxWidth()]} onClick={() => void open()}>
-        <Text>{busy ? 'Otwieranie…' : 'Napisz'}</Text>
-      </Button>
-    </Host>
-  );
+  return <ActionButton fullWidth enabled={!busy} label={busy ? 'Otwieranie…' : 'Napisz'} onPress={() => void open()} />;
 }

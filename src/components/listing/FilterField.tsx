@@ -3,6 +3,7 @@ import { fillMaxWidth, weight } from '@expo/ui/jetpack-compose/modifiers';
 import type { CategoryFilter } from '@/api/listings';
 import { typography, useAppTheme } from '@/theme';
 import { DropdownField } from './DropdownField';
+import { rangeHint } from './listingFormat';
 
 /** Wartość w formularzu: `range` trzyma surowy tekst z pola (walidowany przy wysyłce). */
 export type FilterInput = string | boolean;
@@ -17,15 +18,6 @@ type Props = {
 };
 
 const NOT_SET = 'Nie wybrano';
-
-/** Tekst zakresu, np. „Od 20 do 50 EU”. */
-export function rangeHint(min?: number | null, max?: number | null, unit?: string | null): string | undefined {
-  const suffix = unit ? ` ${unit}` : '';
-  if (min != null && max != null) return `Od ${min} do ${max}${suffix}`;
-  if (min != null) return `Minimum ${min}${suffix}`;
-  if (max != null) return `Maksimum ${max}${suffix}`;
-  return undefined;
-}
 
 /** Pole jednego filtra kategorii. Renderuj wewnątrz `Host`; nieznane typy zwracają null. */
 export function FilterField({ filter, value, onChange, error, enabled = true }: Props) {

@@ -1,10 +1,10 @@
-import { Host, OutlinedButton, Text as ComposeText } from '@expo/ui/jetpack-compose';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Text, View } from 'react-native';
 
 import { getErrorMessage } from '@/api/client';
 import { fetchBlockedUsers, type BlockedUser } from '@/api/moderation';
+import { ActionButton } from '@/components/ActionButton';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { displayName, formatServerDate } from '@/components/listing/listingFormat';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -12,7 +12,7 @@ import { layout, spacing, useAppTheme } from '@/theme';
 import { changeBlock } from '@/utils/confirmBlock';
 
 export default function BlockedUsersScreen() {
-  const { scheme, colors } = useAppTheme();
+  const { colors } = useAppTheme();
   const [users, setUsers] = useState<BlockedUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -68,6 +68,7 @@ export default function BlockedUsersScreen() {
       <FlatList
         data={users}
         keyExtractor={(user) => user.id}
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ flexGrow: 1, paddingVertical: spacing.small }}
         ListEmptyComponent={<CenteredMessage message="Nikogo nie blokujesz." />}
         renderItem={({ item }) => (
@@ -83,11 +84,12 @@ export default function BlockedUsersScreen() {
                 Od {formatServerDate(item.blocked_at)}
               </Text>
             </View>
-            <Host matchContents colorScheme={scheme}>
-              <OutlinedButton enabled={busyId === null} onClick={() => void unblock(item.id)}>
-                <ComposeText>Odblokuj</ComposeText>
-              </OutlinedButton>
-            </Host>
+            <ActionButton
+              variant="outlined"
+              enabled={busyId === null}
+              label="Odblokuj"
+              onPress={() => void unblock(item.id)}
+            />
           </View>
         )}
       />

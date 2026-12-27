@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Host, OutlinedButton, Text as ComposeText } from '@expo/ui/jetpack-compose';
 import type { ChatUser, Conversation } from '@/api/chat';
 import { draftKey, loadOlderMessages, openThread, sendMessage } from '@/api/chatStore';
+import { ActionButton } from '@/components/ActionButton';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { Composer } from '@/components/chat/Composer';
 import { ListingBar } from '@/components/chat/ListingBar';
@@ -39,6 +39,9 @@ export default function ConversationScreen() {
   const header = (
     <Stack.Screen
       options={{
+        // Pod nagłówkiem jest pasek ogłoszenia, więc treść nie może pod niego wchodzić (na iOS domyślnie wchodzi).
+        headerTransparent: false,
+        headerStyle: { backgroundColor: colors.background },
         headerTitle: () => (info ? <HeaderUser user={info.other_user} /> : null),
         headerRight: conversation ? () => <MoreMenu actions={conversationActions(conversation)} /> : undefined,
       }}
@@ -127,18 +130,18 @@ function conversationActions({ id, other_user: other, blocked_by_me: blocked }: 
 
 /** Zamiast pola tekstowego. O blokadzie mówimy tylko wtedy, gdy założył ją ten użytkownik. */
 function CannotSend({ conversation }: { conversation: Conversation }) {
-  const { scheme, colors } = useAppTheme();
+  const { colors } = useAppTheme();
   return (
     <View style={{ alignItems: 'center', gap: spacing.small, padding: 16 }}>
       <Text style={{ textAlign: 'center', fontSize: 15, color: colors.onSurfaceVariant }}>
         {conversation.blocked_by_me ? 'Zablokowano tę osobę' : 'Nie możesz teraz pisać do tej osoby'}
       </Text>
       {conversation.blocked_by_me && (
-        <Host matchContents colorScheme={scheme}>
-          <OutlinedButton onClick={() => void changeBlock(conversation.other_user.id, false)}>
-            <ComposeText>Odblokuj</ComposeText>
-          </OutlinedButton>
-        </Host>
+        <ActionButton
+          variant="outlined"
+          label="Odblokuj"
+          onPress={() => void changeBlock(conversation.other_user.id, false)}
+        />
       )}
     </View>
   );

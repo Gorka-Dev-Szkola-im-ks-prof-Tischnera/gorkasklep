@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Host, Text as ComposeText } from '@expo/ui/jetpack-compose';
 import type { MaterialColors } from '@expo/ui/jetpack-compose';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { api, getErrorMessage } from '@/api/client';
+import { ActionButton } from '@/components/ActionButton';
 import { useAppTheme } from '@/theme';
 
 type Device = {
@@ -29,12 +29,10 @@ function DeviceIcon({ type, color }: { type: string | null; color: string }) {
 function DeviceListItem({
   device,
   colors,
-  scheme,
   onLogout,
 }: {
   device: Device;
   colors: MaterialColors;
-  scheme: 'light' | 'dark';
   onLogout: (deviceId: string) => void;
 }) {
   const isThis = device.is_this_device;
@@ -73,18 +71,18 @@ function DeviceListItem({
       </View>
 
       {!isThis && (
-        <Host matchContents colorScheme={scheme}>
-          <Button enabled={!device.is_logged_out} onClick={() => onLogout(device.id)}>
-            <ComposeText>{device.is_logged_out ? 'Wylogowano' : 'Wyloguj'}</ComposeText>
-          </Button>
-        </Host>
+        <ActionButton
+          enabled={!device.is_logged_out}
+          label={device.is_logged_out ? 'Wylogowano' : 'Wyloguj'}
+          onPress={() => onLogout(device.id)}
+        />
       )}
     </View>
   );
 }
 
 export default function DevicesScreen() {
-  const { scheme, colors } = useAppTheme();
+  const { colors } = useAppTheme();
   const [devices, setDevices] = useState<Device[]>([]);
 
   const loadDevices = useCallback(async () => {
@@ -132,9 +130,10 @@ export default function DevicesScreen() {
       <FlatList
         data={devices}
         keyExtractor={(item) => item.id}
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingVertical: 8 }}
         renderItem={({ item }) => (
-          <DeviceListItem device={item} colors={colors} scheme={scheme} onLogout={logoutDevice} />
+          <DeviceListItem device={item} colors={colors} onLogout={logoutDevice} />
         )}
       />
     </View>

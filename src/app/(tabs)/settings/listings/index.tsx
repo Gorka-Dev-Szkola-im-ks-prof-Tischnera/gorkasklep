@@ -1,4 +1,3 @@
-import { Button, Host, Text as ComposeText, TextButton } from '@expo/ui/jetpack-compose';
 import type { MaterialColors } from '@expo/ui/jetpack-compose';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -12,6 +11,7 @@ import {
   isBeingVerified,
   type ListingSummary,
 } from '@/api/listings';
+import { ActionButton } from '@/components/ActionButton';
 import { formatPrice, formatServerDate } from '@/components/listing/listingFormat';
 import { StatusBadge } from '@/components/listing/StatusBadge';
 import { Thumbnail } from '@/components/listing/Thumbnail';
@@ -20,14 +20,12 @@ import { useAppTheme } from '@/theme';
 function ListingRow({
   listing,
   colors,
-  scheme,
   busy,
   onEdit,
   onDelete,
 }: {
   listing: ListingSummary;
   colors: MaterialColors;
-  scheme: 'light' | 'dark';
   busy: boolean;
   onEdit: () => void;
   onDelete: () => void;
@@ -69,23 +67,15 @@ function ListingRow({
             Edycja będzie możliwa po weryfikacji.
           </Text>
         )}
-        <Host matchContents colorScheme={scheme}>
-          <TextButton enabled={!busy} onClick={onDelete}>
-            <ComposeText color={colors.error}>Usuń</ComposeText>
-          </TextButton>
-        </Host>
-        <Host matchContents colorScheme={scheme}>
-          <TextButton enabled={!busy && !locked} onClick={onEdit}>
-            <ComposeText>Edytuj</ComposeText>
-          </TextButton>
-        </Host>
+        <ActionButton variant="text" destructive enabled={!busy} label="Usuń" onPress={onDelete} />
+        <ActionButton variant="text" enabled={!busy && !locked} label="Edytuj" onPress={onEdit} />
       </View>
     </View>
   );
 }
 
 export default function MyListingsScreen() {
-  const { scheme, colors } = useAppTheme();
+  const { colors } = useAppTheme();
   const [items, setItems] = useState<ListingSummary[]>([]);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -166,17 +156,11 @@ export default function MyListingsScreen() {
       <Text style={{ fontSize: 16, color: error ? colors.error : colors.onSurfaceVariant, textAlign: 'center' }}>
         {error ?? 'Nie masz jeszcze żadnych ogłoszeń.'}
       </Text>
-      <Host matchContents colorScheme={scheme}>
-        {error ? (
-          <Button onClick={() => void loadFirstPage()}>
-            <ComposeText>Spróbuj ponownie</ComposeText>
-          </Button>
-        ) : (
-          <Button onClick={() => router.push('/listing/add')}>
-            <ComposeText>Dodaj ogłoszenie</ComposeText>
-          </Button>
-        )}
-      </Host>
+      {error ? (
+        <ActionButton label="Spróbuj ponownie" onPress={() => void loadFirstPage()} />
+      ) : (
+        <ActionButton label="Dodaj ogłoszenie" onPress={() => router.push('/listing/add')} />
+      )}
     </View>
   );
 
@@ -185,12 +169,12 @@ export default function MyListingsScreen() {
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingVertical: 8, flexGrow: 1 }}
         renderItem={({ item }) => (
           <ListingRow
             listing={item}
             colors={colors}
-            scheme={scheme}
             busy={deletingId === item.id}
             onEdit={() => router.push({ pathname: '/settings/listings/[id]', params: { id: item.id } })}
             onDelete={() => confirmDelete(item)}

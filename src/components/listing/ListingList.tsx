@@ -1,8 +1,8 @@
-import { Host, Text, TextButton } from '@expo/ui/jetpack-compose';
 import type { ReactElement } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, Text as NativeText, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 
 import type { ListingSummary } from '@/api/listings';
+import { ActionButton } from '@/components/ActionButton';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import type { PagedListings } from '@/hooks/usePagedListings';
 import { useAppTheme } from '@/theme';
@@ -25,7 +25,7 @@ type Props = {
 
 /** Lista kart z doładowywaniem, odświeżaniem przez pociągnięcie i stanami ładowania, błędu i pustym. */
 export function ListingList({ listings, items = listings.items, grid = false, empty, header, errorAction }: Props) {
-  const { scheme, colors } = useAppTheme();
+  const { colors } = useAppTheme();
   const { loading, error, hasMore, loadingMore, moreError, refreshing } = listings;
   const spinner = (
     <View style={{ padding: 24 }}>
@@ -54,12 +54,8 @@ export function ListingList({ listings, items = listings.items, grid = false, em
   if (moreError) {
     footer = (
       <View style={{ alignItems: 'center', padding: 16, gap: 4 }}>
-        <NativeText style={{ color: colors.error, textAlign: 'center' }}>{moreError}</NativeText>
-        <Host matchContents colorScheme={scheme}>
-          <TextButton onClick={() => void listings.loadMore()}>
-            <Text>Spróbuj ponownie</Text>
-          </TextButton>
-        </Host>
+        <Text style={{ color: colors.error, textAlign: 'center' }}>{moreError}</Text>
+        <ActionButton variant="text" label="Spróbuj ponownie" onPress={() => void listings.loadMore()} />
       </View>
     );
   } else if (loadingMore && items.length > 0) {
@@ -85,6 +81,7 @@ export function ListingList({ listings, items = listings.items, grid = false, em
         )
       }
       contentContainerStyle={{ paddingVertical: 8, paddingHorizontal: grid ? 10 : 0, flexGrow: 1 }}
+      contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       ListHeaderComponent={header}

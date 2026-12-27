@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react
 import Toast from 'react-native-toast-message';
 
 import { MESSAGE_MAX } from '@/api/chat';
+import { GlassSurface } from '@/components/GlassSurface';
 import { spacing, useAppTheme } from '@/theme';
 import { toUploadPhoto, type UploadPhoto } from '@/utils/uploadImage';
 
@@ -106,27 +107,32 @@ export function Composer({ onSend }: { onSend: (body: string, photos: UploadPhot
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', padding: spacing.small }}>
         <AttachButton icon="image-outline" label="Dodaj zdjęcia z galerii" enabled={canAdd} onPress={pickFromGallery} />
         <AttachButton icon="camera-outline" label="Zrób zdjęcie" enabled={canAdd} onPress={takePhoto} />
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          multiline
-          maxLength={MESSAGE_MAX}
-          placeholder={photos.length > 0 ? 'Dodaj podpis' : 'Napisz wiadomość'}
-          placeholderTextColor={colors.onSurfaceVariant}
-          accessibilityLabel="Treść wiadomości"
+        <GlassSurface
           style={{
             flex: 1,
-            minHeight: 48,
-            maxHeight: 132,
             marginHorizontal: spacing.small,
-            paddingHorizontal: 16,
-            paddingVertical: 12,
             borderRadius: 24,
-            fontSize: 16,
-            color: colors.onSurface,
             backgroundColor: colors.surfaceContainerHigh,
           }}
-        />
+        >
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            multiline
+            maxLength={MESSAGE_MAX}
+            placeholder={photos.length > 0 ? 'Dodaj podpis' : 'Napisz wiadomość'}
+            placeholderTextColor={colors.onSurfaceVariant}
+            accessibilityLabel="Treść wiadomości"
+            style={{
+              minHeight: 48,
+              maxHeight: 132,
+              paddingHorizontal: 16,
+              paddingVertical: 12,
+              fontSize: 16,
+              color: colors.onSurface,
+            }}
+          />
+        </GlassSurface>
         <Pressable
           disabled={!canSend}
           onPress={() => {

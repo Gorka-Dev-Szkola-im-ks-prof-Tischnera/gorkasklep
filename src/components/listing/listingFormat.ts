@@ -15,3 +15,12 @@ export const formatServerDate = (value: string) => dateFormat.format(parseServer
 
 /** Nick do pokazania; konto bez profilu go nie ma. */
 export const displayName = (username: string | null | undefined) => username || 'Użytkownik';
+
+/** Tekst zakresu, np. „Od 20 do 50 EU”. */
+export function rangeHint(min?: number | null, max?: number | null, unit?: string | null): string | undefined {
+  const suffix = unit ? ` ${unit}` : '';
+  if (min != null && max != null) return `Od ${min} do ${max}${suffix}`;
+  if (min != null) return `Minimum ${min}${suffix}`;
+  if (max != null) return `Maksimum ${max}${suffix}`;
+  return undefined;
+}

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import type { ListingSummary } from '@/api/listings';
+import { GlassSurface } from '@/components/GlassSurface';
 import { useAppTheme } from '@/theme';
 import { FavoriteButton } from './FavoriteButton';
 import { displayName, formatPrice, formatServerDate } from './listingFormat';
@@ -34,7 +35,8 @@ export function ListingTile({ listing }: { listing: ListingSummary }) {
           </Text>
         </View>
       </Pressable>
-      <View
+      <GlassSurface
+        interactive
         style={{
           position: 'absolute',
           top: 6,
@@ -45,7 +47,7 @@ export function ListingTile({ listing }: { listing: ListingSummary }) {
         }}
       >
         <FavoriteButton listing={listing} />
-      </View>
+      </GlassSurface>
     </View>
   );
 }

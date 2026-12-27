@@ -6,7 +6,8 @@ import {
   type FilterValue,
   type ListingError,
 } from '@/api/listings';
-import { rangeHint, type FilterInput } from './FilterField';
+import type { FilterInput } from './FilterField';
+import { rangeHint } from './listingFormat';
 
 export const NAME_MIN = 3;
 export const NAME_MAX = 200;
