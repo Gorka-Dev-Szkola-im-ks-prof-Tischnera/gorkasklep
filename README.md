@@ -1,6 +1,6 @@
 # Gorkasklep (nazwa tymczasowa)
 
-Aplikacja mobilna z ogłoszeniami dla społeczności szkolnej. To repozytorium zawiera klienta na system **Android** (React Native + Expo), który korzysta z osobnego backendu w FastAPI.
+Aplikacja mobilna z ogłoszeniami dla społeczności szkolnej. To repozytorium zawiera klienta na **Androida** i **iOS** (React Native + Expo), który korzysta z osobnego backendu w FastAPI.
 
 ## Spis treści
 1. [Założenia projektu](#1-założenia-projektu)
@@ -13,6 +13,9 @@ Aplikacja mobilna z ogłoszeniami dla społeczności szkolnej. To repozytorium z
    - [Uwierzytelnianie i sesje](#uwierzytelnianie-i-sesje)
    - [Plany rozwoju](#plany-rozwoju)
 4. [Wersja na iOS](#4-wersja-na-ios)
+   - [Instalacja na iPhonie](#instalacja-na-iphonie)
+   - [Różnice względem Androida](#różnice-względem-androida)
+   - [Budowanie na iOS](#budowanie-na-ios)
 5. [Panel administracyjny](#5-panel-administracyjny)
 6. [Możliwości wsparcia projektu](#6-możliwości-wsparcia-projektu)
 7. [Licencja](#7-licencja)
@@ -151,6 +154,7 @@ Przed wysłaniem zmian uruchom:
 ```bash
 npx expo lint
 npx tsc --noEmit
+npm test
 ```
 
 Nowe zależności instaluj poleceniem `npx expo install <pakiet>`, aby otrzymać wersje zgodne z SDK.
@@ -201,14 +205,66 @@ Repozytorium projektu:
 
 [gorkasklep-ios](https://youtu.be/dQw4w9WgXcQ)
 
-A tak poważnie: wersja na iPhone'a powstaje w tym repozytorium. Interfejs jest napisany w SwiftUI (`@expo/ui/swift-ui`) z Liquid Glass na iOS 26+, w plikach `.ios.tsx` obok wersji na Androida. Kod nie był jeszcze uruchamiany na urządzeniu.
+A tak poważnie: wersja na iPhone'a jest w tym repozytorium i ma wspólny kod z wersją na Androida. Interfejs jest napisany w SwiftUI (`@expo/ui/swift-ui`), a na iOS 26 i nowszych korzysta z Liquid Glass.
+
+> **To wersja eksperymentalna.** Uruchamialiśmy ją tylko na symulatorze, nie na prawdziwym iPhonie. Błędy zgłaszaj w [Issues](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/issues).
+
+**Wymagania:** iOS 16.4 lub nowszy i połączenie z internetem.
+
+### Instalacja na iPhonie
+
+Aplikacji nie ma w App Store. Plik `.ipa` z zakładki [Releases](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/releases) jest **niepodpisany**, więc iPhone nie zainstaluje go bezpośrednio. Trzeba go podpisać własnym Apple ID; wystarczy darmowe konto.
+
+Najprościej przez [Sideloadly](https://sideloadly.io) (Windows i macOS):
+
+1. Pobierz na komputer plik `gorka-market-<wersja>-unsigned.ipa`.
+2. Podłącz iPhone'a kablem i potwierdź na nim, że ufasz temu komputerowi.
+3. Przeciągnij plik `.ipa` do Sideloadly, wpisz swój Apple ID i naciśnij **Start**.
+4. Na iPhonie wejdź w **Ustawienia → Ogólne → VPN i zarządzanie urządzeniem**, wybierz swój Apple ID i zaufaj mu.
+5. Włącz **Ustawienia → Prywatność i ochrona → Tryb dewelopera** i uruchom telefon ponownie. Ta opcja pojawia się dopiero po instalacji.
+
+Podobnie działają [AltStore](https://altstore.io) i [SideStore](https://sidestore.io), które potrafią same odnawiać podpis.
+
+**Ograniczenia darmowego Apple ID:**
+
+- Podpis wygasa po **7 dniach**. Aplikacja przestaje się wtedy uruchamiać, dopóki nie podpiszesz jej ponownie. Ogłoszenia i wiadomości są na serwerze, więc nie znikną.
+- Na telefonie mogą być naraz najwyżej 3 tak zainstalowane aplikacje.
+
+Apple ID podajesz zewnętrznemu programowi, z którym nie jesteśmy związani. Jeśli wolisz nie ryzykować, użyj osobnego konta.
+
+### Różnice względem Androida
+
+Ogłoszenia, wyszukiwanie, polubione, czat ze zdjęciami, profil, blokowanie, zgłoszenia i zmiana języka są w obu wersjach. Na iOS brakuje:
+
+| | Android | iOS |
+| --- | --- | --- |
+| Powiadomienia o wiadomościach | Tak | **Nie.** Nowe wiadomości zobaczysz dopiero po otwarciu aplikacji |
+| Instalacja | Plik `.apk` prosto na telefonie | Podpisanie pliku `.ipa` na komputerze |
+| Ważność instalacji | Bez limitu | 7 dni z darmowym Apple ID |
+| Logowanie przez Google | Tak | Może nie działać po podpisaniu, bo zmienia się wtedy identyfikator aplikacji. Użyj e-maila lub GorkaAPI |
+| Kolory | Material You, z tapety telefonu | Stałe, systemowy niebieski |
+
+### Budowanie na iOS
+
+Potrzebny jest Mac z Xcode i CocoaPods.
 
 ```bash
-npx expo prebuild -p ios --clean   # wygenerowanie katalogu ios/
-npm run ios
+npx expo prebuild -p ios   # wygenerowanie albo odświeżenie katalogu ios/
+npm run ios                # symulator
 ```
 
-Powiadomienia push działają na razie tylko na Androidzie.
+`npm run ios` nie odświeża istniejącego katalogu `ios/`, więc po zmianie `app.json`, `app.config.js` lub `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` najpierw uruchom prebuild.
+
+Niepodpisany plik `.ipa` (adres backendu z `.env` zostaje w nim na stałe):
+
+```bash
+xcodebuild -workspace ios/GorkaMarket.xcworkspace -scheme GorkaMarket -configuration Release \
+  -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dist/ios \
+  CODE_SIGNING_ALLOWED=NO build
+mkdir -p dist/ipa/Payload
+cp -R dist/ios/Build/Products/Release-iphoneos/GorkaMarket.app dist/ipa/Payload/
+(cd dist/ipa && zip -qry ../gorka-market-unsigned.ipa Payload)
+```
 
 ## 5. Panel administracyjny
 
@@ -241,8 +297,8 @@ Możesz też dołączyć do naszego [serwera Discord](https://discord.gg/Je7fwYZ
 ### Jak zgłosić zmiany w kodzie
 
 1. Utwórz nową gałąź od `main` (np. `feature/nazwa-funkcji`).
-2. Wprowadź zmiany – teksty widoczne dla użytkownika piszemy po polsku.
-3. Upewnij się, że `npx expo lint` i `npx tsc --noEmit` przechodzą bez błędów.
+2. Wprowadź zmiany – teksty widoczne dla użytkownika dodaj w czterech językach w `src/i18n/messages/`.
+3. Upewnij się, że `npx expo lint`, `npx tsc --noEmit` i `npm test` przechodzą bez błędów.
 4. Otwórz Pull Request z opisem zmian.
 
 ## 7. Licencja

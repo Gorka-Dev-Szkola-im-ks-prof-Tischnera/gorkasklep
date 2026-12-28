@@ -51,7 +51,7 @@ Screens are built with `@expo/ui/jetpack-compose` (`Host`, `Column`, `Button`, `
 - Check the Expo UI SDK 58 docs before using any Compose component. The API changes often.
 
 ### iOS: SwiftUI and Liquid Glass
-- The iOS UI has been typechecked and linted only; it has not been run on a device or simulator yet.
+- The iOS app builds and starts on the simulator; it has not been tested on a physical iPhone yet.
 - A file with Compose UI has an `.ios.tsx` sibling built with `@expo/ui/swift-ui`. Metro picks it on iOS, TypeScript always resolves the base file, so both must export the same names and props. A route needs the base file to exist. When you change one, change the other.
 - **Never import `@expo/ui/jetpack-compose` or `@expo/material-symbols` at runtime from a file without an `.ios` sibling** (type-only imports are fine).
 - Logic shared by both versions lives in hooks: `useReportForm`, `useChangePasswordForm`, `useAvatarEditor`, `useCompleteProfile` (`src/hooks/`), `useAddListing`, `useEditListing`, `usePhotoPicker` (`src/components/listing/`). The `(auth)` screens and `not-verified` still duplicate their logic, so fix bugs there in both files.
