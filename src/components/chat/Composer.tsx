@@ -7,6 +7,7 @@ import Toast from 'react-native-toast-message';
 
 import { MESSAGE_MAX } from '@/api/chat';
 import { GlassSurface } from '@/components/GlassSurface';
+import { useT } from '@/i18n';
 import { spacing, useAppTheme } from '@/theme';
 import { toUploadPhoto, type UploadPhoto } from '@/utils/uploadImage';
 
@@ -17,6 +18,7 @@ const showError = (text1: string, text2?: string) => Toast.show({ type: 'error',
 
 /** Pole wiadomości z wyborem zdjęć i przyciskiem wysyłania. Zdjęcia widać przed wysłaniem, a tekst jest podpisem. */
 export function Composer({ onSend }: { onSend: (body: string, photos: UploadPhoto[]) => void }) {
+  const t = useT();
   const { colors } = useAppTheme();
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<UploadPhoto[]>([]);
@@ -34,9 +36,9 @@ export function Composer({ onSend }: { onSend: (body: string, photos: UploadPhot
       const added: UploadPhoto[] = [];
       for (const asset of result.assets.slice(0, remaining)) added.push(await toUploadPhoto(asset.uri));
       setPhotos((current) => [...current, ...added]);
-      if (result.assets.length > remaining) showError(`Można dodać maksymalnie ${MAX_PHOTOS} zdjęć.`);
+      if (result.assets.length > remaining) showError(t('photo.max', { max: MAX_PHOTOS }));
     } catch {
-      showError('Nie udało się przygotować zdjęcia', 'Wybierz inne.');
+      showError(t('photo.prepareFailed'), t('photo.chooseOther'));
     } finally {
       setProcessing(false);
     }
@@ -56,7 +58,7 @@ export function Composer({ onSend }: { onSend: (body: string, photos: UploadPhot
   const takePhoto = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      showError('Brak dostępu do aparatu', 'Zezwól na niego w ustawieniach systemu.');
+      showError(t('photo.noCamera'), t('photo.allowInSettings'));
       return;
     }
     await addPhotos(() => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 }));
@@ -76,13 +78,13 @@ export function Composer({ onSend }: { onSend: (body: string, photos: UploadPhot
               <Image
                 source={{ uri: photo.uri }}
                 contentFit="cover"
-                accessibilityLabel={`Zdjęcie ${index + 1} do wysłania`}
+                accessibilityLabel={t('photo.toSend', { number: index + 1 })}
                 style={{ width: THUMB, height: THUMB, borderRadius: 12, backgroundColor: colors.surfaceVariant }}
               />
               <Pressable
                 onPress={() => setPhotos((current) => current.filter((item) => item.uri !== photo.uri))}
                 accessibilityRole="button"
-                accessibilityLabel={`Usuń zdjęcie ${index + 1}`}
+                accessibilityLabel={t('photo.deleteNumber', { number: index + 1 })}
                 hitSlop={10}
                 style={{
                   position: 'absolute',
@@ -105,8 +107,8 @@ export function Composer({ onSend }: { onSend: (body: string, photos: UploadPhot
         </ScrollView>
       )}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', padding: spacing.small }}>
-        <AttachButton icon="image-outline" label="Dodaj zdjęcia z galerii" enabled={canAdd} onPress={pickFromGallery} />
-        <AttachButton icon="camera-outline" label="Zrób zdjęcie" enabled={canAdd} onPress={takePhoto} />
+        <AttachButton icon="image-outline" label={t('photo.fromGallery')} enabled={canAdd} onPress={pickFromGallery} />
+        <AttachButton icon="camera-outline" label={t('photo.take')} enabled={canAdd} onPress={takePhoto} />
         <GlassSurface
           style={{
             flex: 1,
@@ -120,9 +122,9 @@ export function Composer({ onSend }: { onSend: (body: string, photos: UploadPhot
             onChangeText={setText}
             multiline
             maxLength={MESSAGE_MAX}
-            placeholder={photos.length > 0 ? 'Dodaj podpis' : 'Napisz wiadomość'}
+            placeholder={photos.length > 0 ? t('chat.addCaption') : t('chat.write')}
             placeholderTextColor={colors.onSurfaceVariant}
-            accessibilityLabel="Treść wiadomości"
+            accessibilityLabel={t('chat.body')}
             style={{
               minHeight: 48,
               maxHeight: 132,
@@ -141,7 +143,7 @@ export function Composer({ onSend }: { onSend: (body: string, photos: UploadPhot
             setPhotos([]);
           }}
           accessibilityRole="button"
-          accessibilityLabel="Wyślij"
+          accessibilityLabel={t('chat.send')}
           accessibilityState={{ disabled: !canSend }}
           style={{
             width: 48,

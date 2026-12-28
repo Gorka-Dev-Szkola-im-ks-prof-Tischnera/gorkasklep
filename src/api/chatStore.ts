@@ -2,6 +2,7 @@ import { isAxiosError } from 'axios';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 
+import { translate } from '@/i18n';
 import type { UploadPhoto } from '@/utils/uploadImage';
 
 import { getErrorDetail } from './accountBlock';
@@ -222,7 +223,7 @@ export async function refreshConversations(): Promise<string | undefined> {
     return undefined;
   } catch (error) {
     if (at !== session || request !== listRequest) return undefined;
-    const message = getErrorMessage(error, 'Nie udało się pobrać rozmów');
+    const message = getErrorMessage(error, translate('chat.listFailed'));
     update({ listLoadingMore: false, listError: state.listIds ? null : message });
     return message;
   }
@@ -255,7 +256,7 @@ export async function loadMoreConversations() {
     update({ listLoadingMore: false });
   } catch (error) {
     if (at !== session || request !== listRequest) return;
-    update({ listLoadingMore: false, listMoreError: getErrorMessage(error, 'Nie udało się pobrać rozmów') });
+    update({ listLoadingMore: false, listMoreError: getErrorMessage(error, translate('chat.listFailed')) });
   }
 }
 
@@ -280,7 +281,7 @@ export async function refreshConversation(id: string): Promise<'ok' | 'missing' 
     if (at !== session) return 'error';
     if (isMissing(error)) {
       forgetConversation(id);
-      updateThread(id, { loaded: false, error: 'Nie znaleziono rozmowy.' });
+      updateThread(id, { loaded: false, error: translate('chat.notFound') });
       return 'missing';
     }
     return 'error';
@@ -405,7 +406,7 @@ async function loadLatest(id: string) {
     updateThread(id, { loaded: true, hasOlder: page.has_more });
     ingest(id, page.items);
   } catch (error) {
-    if (at === session) updateThread(id, { error: getErrorMessage(error, 'Nie udało się pobrać wiadomości') });
+    if (at === session) updateThread(id, { error: getErrorMessage(error, translate('chat.messagesFailed')) });
   } finally {
     if (at === session) loadingLatest.delete(id);
   }
@@ -478,7 +479,7 @@ export async function loadOlderMessages(id: string) {
     if (at !== session) return;
     updateThread(id, {
       loadingOlder: false,
-      olderError: getErrorMessage(error, 'Nie udało się pobrać starszych wiadomości'),
+      olderError: getErrorMessage(error, translate('chat.olderFailed')),
     });
   }
 }

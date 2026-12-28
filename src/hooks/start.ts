@@ -1,4 +1,5 @@
 import Toast from 'react-native-toast-message';
+import { translate } from '@/i18n';
 import { api, getAccessToken, getAuthStatus, refreshSession } from '../api/client';
 import { readRefreshToken } from '../api/refreshToken';
 
@@ -18,9 +19,9 @@ async function validateSession(): Promise<boolean> {
   const result = await refreshSession();
 
   if (result === 'expired' && hadRefreshToken) {
-    Toast.show({ type: 'error', text1: 'Sesja wygasła', text2: 'Zaloguj się ponownie.' });
+    Toast.show({ type: 'error', text1: translate('session.expired'), text2: translate('session.signInAgain') });
   } else if (result === 'failed') {
-    Toast.show({ type: 'error', text1: 'Brak połączenia z serwerem', text2: 'Spróbuj ponownie później.' });
+    Toast.show({ type: 'error', text1: translate('errors.offlineTitle'), text2: translate('common.tryLater') });
   }
 
   return result === 'ok';

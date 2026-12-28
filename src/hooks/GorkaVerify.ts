@@ -5,6 +5,7 @@ import { getAuthStatus, getErrorMessage } from '@/api/client';
 import { setAccountBlock } from '@/api/accountBlock';
 import { GorkaError, verifyWithGorka } from '@/auth/gorkaapi';
 import { checkAccount } from '@/hooks/useAccountCheck';
+import { translate } from '@/i18n';
 
 /**
  * Podpinanie GorkaAPI: „Zweryfikuj przez GorkaAPI” na ekranach blokady konta i „Podepnij” w ustawieniach. Po sukcesie pokazuje
@@ -41,7 +42,7 @@ export function useGorkaVerify() {
         if (err.isInfo) setInfo(err.message);
         else setError(err.message);
       } else {
-        setError(getErrorMessage(err, 'Nie udało się połączyć z GorkaAPI. Spróbuj ponownie.'));
+        setError(getErrorMessage(err, translate('gorka.connectFailed')));
       }
       return false;
     } finally {

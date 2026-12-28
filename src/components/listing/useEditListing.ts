@@ -15,6 +15,7 @@ import {
   type ListingPatch,
 } from '@/api/listings';
 import type { useListingCategories } from '@/hooks/useListingCategories';
+import { useT, type Translate } from '@/i18n';
 import type { FilterInput } from './FilterField';
 import { formatNumberInput, useListingForm, type ListingFormInitial } from './useListingForm';
 
@@ -23,15 +24,15 @@ export type EditListingProps = {
   categories: ReturnType<typeof useListingCategories>;
 };
 
-function toInitial(listing: ListingDetails): ListingFormInitial {
+function toInitial(listing: ListingDetails, t: Translate): ListingFormInitial {
   const filters: Record<number, FilterInput> = {};
   for (const { filter_id, value } of listing.filters) {
     // `range` jest w formularzu tekstem, jak w polu do wpisania.
-    filters[filter_id] = typeof value === 'number' ? formatNumberInput(value) : value;
+    filters[filter_id] = typeof value === 'number' ? formatNumberInput(value, t) : value;
   }
   return {
     name: listing.name,
-    price: formatNumberInput(listing.price),
+    price: formatNumberInput(listing.price, t),
     description: listing.description ?? '',
     categoryId: listing.category_id,
     filters,
@@ -45,7 +46,8 @@ function sameFilters(a: Record<number, FilterValue>, b: Record<number, FilterVal
 
 /** Edycja i usuwanie własnego ogłoszenia, wspólne dla Androida i iOS. */
 export function useEditListing(listing: ListingDetails, categories: EditListingProps['categories']) {
-  const [initial] = useState(() => toInitial(listing));
+  const t = useT();
+  const [initial] = useState(() => toInitial(listing, t));
   const form = useListingForm(categories.categories, initial);
   const [busy, setBusy] = useState<'saving' | 'deleting' | null>(null);
   // Do końca weryfikacji backend odrzuca edycję (409); usuwanie działa zawsze.
@@ -59,7 +61,7 @@ export function useEditListing(listing: ListingDetails, categories: EditListingP
 
   const handleNotFound = (error: unknown) => {
     if (getErrorDetail(error)?.code !== 'LISTING_NOT_FOUND') return false;
-    Toast.show({ type: 'error', text1: 'Ogłoszenie nie istnieje', text2: 'Mogło zostać usunięte.' });
+    Toast.show({ type: 'error', text1: t('listing.missing'), text2: t('listing.maybeDeleted') });
     leave();
     return true;
   };
@@ -80,7 +82,7 @@ export function useEditListing(listing: ListingDetails, categories: EditListingP
       patch.filters = values.filters;
     }
     if (Object.keys(patch).length === 0) {
-      Toast.show({ type: 'info', text1: 'Nic nie zmieniono' });
+      Toast.show({ type: 'info', text1: t('listing.nothingChanged') });
       leave();
       return;
     }
@@ -91,8 +93,8 @@ export function useEditListing(listing: ListingDetails, categories: EditListingP
       const updated = await updateListing(listing.id, patch);
       Toast.show({
         type: 'success',
-        text1: 'Zapisano zmiany',
-        text2: updated.status === 'accepted' ? undefined : 'Ogłoszenie czeka na ponowną weryfikację.',
+        text1: t('listing.saved'),
+        text2: updated.status === 'accepted' ? undefined : t('listing.reviewAgain'),
       });
       leave();
     } catch (error) {
@@ -102,12 +104,12 @@ export function useEditListing(listing: ListingDetails, categories: EditListingP
         setBeingVerified(true);
         Toast.show({
           type: 'error',
-          text1: 'Nie zapisano zmian',
-          text2: getErrorMessage(error, 'Ogłoszenie czeka na weryfikację'),
+          text1: t('listing.notSaved'),
+          text2: getErrorMessage(error, t('listing.isPending')),
         });
         return;
       }
-      const parsed = parseListingError(error, 'Nie udało się zapisać zmian');
+      const parsed = parseListingError(error, t('listing.saveFailed'));
       form.showServerError(parsed);
       if (parsed.reloadCategories) {
         const fresh = await categories.reload();
@@ -125,11 +127,11 @@ export function useEditListing(listing: ListingDetails, categories: EditListingP
     setBusy('deleting');
     try {
       await deleteListing(listing.id);
-      Toast.show({ type: 'success', text1: 'Ogłoszenie usunięte' });
+      Toast.show({ type: 'success', text1: t('listing.deleted') });
       leave();
     } catch (error) {
       if (parseAccountBlock(error) || handleNotFound(error)) return;
-      form.setGeneralError(getErrorMessage(error, 'Nie udało się usunąć ogłoszenia'));
+      form.setGeneralError(getErrorMessage(error, t('listing.deleteFailed')));
     } finally {
       lock.current = false;
       setBusy(null);
@@ -137,9 +139,9 @@ export function useEditListing(listing: ListingDetails, categories: EditListingP
   };
 
   const confirmDelete = () => {
-    Alert.alert('Usunąć ogłoszenie?', 'Ogłoszenie zostanie usunięte razem ze zdjęciami. Tego nie da się cofnąć.', [
-      { text: 'Anuluj', style: 'cancel' },
-      { text: 'Usuń', style: 'destructive', onPress: () => void remove() },
+    Alert.alert(t('listing.deleteAsk'), t('listing.deleteInfo'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: () => void remove() },
     ]);
   };
 

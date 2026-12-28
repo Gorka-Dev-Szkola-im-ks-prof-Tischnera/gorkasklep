@@ -5,11 +5,13 @@ import { Controller } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import { PasswordField } from '@/components/PasswordField';
-import { CHANGE_PASSWORD_RULES, useChangePasswordForm } from '@/hooks/useChangePasswordForm';
+import { changePasswordRules, useChangePasswordForm } from '@/hooks/useChangePasswordForm';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
 export default function ChangePasswordScreen() {
+  const t = useT();
   const router = useRouter();
   const { scheme, colors } = useAppTheme();
   const { email } = useCurrentUser();
@@ -36,32 +38,31 @@ export default function ChangePasswordScreen() {
             {passwordNotSet ? (
               <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
                 <Text color={colors.onBackground} style={typography.body}>
-                  To konto nie ma jeszcze hasła, bo zostało założone przez Google lub GorkaAPI. Możesz je ustawić
-                  przez reset hasła: wyślemy kod na Twój adres e-mail.
+                  {t('password.notSet')}
                 </Text>
                 <Text color={colors.error} style={typography.body}>
-                  Uwaga: reset hasła wylogowuje ze wszystkich urządzeń, także z tego.
+                  {t('password.resetWarning')}
                 </Text>
                 <Button
                   modifiers={[fillMaxWidth()]}
                   onClick={() => router.push({ pathname: '/settings/reset-password', params: { email: email ?? '' } })}
                 >
-                  <Text>Przejdź do resetu hasła</Text>
+                  <Text>{t('password.goToReset')}</Text>
                 </Button>
               </Column>
             ) : (
               <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
                 <Text color={colors.onSurfaceVariant} style={typography.body}>
-                  Po zmianie hasła pozostałe urządzenia zostaną wylogowane.
+                  {t('password.othersWillSignOut')}
                 </Text>
 
                 <Controller
                   control={control}
                   name="oldPassword"
-                  rules={CHANGE_PASSWORD_RULES.oldPassword}
+                  rules={changePasswordRules(t).oldPassword}
                   render={({ field }) => (
                     <PasswordField
-                      label="Obecne hasło"
+                      label={t('password.old')}
                       value={oldText}
                       autofill="current-password"
                       enabled={!isSubmitting}
@@ -77,10 +78,10 @@ export default function ChangePasswordScreen() {
                 <Controller
                   control={control}
                   name="newPassword"
-                  rules={CHANGE_PASSWORD_RULES.newPassword}
+                  rules={changePasswordRules(t).newPassword}
                   render={({ field }) => (
                     <PasswordField
-                      label="Nowe hasło"
+                      label={t('password.new')}
                       value={newText}
                       autofill="new-password"
                       enabled={!isSubmitting}
@@ -96,10 +97,10 @@ export default function ChangePasswordScreen() {
                 <Controller
                   control={control}
                   name="repeatPassword"
-                  rules={CHANGE_PASSWORD_RULES.repeatPassword}
+                  rules={changePasswordRules(t).repeatPassword}
                   render={({ field }) => (
                     <PasswordField
-                      label="Powtórz nowe hasło"
+                      label={t('password.repeatNew')}
                       value={repeatText}
                       autofill="new-password"
                       enabled={!isSubmitting}
@@ -114,7 +115,7 @@ export default function ChangePasswordScreen() {
                 {serverError && <Text color={colors.error}>{serverError}</Text>}
 
                 <Button enabled={!isSubmitting} modifiers={[fillMaxWidth()]} onClick={submit}>
-                  <Text>{isSubmitting ? 'Zapisywanie…' : 'Zmień hasło'}</Text>
+                  <Text>{isSubmitting ? t('common.saving') : t('password.change')}</Text>
                 </Button>
               </Column>
             )}

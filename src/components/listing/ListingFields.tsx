@@ -1,5 +1,6 @@
 import { Column, OutlinedTextField, Text, TextButton, useNativeState } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
+import { useT } from '@/i18n';
 import { spacing, typography, useAppTheme } from '@/theme';
 import { DropdownField } from './DropdownField';
 import { FilterField } from './FilterField';
@@ -15,6 +16,7 @@ type Props = {
 
 /** Pola ogłoszenia wspólne dla dodawania i edycji. Renderuj wewnątrz `Host` (w `Column`). */
 export function ListingFields({ form, enabled, categoriesLoading, categoriesError, onReloadCategories }: Props) {
+  const t = useT();
   const { colors } = useAppTheme();
   const { errors } = form;
   // Pola są niekontrolowane; wartości początkowe (np. przy edycji) podajemy raz.
@@ -34,7 +36,7 @@ export function ListingFields({ form, enabled, categoriesLoading, categoriesErro
         keyboardOptions={{ capitalization: 'sentences', imeAction: 'next' }}
         onValueChange={form.setName}
       >
-        <OutlinedTextField.Label><Text>Tytuł ogłoszenia</Text></OutlinedTextField.Label>
+        <OutlinedTextField.Label><Text>{t('listing.title')}</Text></OutlinedTextField.Label>
         <OutlinedTextField.SupportingText>
           <Text color={errors.name ? colors.error : colors.onSurfaceVariant}>
             {errors.name ?? `${form.name.length}/${NAME_MAX}`}
@@ -51,7 +53,7 @@ export function ListingFields({ form, enabled, categoriesLoading, categoriesErro
         keyboardOptions={{ keyboardType: 'decimal', imeAction: 'next' }}
         onValueChange={form.setPrice}
       >
-        <OutlinedTextField.Label><Text>Cena</Text></OutlinedTextField.Label>
+        <OutlinedTextField.Label><Text>{t('listing.price')}</Text></OutlinedTextField.Label>
         <OutlinedTextField.Suffix><Text>zł</Text></OutlinedTextField.Suffix>
         {errors.price && (
           <OutlinedTextField.SupportingText>
@@ -69,25 +71,25 @@ export function ListingFields({ form, enabled, categoriesLoading, categoriesErro
         return (
           <DropdownField
             key={level.parent?.id ?? 'root'}
-            label={index === 0 ? 'Kategoria' : 'Podkategoria'}
+            label={index === 0 ? t('listing.category') : t('listing.subcategory')}
             options={level.options.map((category) => ({ value: category.id, label: category.name }))}
             selectedLabel={form.nodes[index]?.name ?? ''}
             onSelect={(id) => form.selectCategory(index, id)}
             enabled={enabled && !categoriesLoading}
             error={levelError}
-            hint={index === 0 && categoriesLoading ? 'Ładowanie kategorii…' : undefined}
+            hint={index === 0 && categoriesLoading ? t('listing.categoriesLoading') : undefined}
           />
         );
       })}
       {categoriesError && !categoriesLoading && (
         <TextButton onClick={onReloadCategories}>
-          <Text>Pobierz kategorie ponownie</Text>
+          <Text>{t('listing.categoriesReload')}</Text>
         </TextButton>
       )}
 
       {form.filters.length > 0 && (
         <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
-          <Text style={typography.body}>Szczegóły (opcjonalnie)</Text>
+          <Text style={typography.body}>{t('listing.detailsOptional')}</Text>
           {form.filters.map((filter) => (
             <FilterField
               key={filter.id}
@@ -112,7 +114,7 @@ export function ListingFields({ form, enabled, categoriesLoading, categoriesErro
         keyboardOptions={{ capitalization: 'sentences' }}
         onValueChange={form.setDescription}
       >
-        <OutlinedTextField.Label><Text>Opis (opcjonalnie)</Text></OutlinedTextField.Label>
+        <OutlinedTextField.Label><Text>{t('listing.descriptionOptional')}</Text></OutlinedTextField.Label>
         <OutlinedTextField.SupportingText>
           <Text color={errors.description ? colors.error : colors.onSurfaceVariant}>
             {errors.description ?? `${form.description.length}/${DESCRIPTION_MAX}`}

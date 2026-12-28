@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getErrorMessage } from '@/api/client';
 import { fetchCategories, type Category } from '@/api/listings';
+import { translate } from '@/i18n';
 
 /** Drzewo kategorii z GET /api/listing/categories (z krótkim cache). */
 export function useListingCategories() {
@@ -17,7 +18,7 @@ export function useListingCategories() {
           return data;
         })
         .catch((err: unknown) => {
-          setError(getErrorMessage(err, 'Nie udało się pobrać kategorii'));
+          setError(getErrorMessage(err, translate('listing.categoriesFailed')));
           return undefined;
         })
         .finally(() => setLoading(false)),

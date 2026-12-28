@@ -1,29 +1,37 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { MaterialColors } from '@expo/ui/jetpack-compose';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ComponentProps } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { api, getErrorMessage } from '@/api/client';
 import { ActionButton } from '@/components/ActionButton';
+import { translate, useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 
 type Device = {
   id: string;
   device_name: string | null;
-  device_type: 'android' | 'ios' | string | null;
+  /** Np. „android”, „ios”, „windows”; pełna lista w `DEVICE_ICONS`. */
+  device_type: string | null;
   is_this_device: boolean;
   is_logged_out: boolean;
 };
 
+// Typ podaje urządzenie przy logowaniu: aplikacja wysyła `Platform.OS`, a panel administracyjny nazwę systemu.
+const DEVICE_ICONS: Record<string, ComponentProps<typeof Ionicons>['name']> = {
+  android: 'logo-android',
+  ios: 'logo-apple',
+  apple: 'logo-apple',
+  mac: 'logo-apple',
+  macos: 'logo-apple',
+  windows: 'logo-windows',
+  linux: 'logo-tux',
+  web: 'globe-outline',
+};
+
 function DeviceIcon({ type, color }: { type: string | null; color: string }) {
-  const name =
-    type === 'android'
-      ? 'logo-android'
-      : type === 'ios' || type === 'apple' || type === 'macos'
-        ? 'logo-apple'
-        : 'help-circle-outline';
-  return <Ionicons name={name} size={28} color={color} />;
+  return <Ionicons name={DEVICE_ICONS[type?.toLowerCase() ?? ''] ?? 'help-circle-outline'} size={28} color={color} />;
 }
 
 function DeviceListItem({
@@ -35,6 +43,7 @@ function DeviceListItem({
   colors: MaterialColors;
   onLogout: (deviceId: string) => void;
 }) {
+  const t = useT();
   const isThis = device.is_this_device;
 
   return (
@@ -63,17 +72,17 @@ function DeviceListItem({
             color: isThis ? colors.onPrimaryContainer : colors.onSurface,
           }}
         >
-          {device.device_name ?? 'Nieznane urządzenie'}
+          {device.device_name ?? t('devices.unknown')}
         </Text>
         {isThis && (
-          <Text style={{ fontSize: 12, color: colors.onPrimaryContainer }}>To urządzenie</Text>
+          <Text style={{ fontSize: 12, color: colors.onPrimaryContainer }}>{t('devices.this')}</Text>
         )}
       </View>
 
       {!isThis && (
         <ActionButton
           enabled={!device.is_logged_out}
-          label={device.is_logged_out ? 'Wylogowano' : 'Wyloguj'}
+          label={device.is_logged_out ? t('devices.signedOut') : t('devices.signOut')}
           onPress={() => onLogout(device.id)}
         />
       )}
@@ -82,6 +91,7 @@ function DeviceListItem({
 }
 
 export default function DevicesScreen() {
+  const t = useT();
   const { colors } = useAppTheme();
   const [devices, setDevices] = useState<Device[]>([]);
 
@@ -101,8 +111,8 @@ export default function DevicesScreen() {
         .catch((error) => {
           Toast.show({
             type: 'error',
-            text1: 'Nie udało się pobrać urządzeń',
-            text2: getErrorMessage(error, 'Spróbuj ponownie'),
+            text1: translate('devices.loadFailed'),
+            text2: getErrorMessage(error, translate('common.retry')),
           });
         });
       return () => {
@@ -119,8 +129,8 @@ export default function DevicesScreen() {
     } catch (error) {
       Toast.show({
         type: 'error',
-        text1: 'Nie udało się wylogować urządzenia',
-        text2: getErrorMessage(error, 'Spróbuj ponownie'),
+        text1: t('devices.signOutFailed'),
+        text2: getErrorMessage(error, t('common.retry')),
       });
     }
   }

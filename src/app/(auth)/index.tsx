@@ -7,9 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GorkaButton } from '@/components/GorkaButton';
 import { useGorkaAuth } from '@/hooks/GorkaLogin';
 import { useGoogleAuth } from '@/hooks/GoogleLogin';
+import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
 export default function Menu() {
+  const t = useT();
   const router = useRouter();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -41,7 +43,7 @@ export default function Menu() {
               Gorka Market
             </Text>
             <Text color={colors.onSurfaceVariant} style={typography.body}>
-              Zaloguj się lub utwórz konto.
+              {t('auth.welcome')}
             </Text>
           </Column>
         </Host>
@@ -51,10 +53,10 @@ export default function Menu() {
         <Host matchContents={{ vertical: true }} colorScheme={scheme}>
           <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
             <Button onClick={() => router.push('/login')} modifiers={[fillMaxWidth()]}>
-              <Text>Zaloguj się</Text>
+              <Text>{t('auth.signIn')}</Text>
             </Button>
             <OutlinedButton onClick={() => router.push('/register')} modifiers={[fillMaxWidth()]}>
-              <Text>Zarejestruj się</Text>
+              <Text>{t('auth.signUp')}</Text>
             </OutlinedButton>
             <GorkaButton onPress={() => void gorka.signIn()} busy={gorka.isLoading} disabled={isLoading} />
           </Column>
@@ -78,7 +80,7 @@ export default function Menu() {
         >
           <FontAwesome5 name="google" size={18} color={colors.onBackground} />
           <RNText style={{ color: colors.primary, fontSize: 14 }}>
-            Zaloguj się przez Google
+            {t('auth.googleSignIn')}
           </RNText>
         </Pressable>
         {(gorka.error || gorka.info) && (

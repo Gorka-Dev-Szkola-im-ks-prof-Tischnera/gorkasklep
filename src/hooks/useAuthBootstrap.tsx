@@ -2,6 +2,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useSyncExternalStore } from 'react';
 import Toast from 'react-native-toast-message';
 
+import { translate } from '@/i18n';
 import { type AuthStatus, getAuthStatus, setAuthStatus, subscribeAuth } from '../api/client';
 import Startup from './start';
 
@@ -22,7 +23,7 @@ export function useAuthBootstrap(): AuthStatus {
         if (!ok && getAuthStatus() === 'unknown') setAuthStatus('signedOut');
       })
       .catch(() => {
-        Toast.show({ type: 'error', text1: 'Nie udało się przywrócić sesji', text2: 'Zaloguj się ponownie.' });
+        Toast.show({ type: 'error', text1: translate('session.restoreFailed'), text2: translate('session.signInAgain') });
         setAuthStatus('signedOut');
       });
   }, []);

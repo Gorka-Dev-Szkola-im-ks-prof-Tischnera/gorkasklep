@@ -12,10 +12,10 @@ import { GorkaButton } from '@/components/GorkaButton';
 import { useGorkaVerify } from '@/hooks/GorkaVerify';
 import { checkAccount } from '@/hooks/useAccountCheck';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useT } from '@/i18n';
+import { serverMessage } from '@/i18n/serverMessage';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 import { DISCORD_URL, openExternalLink } from '@/utils/externalLinks';
-
-const DEFAULT_MESSAGE = 'Konto nie zostało jeszcze zweryfikowane.';
 
 type ReloadInfo = 'unchanged' | 'error' | null;
 
@@ -24,6 +24,7 @@ type ReloadInfo = 'unchanged' | 'error' | null;
 // Gdy /api/user/me odpowie 200, guard sam wróci do zakładek (przy innym kodzie blokady przełączy
 // na jego ekran, np. profil po `uncreated_account`).
 export default function NotVerified() {
+  const t = useT();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const block = useSyncExternalStore(subscribeAccountBlock, getAccountBlock);
@@ -60,18 +61,17 @@ export default function NotVerified() {
           <Column verticalArrangement={{ spacedBy: spacing.small }} modifiers={[fillMaxWidth()]}>
             {avatarUrl && <Avatar uri={mediaUrl(avatarUrl)} size={72} />}
             <Text color={colors.onBackground} style={typography.screenTitle}>
-              Konto czeka na weryfikację
+              {t('verify.waiting')}
             </Text>
             <Text color={colors.onSurfaceVariant} style={typography.body}>
-              {block?.message || DEFAULT_MESSAGE}
+              {block?.message ? serverMessage(block.message, t) : t('verify.notVerified')}
             </Text>
             <Text color={colors.onSurfaceVariant} style={typography.body}>
-              Zweryfikuj konto przez GorkaAPI albo na naszym serwerze Discord: wyślij tam zrzut ekranu z aplikacji
-              Librus. Gdy administracja potwierdzi konto, naciśnij „Przeładuj ponownie”.
+              {t('verify.howTo')}
             </Text>
             {info === 'unchanged' && (
               <Text color={colors.error} style={typography.body}>
-                Nic się nie zmieniło. Konto nadal nie jest zweryfikowane.
+                {t('verify.unchanged')}
               </Text>
             )}
             {(gorka.error || gorka.info) && (
@@ -81,7 +81,7 @@ export default function NotVerified() {
             )}
             {info === 'error' && (
               <Text color={colors.error} style={typography.body}>
-                Nie udało się sprawdzić konta. Sprawdź połączenie i spróbuj ponownie.
+                {t('verify.checkFailed')}
               </Text>
             )}
           </Column>
@@ -92,7 +92,7 @@ export default function NotVerified() {
         <Host matchContents={{ vertical: true }} colorScheme={scheme}>
           <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
             <GorkaButton
-              label="Zweryfikuj przez GorkaAPI"
+              label={t('verify.gorka')}
               onPress={() => void gorka.verify()}
               busy={gorka.isLoading}
               disabled={checking}
@@ -102,13 +102,13 @@ export default function NotVerified() {
               onClick={() => void openExternalLink(DISCORD_URL)}
               modifiers={[fillMaxWidth()]}
             >
-              <Text>Zweryfikuj na Discordzie</Text>
+              <Text>{t('verify.discord')}</Text>
             </OutlinedButton>
             <Button enabled={!busy} onClick={() => void reload()} modifiers={[fillMaxWidth()]}>
-              <Text>{checking ? 'Sprawdzanie…' : 'Przeładuj ponownie'}</Text>
+              <Text>{checking ? t('verify.checking') : t('verify.reload')}</Text>
             </Button>
             <OutlinedButton enabled={!busy} onClick={() => void signOut()} modifiers={[fillMaxWidth()]}>
-              <Text>Wyloguj się</Text>
+              <Text>{t('auth.signOut')}</Text>
             </OutlinedButton>
           </Column>
         </Host>

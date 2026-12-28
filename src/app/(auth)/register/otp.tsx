@@ -8,6 +8,7 @@ import {
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { API_URL, api, getErrorMessage } from '@/api/client';
+import { useT } from '@/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -19,6 +20,7 @@ import {
 } from '@/theme';
 
 export default function OTP() {
+  const t = useT();
   const { email: loginParam } = useLocalSearchParams<{
     email?: string | string[];
   }>();
@@ -36,17 +38,17 @@ export default function OTP() {
     const code = otpCode.get().trim();
 
     if (!login) {
-      Alert.alert('Brak danych', 'Brakuje adresu e-mail.');
+      Alert.alert(t('auth.dataMissing'), t('auth.emailMissingText'));
       return;
     }
 
     if (!/^[0-9]{6}$/.test(code)) {
-      Alert.alert('Nieprawidłowy kod', 'Wpisz dokładnie 6 cyfr.');
+      Alert.alert(t('auth.codeInvalid'), t('auth.codeSixDigits'));
       return;
     }
 
     if (!API_URL) {
-      Alert.alert('Błąd konfiguracji', 'Brak EXPO_PUBLIC_API_URL.');
+      Alert.alert(t('errors.config'), t('errors.noApiUrl'));
       return;
     }
 
@@ -58,12 +60,12 @@ export default function OTP() {
         code,
       });
 
-      Alert.alert('Gotowe', 'Kod OTP został zweryfikowany.');
+      Alert.alert(t('common.done'), t('auth.emailConfirmed'));
       // Rejestracja i OTP schodzą ze stosu, żeby „wstecz” z logowania nie wracało do kodu.
       router.dismissAll();
       router.push('/login');
     } catch (error) {
-      Alert.alert('Błąd weryfikacji OTP', getErrorMessage(error, 'Nie udało się zweryfikować kodu'));
+      Alert.alert(t('auth.otpError'), getErrorMessage(error, t('auth.verifyCodeFailed')));
     } finally {
       setIsSubmitting(false);
     }
@@ -94,14 +96,14 @@ export default function OTP() {
               style={typography.screenTitle}
               color={colors.onBackground}
             >
-              Potwierdź e-mail
+              {t('auth.confirmEmail')}
             </Text>
 
             <Text
               style={typography.body}
               color={colors.onSurfaceVariant}
             >
-              Wpisz 6-cyfrowy kod wysłany na adres
+              {t('auth.codeSentToLabel')}
             </Text>
 
             <Text
@@ -114,7 +116,7 @@ export default function OTP() {
               style={typography.body}
               color={colors.onSurfaceVariant}
             >
-              Jeśli nie otrzymałeś kodu, sprawdź folder SPAM lub spróbuj ponownie.
+              {t('auth.codeNotReceived')}
             </Text>
           </Column>
 
@@ -126,7 +128,7 @@ export default function OTP() {
             modifiers={[fillMaxWidth()]}
           >
             <OutlinedTextField.Label>
-              <Text>Kod weryfikacyjny</Text>
+              <Text>{t('auth.code')}</Text>
             </OutlinedTextField.Label>
           </OutlinedTextField>
 
@@ -136,7 +138,7 @@ export default function OTP() {
             modifiers={[fillMaxWidth()]}
           >
             <Text style={typography.body}>
-              {isSubmitting ? 'Weryfikowanie…' : 'Potwierdź kod'}
+              {isSubmitting ? t('auth.verifying') : t('auth.confirmCode')}
             </Text>
           </Button>
         </Column>

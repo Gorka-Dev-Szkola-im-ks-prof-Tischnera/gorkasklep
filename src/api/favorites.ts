@@ -1,5 +1,6 @@
 import Toast from 'react-native-toast-message';
 
+import { translate } from '@/i18n';
 import { getErrorDetail, parseAccountBlock } from './accountBlock';
 import { api, getAuthStatus, getErrorMessage, subscribeAuth } from './client';
 
@@ -91,11 +92,11 @@ function sendFavorite(id: string, favorite: boolean) {
 function showError(error: unknown, target: boolean) {
   // Blokada konta ma własny ekran (interceptor w client.ts).
   if (parseAccountBlock(error)) return;
-  const text1 = target ? 'Nie udało się polubić ogłoszenia' : 'Nie udało się usunąć polubienia';
+  const text1 = target ? translate('favorites.addFailed') : translate('favorites.removeFailed');
   const text2 =
     getErrorDetail(error)?.code === 'LISTING_NOT_FOUND'
-      ? 'Ogłoszenie nie jest już dostępne.'
-      : getErrorMessage(error, 'Spróbuj ponownie');
+      ? translate('listing.gone')
+      : getErrorMessage(error, translate('common.retry'));
   Toast.show({ type: 'error', text1, text2 });
 }
 

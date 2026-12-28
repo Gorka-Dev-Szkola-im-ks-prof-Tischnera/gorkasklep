@@ -5,11 +5,13 @@ import type { Conversation } from '@/api/chat';
 import { parseServerDate } from '@/api/listings';
 import { displayName } from '@/components/listing/listingFormat';
 import { UserAvatar } from '@/components/UserAvatar';
+import { useT } from '@/i18n';
 import { spacing, useAppTheme } from '@/theme';
 import { formatListTime, messagePreview } from './chatFormat';
 
 /** Rozmowa na liście „Wiadomości”. */
 export function ConversationRow({ conversation }: { conversation: Conversation }) {
+  const t = useT();
   const { colors } = useAppTheme();
   const { other_user: other, listing, last_message: last, unread_count: unread } = conversation;
   const isUnread = unread > 0;
@@ -33,10 +35,10 @@ export function ConversationRow({ conversation }: { conversation: Conversation }
             numberOfLines={1}
             style={{ flex: 1, fontSize: 16, fontWeight: isUnread ? '700' : '600', color: colors.onBackground }}
           >
-            {displayName(other.username)}
+            {displayName(other.username, t)}
           </Text>
           <Text style={{ fontSize: 12, color: isUnread ? colors.primary : colors.onSurfaceVariant }}>
-            {formatListTime(parseServerDate(last.created_at))}
+            {formatListTime(parseServerDate(last.created_at), t)}
           </Text>
         </View>
         <Text numberOfLines={1} style={{ fontSize: 13, color: colors.onSurfaceVariant }}>
@@ -52,8 +54,8 @@ export function ConversationRow({ conversation }: { conversation: Conversation }
               color: isUnread ? colors.onBackground : colors.onSurfaceVariant,
             }}
           >
-            {last.is_mine ? 'Ty: ' : ''}
-            {messagePreview(last)}
+            {last.is_mine ? `${t('chat.you')} ` : ''}
+            {messagePreview(last, t)}
           </Text>
           {isUnread && (
             <View
@@ -69,7 +71,7 @@ export function ConversationRow({ conversation }: { conversation: Conversation }
             >
               <Text
                 allowFontScaling={false}
-                accessibilityLabel={`Nieprzeczytane: ${unread}`}
+                accessibilityLabel={t('chat.unread', { count: unread })}
                 style={{ fontSize: 12, fontWeight: '700', color: colors.onPrimary }}
               >
                 {unread > 99 ? '99+' : unread}

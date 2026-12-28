@@ -2,6 +2,7 @@ import { RNHostView } from '@expo/ui/swift-ui';
 import { Image } from 'expo-image';
 import type { ComponentProps } from 'react';
 
+import { useT } from '@/i18n';
 import type { GorkaButton as AndroidGorkaButton } from './GorkaButton';
 import { FormButton } from './swiftui';
 
@@ -12,14 +13,15 @@ const MARK_HEIGHT = (MARK_WIDTH * 245) / 220;
 /** Szklany przycisk z logo GorkaAPI. Renderuj go wewnątrz `Host`. */
 export function GorkaButton({
   onPress,
-  label = 'Zaloguj przez GorkaAPI',
+  label,
   busy = false,
   disabled = false,
 }: ComponentProps<typeof AndroidGorkaButton>) {
+  const t = useT();
   return (
     <FormButton
       kind="glass"
-      label={label}
+      label={label ?? t('auth.gorkaSignIn')}
       busy={busy}
       enabled={!busy && !disabled}
       onPress={onPress}

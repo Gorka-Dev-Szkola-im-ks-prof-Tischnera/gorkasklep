@@ -5,8 +5,10 @@ import { Alert } from 'react-native';
 
 import { API_URL, api, getErrorMessage } from '@/api/client';
 import { FormActions, FormButton, FormScreen, FormTextField, Note } from '@/components/swiftui';
+import { useT } from '@/i18n';
 
 export default function OTP() {
+  const t = useT();
   const params = useLocalSearchParams<{ email?: string | string[] }>();
   const email = Array.isArray(params.email) ? params.email[0] : params.email;
   const router = useRouter();
@@ -22,23 +24,23 @@ export default function OTP() {
     const code = text.trim();
     setServerError(null);
     if (!/^[0-9]{6}$/.test(code)) {
-      setCodeError('Wpisz dokładnie 6 cyfr');
+      setCodeError(t('auth.codeSixDigits'));
       return;
     }
     if (!email || !API_URL) {
-      setServerError(email ? 'Brak adresu API (EXPO_PUBLIC_API_URL).' : 'Brakuje adresu e-mail.');
+      setServerError(email ? t('errors.noApiUrl') : t('auth.emailMissingText'));
       return;
     }
     lock.current = true;
     setIsSubmitting(true);
     try {
       await api.post('/api/auth/verify-email', { email, code });
-      Alert.alert('Gotowe', 'Adres e-mail został potwierdzony. Możesz się zalogować.');
+      Alert.alert(t('common.done'), t('auth.emailConfirmed'));
       // Rejestracja i OTP schodzą ze stosu, żeby „wstecz” z logowania nie wracało do kodu.
       router.dismissAll();
       router.push('/login');
     } catch (error) {
-      setServerError(getErrorMessage(error, 'Nie udało się zweryfikować kodu'));
+      setServerError(getErrorMessage(error, t('auth.verifyCodeFailed')));
     } finally {
       lock.current = false;
       setIsSubmitting(false);
@@ -48,15 +50,15 @@ export default function OTP() {
   return (
     <FormScreen>
       <Section
-        title="Potwierdź e-mail"
+        title={t('auth.confirmEmail')}
         footer={
           <Note>
-            {`Wpisz 6-cyfrowy kod wysłany na adres ${email ?? ''}. Jeśli go nie widzisz, sprawdź folder SPAM.`}
+            {t('auth.codeEnterSentTo', { email: email ?? '' })}
           </Note>
         }
       >
         <FormTextField
-          label="Kod weryfikacyjny"
+          label={t('auth.code')}
           keyboard="numeric"
           contentType="oneTimeCode"
           capitalization="never"
@@ -71,7 +73,7 @@ export default function OTP() {
       </Section>
       <FormActions error={serverError}>
         <FormButton
-          label={isSubmitting ? 'Weryfikowanie…' : 'Potwierdź kod'}
+          label={isSubmitting ? t('auth.verifying') : t('auth.confirmCode')}
           busy={isSubmitting}
           enabled={!isSubmitting}
           onPress={() => void verify()}

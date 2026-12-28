@@ -11,11 +11,13 @@ import { MoreMenu } from '@/components/MoreMenu';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { usePagedListings } from '@/hooks/usePagedListings';
 import { usePublicProfile } from '@/hooks/usePublicProfile';
+import { useT } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';
 import { changeBlock, confirmBlock } from '@/utils/confirmBlock';
 
 /** Profil autora i jego ogłoszenia. `username` i `avatar` to dane znane już z ogłoszenia. */
 export default function UserProfileScreen() {
+  const t = useT();
   const params = useLocalSearchParams<{ userId: string; username?: string; avatar?: string }>();
   const { userId } = params;
   const { colors } = useAppTheme();
@@ -27,9 +29,9 @@ export default function UserProfileScreen() {
   if (missing) {
     return (
       <CenteredMessage
-        message="Nie znaleziono użytkownika. Konto mogło zostać usunięte."
+        message={t('profile.missing')}
         action={{
-          label: 'Wróć',
+          label: t('common.back'),
           onPress: () => {
             if (router.canGoBack()) router.back();
             else router.replace('/');
@@ -46,7 +48,7 @@ export default function UserProfileScreen() {
   const unblock = () => void changeBlock(userId, false);
   const actions = [
     {
-      label: 'Zgłoś',
+      label: t('report.title'),
       onPress: () =>
         router.push({
           pathname: '/report',
@@ -60,10 +62,10 @@ export default function UserProfileScreen() {
         }),
     },
     isBlocked
-      ? { label: 'Odblokuj', onPress: unblock }
+      ? { label: t('block.unblock'), onPress: unblock }
       : {
-          label: 'Zablokuj',
-          onPress: () => confirmBlock({ userId, name: displayName(username) }),
+          label: t('block.block'),
+          onPress: () => confirmBlock({ userId, name: displayName(username, t) }),
         },
   ];
 
@@ -73,33 +75,33 @@ export default function UserProfileScreen() {
         <UserAvatar path={avatar} username={username} size={80} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '600', color: colors.onBackground }}>
-            {displayName(username)}
+            {displayName(username, t)}
           </Text>
           {profile?.class_name && (
-            <Text style={{ fontSize: 15, color: colors.onSurfaceVariant }}>Klasa {profile.class_name}</Text>
+            <Text style={{ fontSize: 15, color: colors.onSurfaceVariant }}>{t('profile.classValue', { name: profile.class_name })}</Text>
           )}
           {profile && (
             <Text style={{ fontSize: 15, color: colors.onSurfaceVariant }}>
-              W aplikacji od: {formatServerMonth(profile.created_at)}
+              {t('profile.memberSince', { date: formatServerMonth(profile.created_at, t) })}
             </Text>
           )}
         </View>
       </View>
       {isBlocked && (
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={{ flex: 1, color: colors.onSurfaceVariant }}>Zablokowano tę osobę</Text>
-          <ActionButton variant="text" label="Odblokuj" onPress={unblock} />
+          <Text style={{ flex: 1, color: colors.onSurfaceVariant }}>{t('block.youBlocked')}</Text>
+          <ActionButton variant="text" label={t('block.unblock')} onPress={unblock} />
         </View>
       )}
       {/* Gdy lista też się nie wczytała, wystarczy jeden komunikat pod nagłówkiem. */}
       {error && !profile && !listings.error && (
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ flex: 1, color: colors.error }}>{error}</Text>
-          <ActionButton variant="text" label="Spróbuj ponownie" onPress={() => void reload()} />
+          <ActionButton variant="text" label={t('common.retry')} onPress={() => void reload()} />
         </View>
       )}
       <Text accessibilityRole="header" style={{ fontSize: 16, fontWeight: '600', color: colors.onBackground }}>
-        Ogłoszenia
+        {t('listing.listings')}
       </Text>
     </View>
   );
@@ -125,7 +127,7 @@ export default function UserProfileScreen() {
           loading ? (
             <ActivityIndicator style={{ padding: spacing.large }} color={colors.primary} />
           ) : (
-            <CenteredMessage message="Ten użytkownik nie ma aktywnych ogłoszeń" />
+            <CenteredMessage message={t('profile.noListings')} />
           )
         }
       />

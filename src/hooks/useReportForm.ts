@@ -5,18 +5,20 @@ import Toast from 'react-native-toast-message';
 import { parseAccountBlock } from '@/api/accountBlock';
 import { getReportErrorMessage, sendReport, type ReportReason, type ReportTarget } from '@/api/moderation';
 import { displayName } from '@/components/listing/listingFormat';
+import { useT, type PlainMessageKey } from '@/i18n';
 import { confirmBlock } from '@/utils/confirmBlock';
 
 export type ReportParams = { type: ReportTarget; id: string; userId?: string; username?: string };
 
-export const REPORT_INTRO: Record<ReportTarget, string> = {
-  user: 'Dlaczego zgłaszasz tę osobę?',
-  listing: 'Dlaczego zgłaszasz to ogłoszenie?',
-  conversation: 'Dlaczego zgłaszasz tę rozmowę?',
+export const REPORT_INTRO: Record<ReportTarget, PlainMessageKey> = {
+  user: 'report.whyUser',
+  listing: 'report.whyListing',
+  conversation: 'report.whyConversation',
 };
 
 /** Stan i wysyłka zgłoszenia, wspólne dla Androida i iOS (src/app/report). */
 export function useReportForm({ type, id, userId, username }: ReportParams) {
+  const t = useT();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -27,11 +29,11 @@ export function useReportForm({ type, id, userId, username }: ReportParams) {
   const submit = async () => {
     if (lock.current) return;
     if (!reason) {
-      setError('Wybierz powód zgłoszenia.');
+      setError(t('report.reasonRequired'));
       return;
     }
     if (needsDescription && !description.trim()) {
-      setError('Opisz powód zgłoszenia.');
+      setError(t('report.descriptionRequired'));
       return;
     }
     lock.current = true;
@@ -39,15 +41,15 @@ export function useReportForm({ type, id, userId, username }: ReportParams) {
     setError(null);
     try {
       const message = await sendReport({ type, id }, reason, description);
-      Toast.show({ type: 'success', text1: 'Zgłoszenie wysłane', text2: message });
+      Toast.show({ type: 'success', text1: t('report.sent'), text2: message });
       if (router.canGoBack()) router.back();
       else router.replace('/');
       if (userId) {
         confirmBlock({
           userId,
-          name: displayName(username),
-          title: `Zablokować też: ${displayName(username)}?`,
-          cancelLabel: 'Nie teraz',
+          name: displayName(username, t),
+          title: t('block.askToo', { name: displayName(username, t) }),
+          cancelLabel: t('block.notNow'),
         });
       }
     } catch (err) {

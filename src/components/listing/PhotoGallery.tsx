@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mediaUrl, type ListingDetails } from '@/api/listings';
 import { GlassSurface } from '@/components/GlassSurface';
+import { useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 
 type Photos = ListingDetails['images'];
@@ -56,6 +57,7 @@ function PhotoPager({ images, width, height, fit, index, onIndexChange, onPress 
   onIndexChange: (index: number) => void;
   onPress?: () => void;
 }) {
+  const t = useT();
   const { colors } = useAppTheme();
   return (
     <FlatList
@@ -68,7 +70,7 @@ function PhotoPager({ images, width, height, fit, index, onIndexChange, onPress 
       getItemLayout={(_, position) => ({ length: width, offset: width * position, index: position })}
       onMomentumScrollEnd={(event) => onIndexChange(Math.round(event.nativeEvent.contentOffset.x / width))}
       renderItem={({ item, index: position }) => {
-        const label = `Zdjęcie ${position + 1} z ${images.length}`;
+        const label = t('photo.numberOf', { number: position + 1, count: images.length });
         const photo = (
           <Image
             source={{ uri: mediaUrl(item.url) }}
@@ -112,6 +114,7 @@ function Counter({ index, count, bottom = 16 }: { index: number; count: number; 
 }
 
 function FullscreenPhotos({ images, startIndex, onClose }: { images: Photos; startIndex: number; onClose: () => void }) {
+  const t = useT();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(startIndex);
@@ -132,7 +135,7 @@ function FullscreenPhotos({ images, startIndex, onClose }: { images: Photos; sta
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Zamknij zdjęcia"
+          accessibilityLabel={t('photo.closeAll')}
           style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
         >
           <Ionicons name="close" size={24} color="white" />

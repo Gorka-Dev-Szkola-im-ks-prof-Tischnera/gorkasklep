@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Die App benötigt Zugriff auf deine Fotos, damit du sie zu einer Anzeige, deinem Profil oder einer Nachricht hinzufügen kannst.",
+    "NSCameraUsageDescription": "Die App benötigt Zugriff auf die Kamera, damit du ein Foto für eine Anzeige oder eine Nachricht aufnehmen kannst."
+  }
+}

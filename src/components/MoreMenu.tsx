@@ -2,12 +2,14 @@ import MoreVert from '@expo/material-symbols/more_vert.xml';
 import { DropdownMenu, DropdownMenuItem, Host, Icon, IconButton, Text } from '@expo/ui/jetpack-compose';
 import { useState } from 'react';
 
+import { useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 
 export type MenuAction = { label: string; onPress: () => void };
 
 /** Menu „⋯” do nagłówka ekranu. */
 export function MoreMenu({ actions }: { actions: MenuAction[] }) {
+  const t = useT();
   const { scheme, colors } = useAppTheme();
   const [open, setOpen] = useState(false);
   return (
@@ -15,7 +17,7 @@ export function MoreMenu({ actions }: { actions: MenuAction[] }) {
       <DropdownMenu expanded={open} onDismissRequest={() => setOpen(false)}>
         <DropdownMenu.Trigger>
           <IconButton onClick={() => setOpen(true)}>
-            <Icon source={MoreVert} size={24} tint={colors.onBackground} contentDescription="Więcej opcji" />
+            <Icon source={MoreVert} size={24} tint={colors.onBackground} contentDescription={t('common.moreOptions')} />
           </IconButton>
         </DropdownMenu.Trigger>
         <DropdownMenu.Items>

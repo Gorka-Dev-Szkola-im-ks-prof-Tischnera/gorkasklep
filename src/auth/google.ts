@@ -7,6 +7,7 @@ import {
 import { Platform } from 'react-native';
 
 import { getErrorMessage } from '@/api/client';
+import { translate } from '@/i18n';
 
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 // Osobny klient OAuth typu iOS; app.config.js rejestruje z niego schemat URL powrotu.
@@ -18,10 +19,10 @@ let configured = false;
 function ensureConfigured() {
   if (configured) return;
   if (!GOOGLE_WEB_CLIENT_ID) {
-    throw new Error('Logowanie przez Google jest niedostępne (brak EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID).');
+    throw new Error(translate('google.unavailable'));
   }
   if (Platform.OS === 'ios' && !GOOGLE_IOS_CLIENT_ID) {
-    throw new Error('Logowanie przez Google nie jest jeszcze dostępne na iPhonie (brak EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID).');
+    throw new Error(translate('google.unavailableIos'));
   }
   GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, iosClientId: GOOGLE_IOS_CLIENT_ID });
   configured = true;
@@ -39,7 +40,7 @@ export async function getGoogleIdToken({ chooseAccount = false } = {}): Promise<
   try {
     const result = await GoogleSignin.signIn();
     if (!isSuccessResponse(result)) return null;
-    if (!result.data.idToken) throw new Error('Google nie zwróciło ID Token');
+    if (!result.data.idToken) throw new Error(translate('google.noToken'));
     return result.data.idToken;
   } catch (err) {
     if (isErrorWithCode(err) && err.code === statusCodes.SIGN_IN_CANCELLED) return null;
@@ -59,8 +60,8 @@ export async function forgetGoogleAccount(): Promise<void> {
 
 export function getGoogleErrorMessage(error: unknown, fallback: string): string {
   if (isErrorWithCode(error)) {
-    if (error.code === statusCodes.IN_PROGRESS) return 'Logowanie już trwa';
-    if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) return 'Usługi Google Play są niedostępne';
+    if (error.code === statusCodes.IN_PROGRESS) return translate('google.inProgress');
+    if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) return translate('google.noPlayServices');
   }
   return getErrorMessage(error, fallback);
 }

@@ -1,6 +1,8 @@
 import { CircularProgressIndicator, Image, OutlinedButton, Spacer, Text } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth, size, width } from '@expo/ui/jetpack-compose/modifiers';
 
+import { useT } from '@/i18n';
+
 // gorka-mark.png ma 220×245; skalujemy proporcjonalnie, bez zmian w samym logo.
 const MARK_WIDTH = 18;
 const MARK_HEIGHT = (MARK_WIDTH * 245) / 220;
@@ -15,7 +17,8 @@ type Props = {
 };
 
 /** Zwykły Material 3 OutlinedButton z logo GorkaAPI. Renderuj go wewnątrz `<Host>`. */
-export function GorkaButton({ onPress, label = 'Zaloguj przez GorkaAPI', busy = false, disabled = false }: Props) {
+export function GorkaButton({ onPress, label, busy = false, disabled = false }: Props) {
+  const t = useT();
   return (
     <OutlinedButton enabled={!busy && !disabled} onClick={onPress} modifiers={[fillMaxWidth()]}>
       {busy ? (
@@ -28,7 +31,7 @@ export function GorkaButton({ onPress, label = 'Zaloguj przez GorkaAPI', busy = 
         />
       )}
       <Spacer modifiers={[width(8)]} />
-      <Text>{label}</Text>
+      <Text>{label ?? t('auth.gorkaSignIn')}</Text>
     </OutlinedButton>
   );
 }

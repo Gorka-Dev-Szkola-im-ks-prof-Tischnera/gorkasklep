@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { REPORT_DESCRIPTION_MAX, REPORT_REASONS } from '@/api/moderation';
 import { REPORT_INTRO, useReportForm, type ReportParams } from '@/hooks/useReportForm';
+import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
 /**
@@ -29,6 +30,7 @@ import { layout, spacing, typography, useAppTheme } from '@/theme';
  * można zaproponować blokadę (osoba jeszcze niezablokowana).
  */
 export default function ReportScreen() {
+  const t = useT();
   const { type, id, userId, username } = useLocalSearchParams<ReportParams>();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -42,10 +44,10 @@ export default function ReportScreen() {
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={layout.screenContent}>
           <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
             <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
-              <Text color={colors.onBackground} style={typography.body}>{REPORT_INTRO[type]}</Text>
+              <Text color={colors.onBackground} style={typography.body}>{t(REPORT_INTRO[type])}</Text>
               {type === 'conversation' && (
                 <Text color={colors.onSurfaceVariant}>
-                  Administracja zobaczy wiadomości z tej rozmowy wysłane do tej pory.
+                  {t('report.adminsSee')}
                 </Text>
               )}
 
@@ -66,7 +68,7 @@ export default function ReportScreen() {
                   >
                     <RadioButton selected={option.value === reason} />
                     <Text color={colors.onBackground} style={typography.body} modifiers={[padding(12, 0, 0, 0)]}>
-                      {option.label}
+                      {t(option.labelKey)}
                     </Text>
                   </Row>
                 ))}
@@ -83,7 +85,7 @@ export default function ReportScreen() {
                 onValueChange={setDescription}
               >
                 <OutlinedTextField.Label>
-                  <Text>{needsDescription ? 'Opis' : 'Opis (opcjonalnie)'}</Text>
+                  <Text>{needsDescription ? t('listing.description') : t('listing.descriptionOptional')}</Text>
                 </OutlinedTextField.Label>
                 <OutlinedTextField.SupportingText>
                   <Text color={colors.onSurfaceVariant}>{`${description.length}/${REPORT_DESCRIPTION_MAX}`}</Text>
@@ -93,7 +95,7 @@ export default function ReportScreen() {
               {error && <Text color={colors.error}>{error}</Text>}
               {sending && <LinearProgressIndicator modifiers={[fillMaxWidth()]} />}
               <Button enabled={!sending} modifiers={[fillMaxWidth()]} onClick={() => void submit()}>
-                <Text>{sending ? 'Wysyłanie…' : 'Wyślij zgłoszenie'}</Text>
+                <Text>{sending ? t('common.sending') : t('report.send')}</Text>
               </Button>
             </Column>
           </Host>

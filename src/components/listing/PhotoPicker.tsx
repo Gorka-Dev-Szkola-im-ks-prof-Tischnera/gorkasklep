@@ -23,6 +23,7 @@ import {
   weight,
   width,
 } from '@expo/ui/jetpack-compose/modifiers';
+import { useT } from '@/i18n';
 import { spacing, typography, useAppTheme } from '@/theme';
 import { MAX_PHOTOS, usePhotoPicker, type PhotoPickerProps } from './usePhotoPicker';
 
@@ -30,6 +31,7 @@ const THUMB = 120;
 
 /** Wybór zdjęć z galerii lub aparatu, miniatury z usuwaniem i zmianą kolejności. Renderuj w `Host`. */
 export function PhotoPicker({ photos, onChange, error, photoErrors, enabled }: PhotoPickerProps) {
+  const t = useT();
   const { colors } = useAppTheme();
   const { processing, pickError, editable, canAdd, pickFromGallery, takePhoto, move, remove } =
     usePhotoPicker(photos, onChange, enabled);
@@ -38,9 +40,9 @@ export function PhotoPicker({ photos, onChange, error, photoErrors, enabled }: P
   return (
     <Column verticalArrangement={{ spacedBy: spacing.small }} modifiers={[fillMaxWidth()]}>
       <Text style={typography.body} color={error ? colors.error : colors.onSurface}>
-        {`Zdjęcia (${photos.length}/${MAX_PHOTOS})`}
+        {t('photo.count', { count: photos.length, max: MAX_PHOTOS })}
       </Text>
-      <Text color={colors.onSurfaceVariant}>Pierwsze zdjęcie będzie zdjęciem głównym.</Text>
+      <Text color={colors.onSurfaceVariant}>{t('photo.firstIsMain')}</Text>
 
       {photos.length > 0 && (
         <Row horizontalArrangement={{ spacedBy: spacing.small }} modifiers={[fillMaxWidth(), horizontalScroll()]}>
@@ -51,7 +53,7 @@ export function PhotoPicker({ photos, onChange, error, photoErrors, enabled }: P
                 <Image
                   source={{ uri: photo.uri }}
                   contentScale="crop"
-                  contentDescription={`Zdjęcie ${index + 1}`}
+                  contentDescription={t('photo.number', { number: index + 1 })}
                   modifiers={[
                     size(THUMB, THUMB),
                     clip(Shapes.RoundedCorner(12)),
@@ -60,16 +62,16 @@ export function PhotoPicker({ photos, onChange, error, photoErrors, enabled }: P
                 />
                 <Row verticalAlignment="center">
                   <IconButton enabled={editable && index > 0} onClick={() => move(index, index - 1)}>
-                    <Icon source={ChevronLeft} size={24} contentDescription="Przesuń w lewo" />
+                    <Icon source={ChevronLeft} size={24} contentDescription={t('photo.moveLeft')} />
                   </IconButton>
                   <IconButton enabled={editable} onClick={() => remove(photo.key)}>
-                    <Icon source={Close} size={24} contentDescription="Usuń zdjęcie" />
+                    <Icon source={Close} size={24} contentDescription={t('photo.delete')} />
                   </IconButton>
                   <IconButton enabled={editable && index < photos.length - 1} onClick={() => move(index, index + 1)}>
-                    <Icon source={ChevronRight} size={24} contentDescription="Przesuń w prawo" />
+                    <Icon source={ChevronRight} size={24} contentDescription={t('photo.moveRight')} />
                   </IconButton>
                 </Row>
-                {index === 0 && <Text color={colors.primary}>Główne</Text>}
+                {index === 0 && <Text color={colors.primary}>{t('photo.main')}</Text>}
                 {photoError && <Text color={colors.error}>{photoError}</Text>}
               </Column>
             );
@@ -82,11 +84,11 @@ export function PhotoPicker({ photos, onChange, error, photoErrors, enabled }: P
       <Row horizontalArrangement={{ spacedBy: spacing.small }} modifiers={[fillMaxWidth()]}>
         <OutlinedButton enabled={canAdd} modifiers={[weight(1)]} onClick={() => void pickFromGallery()}>
           <Icon source={AddPhoto} size={18} />
-          <Text>Galeria</Text>
+          <Text>{t('photo.gallery')}</Text>
         </OutlinedButton>
         <OutlinedButton enabled={canAdd} modifiers={[weight(1)]} onClick={() => void takePhoto()}>
           <Icon source={PhotoCamera} size={18} />
-          <Text>Aparat</Text>
+          <Text>{t('photo.camera')}</Text>
         </OutlinedButton>
       </Row>
 

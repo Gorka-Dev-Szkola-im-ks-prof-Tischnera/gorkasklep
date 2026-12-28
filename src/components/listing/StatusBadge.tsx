@@ -2,23 +2,25 @@ import type { MaterialColors } from '@expo/ui/jetpack-compose';
 import { Text } from 'react-native';
 
 import type { ListingStatus } from '@/api/listings';
+import { useT, type Translate } from '@/i18n';
 import { useAppTheme } from '@/theme';
 
-function badgeStyle(status: ListingStatus, colors: MaterialColors) {
+function badgeStyle(status: ListingStatus, colors: MaterialColors, t: Translate) {
   switch (status) {
     case 'accepted':
-      return { label: 'Opublikowane', background: colors.primaryContainer, color: colors.onPrimaryContainer };
+      return { label: t('listing.published'), background: colors.primaryContainer, color: colors.onPrimaryContainer };
     case 'rejected':
-      return { label: 'Odrzucone', background: colors.errorContainer, color: colors.onErrorContainer };
+      return { label: t('listing.rejected'), background: colors.errorContainer, color: colors.onErrorContainer };
     default:
-      return { label: 'Czeka na weryfikację', background: colors.tertiaryContainer, color: colors.onTertiaryContainer };
+      return { label: t('listing.pending'), background: colors.tertiaryContainer, color: colors.onTertiaryContainer };
   }
 }
 
 /** Status weryfikacji własnego ogłoszenia. */
 export function StatusBadge({ status }: { status: ListingStatus }) {
+  const t = useT();
   const { colors } = useAppTheme();
-  const badge = badgeStyle(status, colors);
+  const badge = badgeStyle(status, colors, t);
   return (
     <Text
       style={{

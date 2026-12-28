@@ -3,11 +3,13 @@ import { accessibilityLabel } from '@expo/ui/swift-ui/modifiers';
 import { Image } from 'expo-image';
 import type { ComponentProps } from 'react';
 
+import { useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 import type { Avatar as AndroidAvatar } from './Avatar';
 
 /** Okrągłe zdjęcie profilowe. Renderuj wewnątrz `Host`. */
 export function Avatar({ uri, size }: ComponentProps<typeof AndroidAvatar>) {
+  const t = useT();
   const { colors } = useAppTheme();
   if (!uri) {
     return (
@@ -15,7 +17,7 @@ export function Avatar({ uri, size }: ComponentProps<typeof AndroidAvatar>) {
         systemName="person.crop.circle.fill"
         size={size}
         color={colors.outline}
-        modifiers={[accessibilityLabel('Domyślny awatar')]}
+        modifiers={[accessibilityLabel(t('profile.defaultAvatar'))]}
       />
     );
   }
@@ -26,7 +28,7 @@ export function Avatar({ uri, size }: ComponentProps<typeof AndroidAvatar>) {
         key={uri}
         source={{ uri }}
         contentFit="cover"
-        accessibilityLabel="Zdjęcie profilowe"
+        accessibilityLabel={t('profile.photo')}
         style={{ width: size, height: size, borderRadius: size / 2 }}
       />
     </RNHostView>

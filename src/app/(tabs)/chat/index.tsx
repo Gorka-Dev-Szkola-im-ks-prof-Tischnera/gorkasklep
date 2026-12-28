@@ -6,9 +6,11 @@ import { loadMoreConversations, refreshConversations, refreshUnread, retryConver
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { ConversationRow } from '@/components/chat/ConversationRow';
 import { useConversationList } from '@/hooks/useChat';
+import { useT } from '@/i18n';
 import { layout, useAppTheme } from '@/theme';
 
 export default function ConversationsScreen() {
+  const t = useT();
   const { colors } = useAppTheme();
   const { items, loading, error, loadingMore, moreError } = useConversationList();
   const [refreshing, setRefreshing] = useState(false);
@@ -20,14 +22,14 @@ export default function ConversationsScreen() {
     setRefreshing(false);
     // Bez wczytanej listy błąd jest na środku ekranu.
     if (message && items.length > 0) {
-      Toast.show({ type: 'error', text1: 'Nie udało się odświeżyć rozmów', text2: message });
+      Toast.show({ type: 'error', text1: t('chat.refreshFailed'), text2: message });
     }
   };
 
-  let empty = <CenteredMessage message="Nie masz jeszcze żadnych wiadomości. Napisz do kogoś z ekranu ogłoszenia." />;
+  let empty = <CenteredMessage message={t('chat.none')} />;
   if (error) {
     empty = (
-      <CenteredMessage isError message={error} action={{ label: 'Spróbuj ponownie', onPress: retryConversations }} />
+      <CenteredMessage isError message={error} action={{ label: t('common.retry'), onPress: retryConversations }} />
     );
   } else if (loading) {
     empty = <ActivityIndicator style={{ padding: 24 }} color={colors.primary} />;
@@ -38,7 +40,7 @@ export default function ConversationsScreen() {
     footer = (
       <Pressable onPress={() => void loadMoreConversations()} accessibilityRole="button" style={{ padding: 16 }}>
         <Text style={{ textAlign: 'center', color: colors.error }}>{moreError}</Text>
-        <Text style={{ textAlign: 'center', fontWeight: '600', color: colors.primary }}>Spróbuj ponownie</Text>
+        <Text style={{ textAlign: 'center', fontWeight: '600', color: colors.primary }}>{t('common.retry')}</Text>
       </Pressable>
     );
   } else if (loadingMore) {

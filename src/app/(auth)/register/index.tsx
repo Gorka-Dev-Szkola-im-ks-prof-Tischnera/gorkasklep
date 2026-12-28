@@ -7,6 +7,7 @@ import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '@/api/client';
+import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
 
@@ -18,6 +19,7 @@ type RegisterValues = {
 };
 
 export default function RegisterScreen() {
+  const t = useT();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export default function RegisterScreen() {
   const onSubmit: SubmitHandler<RegisterValues> = async ({ email, password }) => {
     setServerError(null);
     if (!API_URL) {
-      setServerError('Brak adresu API (EXPO_PUBLIC_API_URL).');
+      setServerError(t('errors.noApiUrl'));
       return;
     }
 
@@ -65,7 +67,7 @@ export default function RegisterScreen() {
         goToOtp();
         return;
       }
-      setServerError(getErrorMessage(error, 'Błąd rejestracji'));
+      setServerError(getErrorMessage(error, t('auth.signUpFailed')));
     }
   };
 
@@ -76,50 +78,50 @@ export default function RegisterScreen() {
           <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
             <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
               {submitted ? (
-                <Text color={colors.onBackground} style={typography.body}>Dane rejestracji zostały wysłane.</Text>
+                <Text color={colors.onBackground} style={typography.body}>{t('auth.registerSent')}</Text>
               ) : (
                 <>
-                  <Text color={colors.onSurfaceVariant} style={typography.body}>Wpisz dane nowego konta.</Text>
+                  <Text color={colors.onSurfaceVariant} style={typography.body}>{t('auth.enterNewDetails')}</Text>
                   <Controller control={control} name="email"
                   rules={{
-                    required: 'Podaj email',
+                    required: t('auth.emailRequired'),
                     pattern: {
                       value: EMAIL_PATTERN,
-                      message: 'Podaj poprawny adres email',
+                      message: t('auth.emailInvalid'),
                       },
                     }}
                     render={({ field }) => (
                       <OutlinedTextField singleLine isError={!!errors.email} modifiers={[fillMaxWidth()]}
                         keyboardOptions={{ keyboardType: 'email', capitalization: 'none', autoCorrectEnabled: false, imeAction: 'next' }}
                         onValueChange={field.onChange} onFocusChanged={handleFocus('email', field.onBlur)}>
-                        <OutlinedTextField.Label><Text>Email</Text></OutlinedTextField.Label>
+                        <OutlinedTextField.Label><Text>{t('auth.email')}</Text></OutlinedTextField.Label>
                         {errors.email && <OutlinedTextField.SupportingText><Text color={colors.error}>{errors.email.message}</Text></OutlinedTextField.SupportingText>}
                       </OutlinedTextField>
                     )} />
                   <Controller control={control} name="password"
-                    rules={{ required: 'Podaj hasło', minLength: { value: 8, message: 'Minimum 8 znaków' } }}
+                    rules={{ required: t('auth.passwordRequired'), minLength: { value: 8, message: t('password.min', { min: 8 }) } }}
                     render={({ field }) => (
                       <OutlinedTextField singleLine isError={!!errors.password} modifiers={[fillMaxWidth()]} visualTransformation="password"
                         keyboardOptions={{ keyboardType: 'password', capitalization: 'none', autoCorrectEnabled: false, imeAction: 'next' }}
                         onValueChange={field.onChange} onFocusChanged={handleFocus('password', field.onBlur)}>
-                        <OutlinedTextField.Label><Text>Hasło</Text></OutlinedTextField.Label>
+                        <OutlinedTextField.Label><Text>{t('auth.password')}</Text></OutlinedTextField.Label>
                         {errors.password && <OutlinedTextField.SupportingText><Text color={colors.error}>{errors.password.message}</Text></OutlinedTextField.SupportingText>}
                       </OutlinedTextField>
                     )} />
                   <Controller control={control} name="confirmPassword"
-                    rules={{ required: 'Potwierdź hasło', validate: value => value === getValues('password') || 'Hasła nie są takie same' }}
+                    rules={{ required: t('auth.confirmPassword'), validate: value => value === getValues('password') || t('password.mismatch') }}
                     render={({ field }) => (
                       <OutlinedTextField singleLine isError={!!errors.confirmPassword} modifiers={[fillMaxWidth()]} visualTransformation="password"
                         keyboardOptions={{ keyboardType: 'password', capitalization: 'none', autoCorrectEnabled: false, imeAction: 'done' }}
                         keyboardActions={{ onDone: () => handleSubmit(onSubmit)() }}
                         onValueChange={field.onChange} onFocusChanged={handleFocus('confirmPassword', field.onBlur)}>
-                        <OutlinedTextField.Label><Text>Powtórz hasło</Text></OutlinedTextField.Label>
+                        <OutlinedTextField.Label><Text>{t('auth.repeatPassword')}</Text></OutlinedTextField.Label>
                         {errors.confirmPassword && <OutlinedTextField.SupportingText><Text color={colors.error}>{errors.confirmPassword.message}</Text></OutlinedTextField.SupportingText>}
                       </OutlinedTextField>
                     )} />
                   {serverError && <Text color={colors.error}>{serverError}</Text>}
                   <Button enabled={!isSubmitting} modifiers={[fillMaxWidth()]} onClick={handleSubmit(onSubmit)}>
-                    <Text>{isSubmitting ? 'Wysyłanie…' : 'Zarejestruj się'}</Text>
+                    <Text>{isSubmitting ? t('common.sending') : t('auth.signUp')}</Text>
                   </Button>
                 </>
               )}

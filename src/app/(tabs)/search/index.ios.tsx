@@ -6,12 +6,14 @@ import { CenteredMessage } from '@/components/CenteredMessage';
 import { ListingList } from '@/components/listing/ListingList';
 import { usePagedListings } from '@/hooks/usePagedListings';
 import { clearSearchFilters, countActiveFilters, useSearchCriteria } from '@/hooks/useSearchCriteria';
+import { useT } from '@/i18n';
 
 const SEARCH_DELAY_MS = 350;
 const QUERY_MAX = 100;
 
 /** Wyniki wyszukiwania; pole tekstowe jest systemowe (na iOS 26+ przy pasku zakładek). */
 export default function SearchScreen() {
+  const t = useT();
   const criteria = useSearchCriteria();
   const activeFilters = countActiveFilters(criteria);
   const searchBar = useRef<SearchBarCommands>(null);
@@ -36,26 +38,26 @@ export default function SearchScreen() {
     searchNow('');
   };
 
-  const clearFilters = { label: 'Wyczyść filtry', onPress: clearSearchFilters };
-  const clearQuery = { label: 'Wyczyść wyszukiwanie', onPress: clearText };
-  let empty = <CenteredMessage message="Nie ma jeszcze żadnych ogłoszeń." />;
+  const clearFilters = { label: t('search.clearFilters'), onPress: clearSearchFilters };
+  const clearQuery = { label: t('search.clearSearch'), onPress: clearText };
+  let empty = <CenteredMessage message={t('listing.none')} />;
   if (activeFilters > 0) {
     empty = (
       <CenteredMessage
-        message="Brak ogłoszeń spełniających te kryteria."
+        message={t('search.noMatch')}
         action={clearFilters}
         secondaryAction={query ? clearQuery : undefined}
       />
     );
   } else if (query) {
-    empty = <CenteredMessage message={`Brak wyników dla „${query}”.`} action={clearQuery} />;
+    empty = <CenteredMessage message={t('search.noResults', { query })} action={clearQuery} />;
   }
 
   return (
     <>
       <Stack.SearchBar
         ref={searchBar}
-        placeholder="Szukaj ogłoszeń"
+        placeholder={t('search.find')}
         autoCapitalize="none"
         hideWhenScrolling={false}
         onChangeText={(event) => onTextChange(event.nativeEvent.text)}
@@ -65,7 +67,7 @@ export default function SearchScreen() {
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           icon={activeFilters > 0 ? 'line.3.horizontal.decrease.circle.fill' : 'line.3.horizontal.decrease'}
-          accessibilityLabel={activeFilters > 0 ? `Filtry, aktywne: ${activeFilters}` : 'Filtry'}
+          accessibilityLabel={activeFilters > 0 ? `Filtry, aktywne: ${activeFilters}` : t('nav.filters')}
           onPress={() => router.push('/search/filters')}
         />
       </Stack.Toolbar>

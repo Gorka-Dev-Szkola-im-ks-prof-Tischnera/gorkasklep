@@ -39,6 +39,7 @@ import {
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
 
+import { useT } from '@/i18n';
 import { layout, useAppTheme } from '@/theme';
 
 // Klocki SwiftUI dla ekranów `.ios.tsx`. Importuj ten plik tylko z plików `.ios.tsx`: na Androidzie
@@ -191,6 +192,7 @@ export function FormTextField({
   capitalization = 'sentences',
   onDone,
 }: FormTextFieldProps) {
+  const t = useT();
   const { colors } = useAppTheme();
   const ownText = useNativeState(initialValue);
   const [visible, setVisible] = useState(false);
@@ -231,7 +233,7 @@ export function FormTextField({
         {secure && (
           <Button
             onPress={() => setVisible(!visible)}
-            modifiers={[buttonStyle('borderless'), accessibilityLabel(visible ? 'Ukryj hasło' : 'Pokaż hasło')]}
+            modifiers={[buttonStyle('borderless'), accessibilityLabel(visible ? t('password.hide') : t('password.show'))]}
           >
             <Image systemName={visible ? 'eye.slash' : 'eye'} color={colors.onSurfaceVariant} />
           </Button>

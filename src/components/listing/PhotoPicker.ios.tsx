@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { NavigationRow, Supporting } from '@/components/swiftui';
+import { useT } from '@/i18n';
 import { spacing, useAppTheme } from '@/theme';
 import { MAX_PHOTOS, usePhotoPicker, type PhotoPickerProps } from './usePhotoPicker';
 
@@ -12,14 +13,15 @@ const THUMB = 120;
 
 /** Sekcja ze zdjęciami ogłoszenia: galeria, aparat, usuwanie i kolejność. Renderuj w `Form`. */
 export function PhotoPicker({ photos, onChange, error, photoErrors, enabled }: PhotoPickerProps) {
+  const t = useT();
   const { colors } = useAppTheme();
   const { processing, pickError, editable, canAdd, pickFromGallery, takePhoto, move, remove } =
     usePhotoPicker(photos, onChange, enabled);
 
   return (
     <Section
-      title={`Zdjęcia (${photos.length}/${MAX_PHOTOS})`}
-      footer={<Supporting error={pickError ?? error} hint="Pierwsze zdjęcie będzie zdjęciem głównym." />}
+      title={t('photo.count', { count: photos.length, max: MAX_PHOTOS })}
+      footer={<Supporting error={pickError ?? error} hint={t('photo.firstIsMain')} />}
     >
       {photos.length > 0 && (
         <RNHostView matchContents={{ vertical: true }}>
@@ -31,7 +33,7 @@ export function PhotoPicker({ photos, onChange, error, photoErrors, enabled }: P
                   <Image
                     source={{ uri: photo.uri }}
                     contentFit="cover"
-                    accessibilityLabel={`Zdjęcie ${index + 1}`}
+                    accessibilityLabel={t('photo.number', { number: index + 1 })}
                     style={{
                       width: THUMB,
                       height: THUMB,
@@ -43,19 +45,19 @@ export function PhotoPicker({ photos, onChange, error, photoErrors, enabled }: P
                   <View style={{ flexDirection: 'row' }}>
                     <PhotoAction
                       icon="chevron-back"
-                      label="Przesuń w lewo"
+                      label={t('photo.moveLeft')}
                       enabled={editable && index > 0}
                       onPress={() => move(index, index - 1)}
                     />
-                    <PhotoAction icon="trash-outline" label="Usuń zdjęcie" enabled={editable} onPress={() => remove(photo.key)} />
+                    <PhotoAction icon="trash-outline" label={t('photo.delete')} enabled={editable} onPress={() => remove(photo.key)} />
                     <PhotoAction
                       icon="chevron-forward"
-                      label="Przesuń w prawo"
+                      label={t('photo.moveRight')}
                       enabled={editable && index < photos.length - 1}
                       onPress={() => move(index, index + 1)}
                     />
                   </View>
-                  {index === 0 && <Text style={{ textAlign: 'center', fontSize: 13, color: colors.primary }}>Główne</Text>}
+                  {index === 0 && <Text style={{ textAlign: 'center', fontSize: 13, color: colors.primary }}>{t('photo.main')}</Text>}
                   {photoError && <Text style={{ fontSize: 13, color: colors.error }}>{photoError}</Text>}
                 </View>
               );
@@ -65,12 +67,12 @@ export function PhotoPicker({ photos, onChange, error, photoErrors, enabled }: P
       )}
       {processing && <ProgressView />}
       <NavigationRow
-        title="Wybierz z galerii"
+        title={t('photo.chooseGallery')}
         systemImage="photo.on.rectangle"
         enabled={canAdd}
         onPress={() => void pickFromGallery()}
       />
-      <NavigationRow title="Zrób zdjęcie" systemImage="camera" enabled={canAdd} onPress={() => void takePhoto()} />
+      <NavigationRow title={t('photo.take')} systemImage="camera" enabled={canAdd} onPress={() => void takePhoto()} />
     </Section>
   );
 }

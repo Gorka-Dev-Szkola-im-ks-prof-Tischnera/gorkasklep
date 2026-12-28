@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native
 import type { Message } from '@/api/chat';
 import { discardMessage, getSentPhoto, retryMessage, type OutgoingMessage, type Thread } from '@/api/chatStore';
 import { parseServerDate } from '@/api/listings';
+import { useT, type Translate } from '@/i18n';
 import { spacing, useAppTheme } from '@/theme';
 import { CHAT_PHOTO_WIDTH, ChatPhoto, type ChatPhotoSource } from './ChatPhoto';
 import { formatDay, formatTime, isSameDay } from './chatFormat';
@@ -28,7 +29,7 @@ function toPhoto({ image, is_mine, client_id }: Message): ChatPhotoSource | null
   return { uri: local ?? image.url, width: image.width, height: image.height };
 }
 
-function toItems(messages: Message[], outbox: OutgoingMessage[], otherLastReadId: number): Item[] {
+function toItems(messages: Message[], outbox: OutgoingMessage[], otherLastReadId: number, t: Translate): Item[] {
   const lastMine = messages.findLast((message) => message.is_mine);
   const items: Item[] = [
     ...messages.map((message) => ({
@@ -42,8 +43,8 @@ function toItems(messages: Message[], outbox: OutgoingMessage[], otherLastReadId
       receipt:
         message === lastMine && outbox.length === 0
           ? message.id <= otherLastReadId
-            ? 'Przeczytane'
-            : 'Wysłano'
+            ? t('chat.read')
+            : t('chat.sent')
           : null,
       outgoing: null,
     })),
@@ -60,7 +61,7 @@ function toItems(messages: Message[], outbox: OutgoingMessage[], otherLastReadId
   ];
   return items.map((item, index) => {
     const previous = items[index - 1];
-    return previous && isSameDay(previous.date, item.date) ? item : { ...item, day: formatDay(item.date) };
+    return previous && isSameDay(previous.date, item.date) ? item : { ...item, day: formatDay(item.date, t) };
   });
 }
 
@@ -68,15 +69,16 @@ type Props = { thread: Thread; otherLastReadId: number; onLoadOlder: () => void 
 
 /** Wiadomości od dołu; starsze doładowują się przy przewijaniu w górę. */
 export function MessageList({ thread, otherLastReadId, onLoadOlder }: Props) {
+  const t = useT();
   const { colors } = useAppTheme();
-  const items = toItems(thread.messages, thread.outbox, otherLastReadId).reverse();
+  const items = toItems(thread.messages, thread.outbox, otherLastReadId, t).reverse();
 
   let older: ReactElement | undefined;
   if (thread.olderError) {
     older = (
       <Pressable onPress={onLoadOlder} accessibilityRole="button" style={{ padding: 16 }}>
         <Text style={{ textAlign: 'center', color: colors.error }}>{thread.olderError}</Text>
-        <Text style={{ textAlign: 'center', fontWeight: '600', color: colors.primary }}>Spróbuj ponownie</Text>
+        <Text style={{ textAlign: 'center', fontWeight: '600', color: colors.primary }}>{t('common.retry')}</Text>
       </Pressable>
     );
   } else if (thread.loadingOlder) {
@@ -103,6 +105,7 @@ export function MessageList({ thread, otherLastReadId, onLoadOlder }: Props) {
 }
 
 function MessageBubble({ item }: { item: Item }) {
+  const t = useT();
   const { colors } = useAppTheme();
   const { outgoing } = item;
   const failed = outgoing?.status === 'failed';
@@ -141,28 +144,28 @@ function MessageBubble({ item }: { item: Item }) {
               </Text>
             )}
             <Text style={{ alignSelf: 'flex-end', fontSize: 11, color: textColor, opacity: 0.7 }}>
-              {formatTime(item.date)}
+              {formatTime(item.date, t)}
             </Text>
           </View>
         </View>
         {(outgoing?.status === 'sending' || item.receipt) && (
           <Text style={{ fontSize: 12, paddingHorizontal: 4, color: colors.onSurfaceVariant }}>
-            {item.receipt ?? 'Wysyłanie…'}
+            {item.receipt ?? t('common.sending')}
           </Text>
         )}
         {outgoing && failed && (
           <View style={{ alignItems: 'flex-end', maxWidth: '82%', paddingHorizontal: 4 }}>
             <View style={{ flexDirection: 'row', gap: 16 }}>
               <Pressable onPress={() => retryMessage(outgoing.clientId)} accessibilityRole="button" hitSlop={10}>
-                <Text style={{ fontSize: 13, fontWeight: '600', color: colors.error }}>Nie wysłano. Ponów</Text>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: colors.error }}>{t('chat.notSent')}</Text>
               </Pressable>
               <Pressable
                 onPress={() => discardMessage(outgoing.clientId)}
                 accessibilityRole="button"
-                accessibilityLabel="Usuń niewysłaną wiadomość"
+                accessibilityLabel={t('chat.discard')}
                 hitSlop={10}
               >
-                <Text style={{ fontSize: 13, color: colors.onSurfaceVariant }}>Usuń</Text>
+                <Text style={{ fontSize: 13, color: colors.onSurfaceVariant }}>{t('common.delete')}</Text>
               </Pressable>
             </View>
             {outgoing.error && (

@@ -4,10 +4,12 @@ import { Controller } from 'react-hook-form';
 
 import { PasswordField } from '@/components/PasswordField';
 import { FormActions, FormButton, FormScreen, Note } from '@/components/swiftui';
-import { CHANGE_PASSWORD_RULES, useChangePasswordForm } from '@/hooks/useChangePasswordForm';
+import { changePasswordRules, useChangePasswordForm } from '@/hooks/useChangePasswordForm';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useT } from '@/i18n';
 
 export default function ChangePasswordScreen() {
+  const t = useT();
   const router = useRouter();
   const { email } = useCurrentUser();
 
@@ -26,13 +28,13 @@ export default function ChangePasswordScreen() {
       <FormScreen>
         <Section>
           <Note tone="normal">
-            To konto nie ma jeszcze hasła, bo zostało założone przez Google lub GorkaAPI. Możesz je ustawić przez reset hasła: wyślemy kod na Twój adres e-mail.
+            {t('password.notSet')}
           </Note>
-          <Note tone="error">Uwaga: reset hasła wylogowuje ze wszystkich urządzeń, także z tego.</Note>
+          <Note tone="error">{t('password.resetWarning')}</Note>
         </Section>
         <FormActions>
           <FormButton
-            label="Przejdź do resetu hasła"
+            label={t('password.goToReset')}
             onPress={() => router.push({ pathname: '/settings/reset-password', params: { email: email ?? '' } })}
           />
         </FormActions>
@@ -46,10 +48,10 @@ export default function ChangePasswordScreen() {
         <Controller
           control={control}
           name="oldPassword"
-          rules={CHANGE_PASSWORD_RULES.oldPassword}
+          rules={changePasswordRules(t).oldPassword}
           render={({ field }) => (
             <PasswordField
-              label="Obecne hasło"
+              label={t('password.old')}
               value={oldText}
               autofill="current-password"
               enabled={!isSubmitting}
@@ -63,14 +65,14 @@ export default function ChangePasswordScreen() {
           )}
         />
       </Section>
-      <Section footer={<Note>Po zmianie hasła pozostałe urządzenia zostaną wylogowane.</Note>}>
+      <Section footer={<Note>{t('password.othersWillSignOut')}</Note>}>
         <Controller
           control={control}
           name="newPassword"
-          rules={CHANGE_PASSWORD_RULES.newPassword}
+          rules={changePasswordRules(t).newPassword}
           render={({ field }) => (
             <PasswordField
-              label="Nowe hasło"
+              label={t('password.new')}
               value={newText}
               autofill="new-password"
               enabled={!isSubmitting}
@@ -86,10 +88,10 @@ export default function ChangePasswordScreen() {
         <Controller
           control={control}
           name="repeatPassword"
-          rules={CHANGE_PASSWORD_RULES.repeatPassword}
+          rules={changePasswordRules(t).repeatPassword}
           render={({ field }) => (
             <PasswordField
-              label="Powtórz nowe hasło"
+              label={t('password.repeatNew')}
               value={repeatText}
               autofill="new-password"
               enabled={!isSubmitting}
@@ -103,7 +105,7 @@ export default function ChangePasswordScreen() {
       </Section>
       <FormActions error={serverError}>
         <FormButton
-          label={isSubmitting ? 'Zapisywanie…' : 'Zmień hasło'}
+          label={isSubmitting ? t('common.saving') : t('password.change')}
           busy={isSubmitting}
           enabled={!isSubmitting}
           onPress={submit}

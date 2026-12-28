@@ -12,6 +12,7 @@ import {
 import { fillMaxWidth, weight } from '@expo/ui/jetpack-compose/modifiers';
 
 import type { CategoryFilter } from '@/api/listings';
+import { useT } from '@/i18n';
 import { spacing, typography, useAppTheme } from '@/theme';
 import { rangeHint } from './listingFormat';
 
@@ -33,6 +34,7 @@ type Props = {
 
 /** Jeden filtr kategorii w wyszukiwarce. Renderuj wewnątrz `Host`; nieznane typy zwracają null. */
 export function SearchFilterField({ filter, value, onChange, error }: Props) {
+  const t = useT();
   const { definition } = filter;
   switch (definition.type) {
     case 'select': {
@@ -63,7 +65,7 @@ export function SearchFilterField({ filter, value, onChange, error }: Props) {
         <MinMaxField
           label={filter.name}
           unit={definition.unit ?? undefined}
-          hint={rangeHint(definition.min, definition.max, definition.unit)}
+          hint={rangeHint(t, definition.min, definition.max, definition.unit)}
           value={value !== undefined && typeof value === 'object' && !Array.isArray(value) ? value : EMPTY_MIN_MAX}
           onChange={onChange}
           error={error}
@@ -73,7 +75,7 @@ export function SearchFilterField({ filter, value, onChange, error }: Props) {
       return (
         <FieldGroup label={filter.name} error={error}>
           <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
-            {([['Dowolnie', undefined], ['Tak', true], ['Nie', false]] as const).map(([label, option]) => (
+            {([[t('search.any'), undefined], [t('common.yes'), true], [t('common.no'), false]] as const).map(([label, option]) => (
               <SegmentedButton key={label} selected={value === option} onClick={() => onChange(option)}>
                 <SegmentedButton.Label><Text>{label}</Text></SegmentedButton.Label>
               </SegmentedButton>
@@ -112,6 +114,7 @@ export function MinMaxField({ label, unit, hint, value, onChange, error }: {
   onChange: (value: MinMaxInput) => void;
   error?: string;
 }) {
+  const t = useT();
   // Pola są niekontrolowane; wartości początkowe podajemy raz.
   const min = useNativeState(value.min);
   const max = useNativeState(value.max);
@@ -127,7 +130,7 @@ export function MinMaxField({ label, unit, hint, value, onChange, error }: {
           keyboardOptions={{ keyboardType: 'decimal', imeAction: 'next' }}
           onValueChange={(text) => onChange({ ...value, min: text })}
         >
-          <OutlinedTextField.Label><Text>Od</Text></OutlinedTextField.Label>
+          <OutlinedTextField.Label><Text>{t('common.from')}</Text></OutlinedTextField.Label>
           {unit && <OutlinedTextField.Suffix><Text>{unit}</Text></OutlinedTextField.Suffix>}
         </OutlinedTextField>
         <OutlinedTextField
@@ -138,7 +141,7 @@ export function MinMaxField({ label, unit, hint, value, onChange, error }: {
           keyboardOptions={{ keyboardType: 'decimal', imeAction: 'done' }}
           onValueChange={(text) => onChange({ ...value, max: text })}
         >
-          <OutlinedTextField.Label><Text>Do</Text></OutlinedTextField.Label>
+          <OutlinedTextField.Label><Text>{t('common.to')}</Text></OutlinedTextField.Label>
           {unit && <OutlinedTextField.Suffix><Text>{unit}</Text></OutlinedTextField.Suffix>}
         </OutlinedTextField>
       </Row>

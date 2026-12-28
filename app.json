@@ -3,14 +3,23 @@
   "expo": {
     "name": "Gorka Market",
     "slug": "gorka-market",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "listingapp",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "eu.gorka.gorkamarket"
+      "bundleIdentifier": "eu.gorka.gorkamarket",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "locales": {
+      "en": "./languages/en.json",
+      "pl": "./languages/pl.json",
+      "de": "./languages/de.json",
+      "uk": "./languages/uk.json"
     },
     "android": {
       "adaptiveIcon": {
@@ -38,6 +47,13 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-localization",
+        {
+          "supportsRTL": false,
+          "supportedLocales": ["en", "pl", "de", "uk"]
+        }
+      ],
       "@react-native-google-signin/google-signin",
       [
         "expo-image-picker",

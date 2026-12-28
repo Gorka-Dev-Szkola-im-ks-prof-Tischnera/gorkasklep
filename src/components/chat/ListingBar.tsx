@@ -4,10 +4,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ChatListing } from '@/api/chat';
 import { formatPrice } from '@/components/listing/listingFormat';
 import { Thumbnail } from '@/components/listing/Thumbnail';
+import { useT } from '@/i18n';
 import { spacing, useAppTheme } from '@/theme';
 
 /** Ogłoszenie, którego dotyczy rozmowa. Niedostępne (usunięte, w weryfikacji) nie jest klikalne. */
 export function ListingBar({ listing }: { listing: ChatListing }) {
+  const t = useT();
   const { colors } = useAppTheme();
   const id = listing.is_available ? listing.id : null;
   return (
@@ -33,7 +35,7 @@ export function ListingBar({ listing }: { listing: ChatListing }) {
           {listing.name}
         </Text>
         <Text style={{ fontSize: 14, color: id ? colors.primary : colors.onSurfaceVariant }}>
-          {id && listing.price !== null ? formatPrice(listing.price) : 'Ogłoszenie niedostępne'}
+          {id && listing.price !== null ? formatPrice(listing.price, t) : t('listing.unavailableShort')}
         </Text>
       </View>
     </Pressable>

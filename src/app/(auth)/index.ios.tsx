@@ -9,9 +9,11 @@ import { GorkaButton } from '@/components/GorkaButton';
 import { FormButton } from '@/components/swiftui';
 import { useGoogleAuth } from '@/hooks/GoogleLogin';
 import { useGorkaAuth } from '@/hooks/GorkaLogin';
+import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
 export default function Welcome() {
+  const t = useT();
   const router = useRouter();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -37,7 +39,7 @@ export default function Welcome() {
           style={{ width: 112, height: 112, borderRadius: 26, marginBottom: spacing.medium }}
         />
         <Text accessibilityRole="header" style={[typography.title, { color: colors.onBackground }]}>Gorka Market</Text>
-        <Text style={[typography.body, { color: colors.onSurfaceVariant }]}>Zaloguj się lub utwórz konto.</Text>
+        <Text style={[typography.body, { color: colors.onSurfaceVariant }]}>{t('auth.welcome')}</Text>
       </View>
 
       <View style={[layout.bottomActions, { gap: spacing.medium }]}>
@@ -47,12 +49,12 @@ export default function Welcome() {
         <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
           <GlassEffectContainer>
             <VStack spacing={12}>
-              <FormButton label="Zaloguj się" enabled={!busy} onPress={() => router.push('/login')} />
-              <FormButton kind="glass" label="Zarejestruj się" enabled={!busy} onPress={() => router.push('/register')} />
+              <FormButton label={t('auth.signIn')} enabled={!busy} onPress={() => router.push('/login')} />
+              <FormButton kind="glass" label={t('auth.signUp')} enabled={!busy} onPress={() => router.push('/register')} />
               <GorkaButton onPress={() => void gorka.signIn()} busy={gorka.isLoading} disabled={google.isLoading} />
               <FormButton
                 kind="glass"
-                label="Zaloguj się przez Google"
+                label={t('auth.googleSignIn')}
                 busy={google.isLoading}
                 enabled={!busy}
                 icon={

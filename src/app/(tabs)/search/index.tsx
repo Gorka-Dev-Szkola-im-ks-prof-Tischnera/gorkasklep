@@ -21,12 +21,14 @@ import { CenteredMessage } from '@/components/CenteredMessage';
 import { ListingList } from '@/components/listing/ListingList';
 import { usePagedListings } from '@/hooks/usePagedListings';
 import { clearSearchFilters, countActiveFilters, useSearchCriteria } from '@/hooks/useSearchCriteria';
+import { useT } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';
 
 const SEARCH_DELAY_MS = 350;
 const QUERY_MAX = 100;
 
 export default function SearchScreen() {
+  const t = useT();
   const { scheme, colors } = useAppTheme();
   const criteria = useSearchCriteria();
   const activeFilters = countActiveFilters(criteria);
@@ -55,19 +57,19 @@ export default function SearchScreen() {
     searchNow('');
   };
 
-  const clearFilters = { label: 'Wyczyść filtry', onPress: clearSearchFilters };
-  const clearQuery = { label: 'Wyczyść wyszukiwanie', onPress: clearText };
-  let empty = <CenteredMessage message="Nie ma jeszcze żadnych ogłoszeń." />;
+  const clearFilters = { label: t('search.clearFilters'), onPress: clearSearchFilters };
+  const clearQuery = { label: t('search.clearSearch'), onPress: clearText };
+  let empty = <CenteredMessage message={t('listing.none')} />;
   if (activeFilters > 0) {
     empty = (
       <CenteredMessage
-        message="Brak ogłoszeń spełniających te kryteria."
+        message={t('search.noMatch')}
         action={clearFilters}
         secondaryAction={query ? clearQuery : undefined}
       />
     );
   } else if (query) {
-    empty = <CenteredMessage message={`Brak wyników dla „${query}”.`} action={clearQuery} />;
+    empty = <CenteredMessage message={t('search.noResults', { query })} action={clearQuery} />;
   }
 
   return (
@@ -90,14 +92,14 @@ export default function SearchScreen() {
               }}
               onValueChange={onTextChange}
             >
-              <OutlinedTextField.Placeholder><Text>Szukaj ogłoszeń</Text></OutlinedTextField.Placeholder>
+              <OutlinedTextField.Placeholder><Text>{t('search.find')}</Text></OutlinedTextField.Placeholder>
               <OutlinedTextField.LeadingIcon>
                 <Icon source={Search} size={24} tint={colors.onSurfaceVariant} />
               </OutlinedTextField.LeadingIcon>
               {hasText && (
                 <OutlinedTextField.TrailingIcon>
                   <IconButton onClick={clearText}>
-                    <Icon source={Close} size={24} tint={colors.onSurfaceVariant} contentDescription="Wyczyść tekst" />
+                    <Icon source={Close} size={24} tint={colors.onSurfaceVariant} contentDescription={t('search.clearText')} />
                   </IconButton>
                 </OutlinedTextField.TrailingIcon>
               )}
@@ -110,7 +112,7 @@ export default function SearchScreen() {
             >
               <Icon source={Tune} size={18} tint={colors.onSecondaryContainer} />
               <Spacer modifiers={[width(spacing.small)]} />
-              <Text>{activeFilters > 0 ? `Filtry (${activeFilters})` : 'Filtry'}</Text>
+              <Text>{activeFilters > 0 ? t('nav.filtersCount', { count: activeFilters }) : t('nav.filters')}</Text>
             </FilledTonalButton>
           </Column>
         </Host>

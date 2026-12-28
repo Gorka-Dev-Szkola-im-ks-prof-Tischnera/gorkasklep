@@ -7,10 +7,12 @@ import { fetchListing, type ListingDetails } from '@/api/listings';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { EditListingForm } from '@/components/listing/EditListingForm';
 import { useListingCategories } from '@/hooks/useListingCategories';
+import { translate, useT } from '@/i18n';
 import { layout, useAppTheme } from '@/theme';
 
 /** Wczytuje ogłoszenie i kategorie, a potem pokazuje formularz z ich wartościami. */
 export default function EditListingScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useAppTheme();
   const categories = useListingCategories();
@@ -22,7 +24,7 @@ export default function EditListingScreen() {
     () =>
       fetchListing(id)
         .then(setListing)
-        .catch((err: unknown) => setError(getErrorMessage(err, 'Nie udało się pobrać ogłoszenia'))),
+        .catch((err: unknown) => setError(getErrorMessage(err, translate('listing.loadFailed')))),
     [id],
   );
 
@@ -43,7 +45,7 @@ export default function EditListingScreen() {
         isError
         message={error ?? categories.error ?? ''}
         action={{
-          label: 'Spróbuj ponownie',
+          label: t('common.retry'),
           onPress: () => {
             if (error) load();
             if (categories.error) void categories.reload();
@@ -60,7 +62,7 @@ export default function EditListingScreen() {
     );
   }
   if (!listing.is_mine) {
-    return <CenteredMessage message="Możesz edytować tylko własne ogłoszenia." />;
+    return <CenteredMessage message={t('listing.onlyOwn')} />;
   }
   return <EditListingForm listing={listing} categories={categories} />;
 }

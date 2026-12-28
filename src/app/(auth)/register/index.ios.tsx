@@ -6,6 +6,7 @@ import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 
 import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '@/api/client';
 import { FormActions, FormButton, FormScreen, FormTextField, Note } from '@/components/swiftui';
+import { useT } from '@/i18n';
 
 type RegisterValues = { email: string; password: string; confirmPassword: string };
 
@@ -17,6 +18,7 @@ function isUnverifiedAccount(error: unknown): boolean {
 }
 
 export default function RegisterScreen() {
+  const t = useT();
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const submitLock = useRef(false);
@@ -29,7 +31,7 @@ export default function RegisterScreen() {
     if (submitLock.current) return;
     setServerError(null);
     if (!API_URL) {
-      setServerError('Brak adresu API (EXPO_PUBLIC_API_URL).');
+      setServerError(t('errors.noApiUrl'));
       return;
     }
     const trimmedEmail = email.trim();
@@ -43,7 +45,7 @@ export default function RegisterScreen() {
       }
       router.push({ pathname: '/register/otp', params: { email: trimmedEmail } });
     } catch (error) {
-      setServerError(getErrorMessage(error, 'Błąd rejestracji'));
+      setServerError(getErrorMessage(error, t('auth.signUpFailed')));
     } finally {
       submitLock.current = false;
     }
@@ -52,14 +54,14 @@ export default function RegisterScreen() {
 
   return (
     <FormScreen>
-      <Section header={<Note>Wpisz dane nowego konta.</Note>}>
+      <Section header={<Note>{t('auth.enterNewDetails')}</Note>}>
         <Controller
           control={control}
           name="email"
-          rules={{ required: 'Podaj email', pattern: { value: EMAIL_PATTERN, message: 'Podaj poprawny adres email' } }}
+          rules={{ required: t('auth.emailRequired'), pattern: { value: EMAIL_PATTERN, message: t('auth.emailInvalid') } }}
           render={({ field }) => (
             <FormTextField
-              label="Email"
+              label={t('auth.email')}
               keyboard="email-address"
               contentType="username"
               capitalization="never"
@@ -72,11 +74,11 @@ export default function RegisterScreen() {
         <Controller
           control={control}
           name="password"
-          rules={{ required: 'Podaj hasło', minLength: { value: 8, message: 'Minimum 8 znaków' } }}
+          rules={{ required: t('auth.passwordRequired'), minLength: { value: 8, message: t('password.min', { min: 8 }) } }}
           render={({ field }) => (
             <FormTextField
               secure
-              label="Hasło"
+              label={t('auth.password')}
               contentType="newPassword"
               error={errors.password?.message}
               onChange={field.onChange}
@@ -88,13 +90,13 @@ export default function RegisterScreen() {
           control={control}
           name="confirmPassword"
           rules={{
-            required: 'Potwierdź hasło',
-            validate: (value) => value === getValues('password') || 'Hasła nie są takie same',
+            required: t('auth.confirmPassword'),
+            validate: (value) => value === getValues('password') || t('password.mismatch'),
           }}
           render={({ field }) => (
             <FormTextField
               secure
-              label="Powtórz hasło"
+              label={t('auth.repeatPassword')}
               contentType="newPassword"
               error={errors.confirmPassword?.message}
               onChange={field.onChange}
@@ -106,7 +108,7 @@ export default function RegisterScreen() {
       </Section>
       <FormActions error={serverError}>
         <FormButton
-          label={isSubmitting ? 'Wysyłanie…' : 'Zarejestruj się'}
+          label={isSubmitting ? t('common.sending') : t('auth.signUp')}
           busy={isSubmitting}
           enabled={!isSubmitting}
           onPress={submit}

@@ -5,9 +5,11 @@ import { CenteredMessage } from '@/components/CenteredMessage';
 import { ListingList } from '@/components/listing/ListingList';
 import { useFavorites } from '@/hooks/useFavorites';
 import { usePagedListings } from '@/hooks/usePagedListings';
+import { useT } from '@/i18n';
 import { layout, useAppTheme } from '@/theme';
 
 export default function Favorites() {
+  const t = useT();
   const { colors } = useAppTheme();
   const listings = usePagedListings({ favorites: true });
   const favorites = useFavorites();
@@ -27,7 +29,7 @@ export default function Favorites() {
       <ListingList
         listings={listings}
         items={visible}
-        empty={<CenteredMessage message="Nie masz jeszcze polubionych ogłoszeń" />}
+        empty={<CenteredMessage message={t('favorites.none')} />}
       />
     </View>
   );

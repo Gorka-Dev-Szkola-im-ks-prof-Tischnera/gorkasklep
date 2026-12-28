@@ -5,6 +5,8 @@ import * as WebBrowser from 'expo-web-browser';
 import { getErrorDetail } from '@/api/accountBlock';
 import { API_URL, api } from '@/api/client';
 import { deviceInfo } from '@/api/session';
+import { getTranslate, translate, type PlainMessageKey } from '@/i18n';
+import { serverMessage } from '@/i18n/serverMessage';
 import { createPkcePair } from './pkce';
 
 /**
@@ -35,21 +37,21 @@ export type GorkaErrorCode =
 
 type Flow = 'login' | 'verify';
 
-const MESSAGES: Record<Flow, Partial<Record<GorkaErrorCode, string>>> = {
+const MESSAGES: Record<Flow, Partial<Record<GorkaErrorCode, PlainMessageKey>> & { gorkaapi_error: PlainMessageKey }> = {
   login: {
-    access_denied: 'Anulowano logowanie przez GorkaAPI.',
-    account_banned: 'Twoje konto zostało zablokowane.',
-    email_not_verified: 'Twoje konto GorkaAPI nie ma potwierdzonego adresu email.',
-    invalid_code: 'Logowanie nie powiodło się, spróbuj ponownie.',
-    gorkaapi_error: 'Nie udało się zalogować przez GorkaAPI. Spróbuj ponownie.',
+    access_denied: 'gorka.signInCancelled',
+    account_banned: 'gorka.banned',
+    email_not_verified: 'gorka.emailNotVerified',
+    invalid_code: 'gorka.signInRetry',
+    gorkaapi_error: 'gorka.signInFailed',
   },
   verify: {
-    access_denied: 'Anulowano weryfikację przez GorkaAPI.',
-    invalid_code: 'Weryfikacja nie powiodła się, spróbuj ponownie.',
-    start_failed: 'Nie udało się rozpocząć weryfikacji.',
-    GORKAAPI_ALREADY_USED: 'To konto GorkaAPI jest już przypisane do innego konta.',
-    GORKAAPI_OTHER_LINKED: 'Do tego konta jest już przypisane inne konto GorkaAPI.',
-    gorkaapi_error: 'Nie udało się połączyć z GorkaAPI. Spróbuj ponownie.',
+    access_denied: 'gorka.verifyCancelled',
+    invalid_code: 'gorka.verifyRetry',
+    start_failed: 'gorka.verifyStartFailed',
+    GORKAAPI_ALREADY_USED: 'gorka.alreadyUsed',
+    GORKAAPI_OTHER_LINKED: 'gorka.otherLinked',
+    gorkaapi_error: 'gorka.connectFailed',
   },
 };
 
@@ -58,7 +60,9 @@ export class GorkaError extends Error {
 
   /** `message` z backendu ma pierwszeństwo przed domyślnym tekstem dla kodu. */
   constructor(code: GorkaErrorCode, flow: Flow, message?: string) {
-    super(message || MESSAGES[flow][code] || MESSAGES[flow].gorkaapi_error);
+    super(
+      message ? serverMessage(message, getTranslate()) : translate(MESSAGES[flow][code] ?? MESSAGES[flow].gorkaapi_error),
+    );
     this.name = 'GorkaError';
     this.code = code;
   }
@@ -115,7 +119,7 @@ function isTokens(data: unknown): data is Tokens {
  * Rzuca `GorkaError`. Tokenów nie zapisuje: robi to wywołujący przez `storeSession()`.
  */
 export async function loginWithGorka(): Promise<Tokens | null> {
-  if (!API_URL) throw new Error('Brak adresu API (EXPO_PUBLIC_API_URL).');
+  if (!API_URL) throw new Error(translate('errors.noApiUrl'));
 
   const { verifier, challenge } = await createPkcePair();
   const redirect = gorkaRedirectUrl();
@@ -183,7 +187,8 @@ export async function verifyWithGorka(): Promise<GorkaVerifyResult | null> {
       code_verifier: verifier,
     });
     return {
-      message: typeof response.data?.message === 'string' ? response.data.message : '',
+      message:
+        typeof response.data?.message === 'string' ? serverMessage(response.data.message, getTranslate()) : '',
       state: response.data?.state ?? '',
     };
   } catch (err) {

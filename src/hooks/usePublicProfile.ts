@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getErrorMessage } from '@/api/client';
 import { subscribeBlocks } from '@/api/moderation';
 import { fetchPublicProfile, type PublicProfile } from '@/api/user';
+import { translate } from '@/i18n';
 
 type State = {
   /** Osoba, której dotyczy ten stan; inna niż bieżąca = trwa ładowanie. */
@@ -37,7 +38,7 @@ export function usePublicProfile(userId: string) {
             missing,
             // Po nieudanym odświeżeniu zostają dane wczytane wcześniej.
             profile: !missing && prev.userId === userId ? prev.profile : null,
-            error: missing ? null : getErrorMessage(err, 'Nie udało się pobrać profilu'),
+            error: missing ? null : getErrorMessage(err, translate('profile.loadFailed')),
           }));
         }),
     [userId],

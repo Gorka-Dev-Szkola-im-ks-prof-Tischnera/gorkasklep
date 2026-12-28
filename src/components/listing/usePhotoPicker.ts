@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 
+import { useT } from '@/i18n';
 import { toUploadJpeg } from '@/utils/uploadImage';
 
 export const MAX_PHOTOS = 10;
@@ -21,6 +22,7 @@ let nextKey = 0;
 
 /** Wybór, usuwanie i kolejność zdjęć ogłoszenia, wspólne dla Androida i iOS. */
 export function usePhotoPicker(photos: Photo[], onChange: (photos: Photo[]) => void, enabled: boolean) {
+  const t = useT();
   const [processing, setProcessing] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
   const remaining = MAX_PHOTOS - photos.length;
@@ -39,9 +41,9 @@ export function usePhotoPicker(photos: Photo[], onChange: (photos: Photo[]) => v
         added.push({ key: `photo-${nextKey++}`, uri: await toUploadJpeg(asset.uri) });
       }
       onChange([...photos, ...added]);
-      if (assets.length > remaining) setPickError(`Można dodać maksymalnie ${MAX_PHOTOS} zdjęć.`);
+      if (assets.length > remaining) setPickError(t('photo.max', { max: MAX_PHOTOS }));
     } catch {
-      setPickError('Nie udało się przygotować zdjęcia. Wybierz inne.');
+      setPickError(t('photo.prepareFailedOther'));
     } finally {
       setProcessing(false);
     }
@@ -61,7 +63,7 @@ export function usePhotoPicker(photos: Photo[], onChange: (photos: Photo[]) => v
   const takePhoto = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      setPickError('Brak dostępu do aparatu. Zezwól na niego w ustawieniach systemu.');
+      setPickError(t('photo.noCameraAllow'));
       return;
     }
     const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });

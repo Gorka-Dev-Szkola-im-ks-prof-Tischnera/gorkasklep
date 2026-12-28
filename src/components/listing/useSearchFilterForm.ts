@@ -8,17 +8,18 @@ import {
   type ListingSort,
 } from '@/api/listings';
 import type { SearchCriteria } from '@/hooks/useSearchCriteria';
+import { translate, useT, type Translate } from '@/i18n';
 import type { MinMaxInput, SearchFilterInput } from './SearchFilterField';
 import { findPath, formatNumberInput, normalizeNumber, NUMBER_PATTERN, resolvePath } from './useListingForm';
 
 // Backend przyjmuje cenę do 10 cyfr przed kropką i 2 po niej.
 const PRICE_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 
-function toInput(condition: FilterCondition): SearchFilterInput {
+function toInput(condition: FilterCondition, t: Translate): SearchFilterInput {
   if (typeof condition === 'boolean' || Array.isArray(condition)) return condition;
   return {
-    min: condition.min === undefined ? '' : formatNumberInput(condition.min),
-    max: condition.max === undefined ? '' : formatNumberInput(condition.max),
+    min: condition.min === undefined ? '' : formatNumberInput(condition.min, t),
+    max: condition.max === undefined ? '' : formatNumberInput(condition.max, t),
   };
 }
 
@@ -32,7 +33,7 @@ function parseMinMax(
   const max = normalizeNumber(input.max);
   if ((min && !pattern.test(min)) || (max && !pattern.test(max))) return { error: invalidMessage };
   if (min && max && Number(min) > Number(max)) {
-    return { error: 'Wartość „Od” nie może być większa niż „Do”' };
+    return { error: translate('search.minOverMax') };
   }
   return { min, max };
 }
@@ -50,7 +51,7 @@ function toCondition(
     return options.length > 0 ? { condition: options } : {};
   }
   if (typeof value === 'boolean' || Array.isArray(value)) return {};
-  const range = parseMinMax(value, NUMBER_PATTERN, 'Podaj liczbę');
+  const range = parseMinMax(value, NUMBER_PATTERN, translate('form.numberRequired'));
   if ('error' in range) return range;
   if (!range.min && !range.max) return {};
   return {
@@ -63,16 +64,17 @@ function toCondition(
 
 /** Szkic kryteriów w panelu filtrów; do wyników trafia dopiero przez `validate()`. */
 export function useSearchFilterForm(categories: Category[], initial: SearchCriteria) {
+  const t = useT();
   const [sort, setSort] = useState<ListingSort>(initial.sort ?? 'newest');
   const [path, setPath] = useState<number[]>(() =>
     initial.categoryId === undefined ? [] : findPath(categories, initial.categoryId),
   );
   const [price, setPriceState] = useState<MinMaxInput>(() => ({
-    min: (initial.priceMin ?? '').replace('.', ','),
-    max: (initial.priceMax ?? '').replace('.', ','),
+    min: formatNumberInput(initial.priceMin ?? '', t),
+    max: formatNumberInput(initial.priceMax ?? '', t),
   }));
   const [filterValues, setFilterValues] = useState<Record<number, SearchFilterInput>>(() =>
-    Object.fromEntries(Object.entries(initial.filters ?? {}).map(([id, condition]) => [id, toInput(condition)])),
+    Object.fromEntries(Object.entries(initial.filters ?? {}).map(([id, condition]) => [id, toInput(condition, t)])),
   );
   /** Klucze: `price` i `filter:<id>`. */
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -119,7 +121,7 @@ export function useSearchFilterForm(categories: Category[], initial: SearchCrite
     const found: Record<string, string> = {};
     const criteria: SearchCriteria = { sort, categoryId: category?.id };
 
-    const parsedPrice = parseMinMax(price, PRICE_PATTERN, 'Podaj kwotę, np. 35 albo 35,50');
+    const parsedPrice = parseMinMax(price, PRICE_PATTERN, t('search.amountExample'));
     if ('error' in parsedPrice) {
       found.price = parsedPrice.error;
     } else {

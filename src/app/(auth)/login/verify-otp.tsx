@@ -9,6 +9,7 @@ import {
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { API_URL, api, getAuthStatus, getErrorMessage } from '@/api/client';
 import { signOut } from '@/api/session';
+import { useT } from '@/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -20,6 +21,7 @@ import {
 } from '@/theme';
 
 export default function ResetPassword() {
+  const t = useT();
   const { email: emailParam } = useLocalSearchParams<{
     email?: string | string[];
   }>();
@@ -42,29 +44,29 @@ export default function ResetPassword() {
 
     if (!email) {
       Alert.alert(
-        'Brak adresu e-mail',
-        'Wróć do poprzedniego ekranu i wpisz adres e-mail.',
+        t('auth.emailMissing'),
+        t('auth.emailGoBack'),
       );
       return;
     }
 
     if (!/^[0-9]{6}$/.test(code)) {
-      Alert.alert('Nieprawidłowy kod', 'Wpisz 6-cyfrowy kod.');
+      Alert.alert(t('auth.codeInvalid'), t('auth.codeSixDigits'));
       return;
     }
 
     if (!newPassword) {
-      Alert.alert('Brak hasła', 'Wpisz nowe hasło.');
+      Alert.alert(t('password.missing'), t('password.newRequired'));
       return;
     }
 
     if (newPassword !== confirmation) {
-      Alert.alert('Hasła są różne', 'Sprawdź potwierdzenie hasła.');
+      Alert.alert(t('password.mismatchTitle'), t('password.checkRepeat'));
       return;
     }
 
     if (!API_URL) {
-      Alert.alert('Błąd konfiguracji', 'Brak EXPO_PUBLIC_API_URL.');
+      Alert.alert(t('errors.config'), t('errors.noApiUrl'));
       return;
     }
 
@@ -79,15 +81,15 @@ export default function ResetPassword() {
 
       if (getAuthStatus() === 'signedIn') {
         // Reset unieważnił wszystkie sesje, także tę. Po wylogowaniu guard sam pokaże ekran startowy.
-        Alert.alert('Gotowe', 'Hasło zostało ustawione. Zaloguj się ponownie.');
+        Alert.alert(t('common.done'), t('password.setSignIn'));
         await signOut({ alreadyRevoked: true });
         return;
       }
 
-      Alert.alert('Gotowe', 'Hasło zostało zmienione.');
+      Alert.alert(t('common.done'), t('password.changedText'));
       router.replace('/login');
     } catch (error) {
-      Alert.alert('Nie udało się zmienić hasła', getErrorMessage(error, 'Sprawdź kod i spróbuj ponownie'));
+      Alert.alert(t('password.changeFailed'), getErrorMessage(error, t('password.checkCode')));
     } finally {
       setIsSubmitting(false);
     }
@@ -115,11 +117,11 @@ export default function ResetPassword() {
             verticalArrangement={{ spacedBy: spacing.small }}
           >
             <Text style={typography.screenTitle} color={colors.onBackground}>
-              Ustaw nowe hasło
+              {t('password.setNew')}
             </Text>
 
             <Text style={typography.body} color={colors.onSurfaceVariant}>
-              Wpisz kod wysłany na adres e-mail oraz nowe hasło.
+              {t('password.enterCodeAndNew')}
             </Text>
 
             <Text style={typography.body} color={colors.onBackground}>
@@ -135,7 +137,7 @@ export default function ResetPassword() {
             modifiers={[fillMaxWidth()]}
           >
             <OutlinedTextField.Label>
-              <Text>Kod weryfikacyjny</Text>
+              <Text>{t('auth.code')}</Text>
             </OutlinedTextField.Label>
           </OutlinedTextField>
 
@@ -151,7 +153,7 @@ export default function ResetPassword() {
             modifiers={[fillMaxWidth()]}
           >
             <OutlinedTextField.Label>
-              <Text>Nowe hasło</Text>
+              <Text>{t('password.new')}</Text>
             </OutlinedTextField.Label>
           </OutlinedTextField>
 
@@ -167,7 +169,7 @@ export default function ResetPassword() {
             modifiers={[fillMaxWidth()]}
           >
             <OutlinedTextField.Label>
-              <Text>Potwierdź nowe hasło</Text>
+              <Text>{t('password.repeatNew')}</Text>
             </OutlinedTextField.Label>
           </OutlinedTextField>
 
@@ -177,7 +179,7 @@ export default function ResetPassword() {
             modifiers={[fillMaxWidth()]}
           >
             <Text style={typography.body}>
-              {isSubmitting ? 'Zapisywanie…' : 'Zmień hasło'}
+              {isSubmitting ? t('common.saving') : t('password.change')}
             </Text>
           </Button>
         </Column>

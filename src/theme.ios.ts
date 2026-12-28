@@ -37,14 +37,15 @@ type AppColors = Pick<
   | 'outline' | 'outlineVariant' | 'error' | 'errorContainer' | 'onErrorContainer'
 >;
 
-// Akcent to zieleń marki; tła, etykiety i separatory odpowiadają kolorom systemowym iOS.
+// Akcent to systemowy niebieski iOS (systemBlue), tła, etykiety i separatory też odpowiadają kolorom systemowym.
+// Zieleń marki zostaje tylko na ikonie i splashu.
 const light: AppColors = {
-  primary: '#4C6A00',
+  primary: '#007AFF',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#DDF5A3',
-  onPrimaryContainer: '#1B2600',
-  secondaryContainer: '#E8EDD8',
-  onSecondaryContainer: '#252B17',
+  primaryContainer: '#D9EAFF',
+  onPrimaryContainer: '#002F5F',
+  secondaryContainer: '#E5E5EA',
+  onSecondaryContainer: '#1C1C1E',
   tertiaryContainer: '#FFE8C2',
   onTertiaryContainer: '#5A3B00',
   background: '#FFFFFF',
@@ -63,12 +64,12 @@ const light: AppColors = {
 };
 
 const dark: AppColors = {
-  primary: '#C6FF3D',
-  onPrimary: '#1B2600',
-  primaryContainer: '#3A5000',
-  onPrimaryContainer: '#E4FFAE',
-  secondaryContainer: '#3B422B',
-  onSecondaryContainer: '#DFE6C9',
+  primary: '#0A84FF',
+  onPrimary: '#FFFFFF',
+  primaryContainer: '#0B3A6B',
+  onPrimaryContainer: '#DCEBFF',
+  secondaryContainer: '#2C2C2E',
+  onSecondaryContainer: '#F2F2F7',
   tertiaryContainer: '#543A0B',
   onTertiaryContainer: '#FFDFAE',
   background: '#000000',

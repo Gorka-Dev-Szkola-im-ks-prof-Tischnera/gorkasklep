@@ -14,6 +14,7 @@ import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { API_URL, api, EMAIL_PATTERN, getErrorMessage, storeSession } from '@/api/client';
 import { deviceInfo } from '@/api/session';
+import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
 
@@ -26,6 +27,7 @@ type LoginFormValues = {
 type FieldName = keyof LoginFormValues;
 
 export default function LoginForm() {
+  const t = useT();
   const router = useRouter();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -67,7 +69,7 @@ export default function LoginForm() {
 
     if (!API_URL) {
       console.warn('EXPO_PUBLIC_API_URL jest puste - .env nie został wczytany');
-      setServerError('Brak adresu API (EXPO_PUBLIC_API_URL). Zgłoś błąd do twórcy aplikacji.');
+      setServerError(t('errors.noApiUrl'));
       return;
     }
 
@@ -81,7 +83,7 @@ export default function LoginForm() {
       // Stack.Protected w _layout.tsx sam zdejmie ekrany logowania i pokaże ekran główny.
       await storeSession(response.data);
     } catch (err) {
-      setServerError(getErrorMessage(err, 'Nie udało się zalogować'));
+      setServerError(getErrorMessage(err, t('auth.signInFailed')));
     } finally {
       submitLock.current = false;
     }
@@ -92,7 +94,7 @@ export default function LoginForm() {
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[layout.screenContent, { paddingTop: spacing.large }]}>
           <Host colorScheme={scheme} matchContents={{ vertical: true }}>
             <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
-              <Text color={colors.onSurfaceVariant} style={typography.body}>Wpisz dane swojego konta.</Text>
+              <Text color={colors.onSurfaceVariant} style={typography.body}>{t('auth.enterDetails')}</Text>
             </Column>
           </Host>
           <View style={layout.sectionSpacer} />
@@ -106,10 +108,10 @@ export default function LoginForm() {
           control={control}
           name="email"
           rules={{
-            required: 'Podaj email',
+            required: t('auth.emailRequired'),
             pattern: {
       value: EMAIL_PATTERN,
-      message: 'Podaj poprawny adres email',
+      message: t('auth.emailInvalid'),
     },
           }}
           render={({ field }) => (
@@ -127,7 +129,7 @@ export default function LoginForm() {
               onFocusChanged={handleFocus('email', field)}
             >
               <OutlinedTextField.Label>
-                <Text>Email</Text>
+                <Text>{t('auth.email')}</Text>
               </OutlinedTextField.Label>
               {errors.email && (
                 <OutlinedTextField.SupportingText>
@@ -142,8 +144,8 @@ export default function LoginForm() {
           control={control}
           name="password"
           rules={{
-            required: 'Podaj hasło',
-            minLength: { value: 8, message: 'Minimum 8 znaków' },
+            required: t('auth.passwordRequired'),
+            minLength: { value: 8, message: t('password.min', { min: 8 }) },
           }}
           render={({ field }) => (
             <OutlinedTextField
@@ -162,7 +164,7 @@ export default function LoginForm() {
               onFocusChanged={handleFocus('password', field)}
             >
               <OutlinedTextField.Label>
-                <Text>Hasło</Text>
+                <Text>{t('auth.password')}</Text>
               </OutlinedTextField.Label>
               {errors.password && (
                 <OutlinedTextField.SupportingText>
@@ -181,7 +183,7 @@ export default function LoginForm() {
           onClick={() => void handleSubmit(onSubmit)()}
         >
           
-          <Text>{isSubmitting ? 'Logowanie…' : 'Zaloguj się'}</Text>
+          <Text>{isSubmitting ? t('auth.signingIn') : t('auth.signIn')}</Text>
         </Button>
         <OutlinedButton
   onClick={() =>
@@ -194,7 +196,7 @@ export default function LoginForm() {
   }
   modifiers={[fillMaxWidth()]}
 >
-  <Text>Nie pamiętasz hasła?</Text>
+  <Text>{t('auth.forgotPassword')}</Text>
 </OutlinedButton>
       </Column>
     </Host>

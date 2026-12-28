@@ -5,11 +5,13 @@ import Toast from 'react-native-toast-message';
 import { parseAccountBlock } from '@/api/accountBlock';
 import { createListing, parseListingError } from '@/api/listings';
 import { useListingCategories } from '@/hooks/useListingCategories';
+import { useT } from '@/i18n';
 import { useListingForm } from './useListingForm';
 import type { Photo } from './usePhotoPicker';
 
 /** Dodawanie ogłoszenia, wspólne dla Androida i iOS. */
 export function useAddListing() {
+  const t = useT();
   const categories = useListingCategories();
   const form = useListingForm(categories.categories);
 
@@ -31,14 +33,14 @@ export function useAddListing() {
   const submit = async () => {
     if (submitLock.current) return;
     setPhotoErrors({});
-    const values = form.validate(photos.length === 0 ? { images: 'Dodaj co najmniej jedno zdjęcie' } : {});
+    const values = form.validate(photos.length === 0 ? { images: t('photo.required') } : {});
     if (!values) return;
 
     submitLock.current = true;
     setSubmitting(true);
     try {
       await createListing({ ...values, imageUris: photos.map((photo) => photo.uri) });
-      Toast.show({ type: 'success', text1: 'Ogłoszenie dodane', text2: 'Znajdziesz je w zakładce Konto → Moje ogłoszenia.' });
+      Toast.show({ type: 'success', text1: t('listing.added'), text2: t('listing.addedWhere') });
       if (router.canGoBack()) router.back();
       else router.replace('/');
     } catch (error) {
@@ -46,7 +48,7 @@ export function useAddListing() {
       // zamienia ten ekran na uzupełnienie profilu / weryfikację.
       if (parseAccountBlock(error)) return;
 
-      const parsed = parseListingError(error, 'Nie udało się dodać ogłoszenia');
+      const parsed = parseListingError(error, t('listing.addFailed'));
       const nextPhotoErrors: Record<string, string> = {};
       form.showServerError(parsed, (target, message) => {
         if (!target.startsWith('image:')) return false;

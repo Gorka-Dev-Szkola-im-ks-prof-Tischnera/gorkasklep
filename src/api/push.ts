@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { translate } from '@/i18n';
 import { isThreadOpen } from './chatStore';
 import { api, getErrorMessage } from './client';
 
@@ -35,7 +36,7 @@ async function sendToken(token: string) {
 async function register() {
   // Kanał musi istnieć przed prośbą o zgodę (Android 13+).
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-    name: 'Wiadomości',
+    name: translate('nav.messages'),
     importance: AndroidImportance.HIGH,
   });
   let permission = await Notifications.getPermissionsAsync();

@@ -4,6 +4,7 @@ import Toast from 'react-native-toast-message';
 
 import { getAuthStatus } from '@/api/client';
 import { changePassword, checkNewPassword, parseChangePasswordError } from '@/api/password';
+import { useT, type Translate } from '@/i18n';
 
 type FormValues = {
   oldPassword: string;
@@ -12,21 +13,22 @@ type FormValues = {
   repeatPassword: string;
 };
 
-export const CHANGE_PASSWORD_RULES = {
-  oldPassword: { required: 'Podaj obecne hasło' },
+export const changePasswordRules = (t: Translate) => ({
+  oldPassword: { required: t('password.oldRequired') },
   newPassword: {
-    required: 'Podaj nowe hasło',
+    required: t('password.newRequired'),
     validate: (value: string, values: FormValues) =>
-      checkNewPassword(value) ?? (value !== values.oldPassword || 'Nowe hasło musi być inne niż obecne'),
+      checkNewPassword(value) ?? (value !== values.oldPassword || t('password.same')),
   },
   repeatPassword: {
-    required: 'Powtórz nowe hasło',
-    validate: (value: string, values: FormValues) => value === values.newPassword || 'Hasła nie są takie same',
+    required: t('password.repeatNew'),
+    validate: (value: string, values: FormValues) => value === values.newPassword || t('password.mismatch'),
   },
-};
+});
 
 /** Zmiana hasła, wspólna dla Androida i iOS. `onChanged` czyści natywne pola po sukcesie. */
 export function useChangePasswordForm(onChanged: () => void) {
+  const t = useT();
   const [serverError, setServerError] = useState<string | null>(null);
   const [passwordNotSet, setPasswordNotSet] = useState(false);
   // Blokada przed podwójnym wysłaniem (tap + „Gotowe” na klawiaturze).
@@ -51,7 +53,7 @@ export function useChangePasswordForm(onChanged: () => void) {
       await changePassword(oldPassword, newPassword);
       reset();
       onChanged();
-      Toast.show({ type: 'success', text1: 'Hasło zmienione', text2: 'Pozostałe urządzenia zostały wylogowane.' });
+      Toast.show({ type: 'success', text1: t('password.changed'), text2: t('password.othersSignedOut') });
     } catch (error) {
       // Błędu nie logujemy: AxiosError zawiera treść zapytania, czyli hasła.
       // Sesja wygasła: interceptor już wylogował i pokazał komunikat.

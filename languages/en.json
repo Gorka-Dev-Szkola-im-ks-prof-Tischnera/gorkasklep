@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "The app needs access to your photos so you can add them to a listing, your profile or a message.",
+    "NSCameraUsageDescription": "The app needs access to the camera so you can take a photo for a listing or a message."
+  }
+}

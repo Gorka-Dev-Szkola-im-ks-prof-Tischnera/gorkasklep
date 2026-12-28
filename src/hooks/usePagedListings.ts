@@ -10,8 +10,7 @@ import {
   type ListingSearchParams,
   type ListingSummary,
 } from '@/api/listings';
-
-const LOAD_ERROR = 'Nie udało się pobrać ogłoszeń';
+import { translate } from '@/i18n';
 
 type State = {
   /** Kryteria, których dotyczy ten stan; inne niż bieżące = trwa ładowanie pierwszej strony. */
@@ -75,7 +74,7 @@ export function usePagedListings(params: ListingSearchParams) {
         })
         .catch((err: unknown) => {
           if (signal.aborted) return undefined;
-          const error = getSearchErrorMessage(err, LOAD_ERROR);
+          const error = getSearchErrorMessage(err, translate('listing.listFailed'));
           setState((prev) => {
             // Wczytana już lista zostaje na ekranie; błąd pokazujemy tylko zamiast pustej.
             if (prev.key === key && prev.items.length > 0) return prev;
@@ -118,7 +117,7 @@ export function usePagedListings(params: ListingSearchParams) {
     setRefreshing(true);
     const hadItems = current.items.length > 0;
     const error = await loadFirstPage();
-    if (error && hadItems) Toast.show({ type: 'error', text1: LOAD_ERROR, text2: error });
+    if (error && hadItems) Toast.show({ type: 'error', text1: translate('listing.listFailed'), text2: error });
   };
 
   /** Ponowna próba po błędzie pierwszej strony (z pełnym stanem ładowania). */
@@ -160,7 +159,7 @@ export function usePagedListings(params: ListingSearchParams) {
         setState({ key, items, nextOffset: offset, error: null });
       }
     } catch (err) {
-      if (!controller.signal.aborted) setMoreError(getSearchErrorMessage(err, LOAD_ERROR));
+      if (!controller.signal.aborted) setMoreError(getSearchErrorMessage(err, translate('listing.listFailed')));
     } finally {
       if (request.current?.controller === controller) {
         request.current = null;

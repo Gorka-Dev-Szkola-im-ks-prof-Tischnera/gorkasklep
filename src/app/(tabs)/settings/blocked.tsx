@@ -8,10 +8,12 @@ import { ActionButton } from '@/components/ActionButton';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { displayName, formatServerDate } from '@/components/listing/listingFormat';
 import { UserAvatar } from '@/components/UserAvatar';
+import { translate, useT } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';
 import { changeBlock } from '@/utils/confirmBlock';
 
 export default function BlockedUsersScreen() {
+  const t = useT();
   const { colors } = useAppTheme();
   const [users, setUsers] = useState<BlockedUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export default function BlockedUsersScreen() {
           setUsers(list);
           setError(null);
         })
-        .catch((err: unknown) => setError(getErrorMessage(err, 'Nie udało się pobrać listy'))),
+        .catch((err: unknown) => setError(getErrorMessage(err, translate('block.listFailed')))),
     [],
   );
   useFocusEffect(
@@ -47,7 +49,7 @@ export default function BlockedUsersScreen() {
           isError
           message={error}
           action={{
-            label: 'Spróbuj ponownie',
+            label: t('common.retry'),
             onPress: () => {
               setError(null);
               void load();
@@ -70,7 +72,7 @@ export default function BlockedUsersScreen() {
         keyExtractor={(user) => user.id}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ flexGrow: 1, paddingVertical: spacing.small }}
-        ListEmptyComponent={<CenteredMessage message="Nikogo nie blokujesz." />}
+        ListEmptyComponent={<CenteredMessage message={t('block.none')} />}
         renderItem={({ item }) => (
           <View
             style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.medium, paddingHorizontal: 16, paddingVertical: 10 }}
@@ -78,16 +80,16 @@ export default function BlockedUsersScreen() {
             <UserAvatar path={item.avatar_url} username={item.username} size={48} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '600', color: colors.onBackground }}>
-                {displayName(item.username)}
+                {displayName(item.username, t)}
               </Text>
               <Text style={{ fontSize: 13, color: colors.onSurfaceVariant }}>
-                Od {formatServerDate(item.blocked_at)}
+                {t('block.since', { date: formatServerDate(item.blocked_at, t) })}
               </Text>
             </View>
             <ActionButton
               variant="outlined"
               enabled={busyId === null}
-              label="Odblokuj"
+              label={t('block.unblock')}
               onPress={() => void unblock(item.id)}
             />
           </View>

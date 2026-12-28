@@ -4,12 +4,14 @@ import { ScrollView } from 'react-native';
 
 import { mediaUrl } from '@/api/listings';
 import { FormActions, FormButton, FormScreen, Note } from '@/components/swiftui';
+import { useT } from '@/i18n';
 import { spacing } from '@/theme';
 import { ListingFields } from './ListingFields';
 import { useEditListing, type EditListingProps } from './useEditListing';
 
 /** Formularz edycji własnego ogłoszenia. */
 export function EditListingForm({ listing, categories }: EditListingProps) {
+  const t = useT();
   const { form, busy, beingVerified, enabled, canEdit, save, confirmDelete } = useEditListing(listing, categories);
 
   return (
@@ -17,7 +19,7 @@ export function EditListingForm({ listing, categories }: EditListingProps) {
       <Section>
         {listing.status === 'rejected' && !beingVerified && (
           <Note tone="error">
-            To ogłoszenie zostało odrzucone. Po zapisaniu zmian zostanie zweryfikowane ponownie.
+            {t('listing.rejectedInfo')}
           </Note>
         )}
         {listing.images.length > 0 && (
@@ -28,7 +30,7 @@ export function EditListingForm({ listing, categories }: EditListingProps) {
                   key={image.url}
                   source={{ uri: mediaUrl(image.url) }}
                   contentFit="cover"
-                  accessibilityLabel={`Zdjęcie ${image.position + 1}`}
+                  accessibilityLabel={t('photo.number', { number: image.position + 1 })}
                   style={{ width: 96, height: 96, borderRadius: 16 }}
                 />
               ))}
@@ -37,8 +39,8 @@ export function EditListingForm({ listing, categories }: EditListingProps) {
         )}
         <Note>
           {beingVerified
-            ? 'Ogłoszenie czeka na weryfikację. Edycja będzie możliwa po jej zakończeniu, a usunąć je możesz już teraz.'
-            : 'Zdjęć nie można na razie zmieniać. Zmiana treści wymaga ponownej weryfikacji ogłoszenia.'}
+            ? t('listing.pendingInfo')
+            : t('listing.photosLocked')}
         </Note>
       </Section>
 
@@ -52,7 +54,7 @@ export function EditListingForm({ listing, categories }: EditListingProps) {
 
       <FormActions error={form.generalError}>
         <FormButton
-          label={busy === 'saving' ? 'Zapisywanie…' : 'Zapisz zmiany'}
+          label={busy === 'saving' ? t('common.saving') : t('listing.saveChanges')}
           busy={busy === 'saving'}
           enabled={canEdit}
           onPress={() => void save()}
@@ -60,7 +62,7 @@ export function EditListingForm({ listing, categories }: EditListingProps) {
         <FormButton
           kind="glass"
           destructive
-          label={busy === 'deleting' ? 'Usuwanie…' : 'Usuń ogłoszenie'}
+          label={busy === 'deleting' ? t('common.deleting') : t('listing.delete')}
           busy={busy === 'deleting'}
           enabled={enabled}
           onPress={confirmDelete}

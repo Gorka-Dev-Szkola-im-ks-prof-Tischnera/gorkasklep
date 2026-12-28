@@ -1,5 +1,7 @@
 import axios, { create, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
 import Toast from 'react-native-toast-message';
+import { getTranslate, translate } from '@/i18n';
+import { serverMessage } from '@/i18n/serverMessage';
 import { getErrorDetail, parseAccountBlock, setAccountBlock } from './accountBlock';
 import { clearRefreshToken, readRefreshToken, saveRefreshToken } from './refreshToken';
 
@@ -57,7 +59,7 @@ export async function storeSession(data: TokenResponse) {
   const { access_token, refresh_token } = data;
   if (typeof access_token !== 'string' || !access_token.trim() ||
       typeof refresh_token !== 'string' || !refresh_token.trim()) {
-    throw new Error('Serwer nie zwrócił poprawnych tokenów.');
+    throw new Error(translate('errors.badTokens'));
   }
   await saveRefreshToken(refresh_token);
   setAccessToken(access_token);
@@ -120,7 +122,7 @@ export async function refreshSessionOrExpire(): Promise<RefreshResult> {
   const result = await refreshSession();
   if (result === 'expired') onSessionExpired?.();
   else if (result === 'failed') {
-    Toast.show({ type: 'error', text1: 'Nie udało się odświeżyć sesji', text2: 'Sprawdź połączenie i spróbuj ponownie.' });
+    Toast.show({ type: 'error', text1: translate('errors.refreshFailed'), text2: translate('errors.checkConnection') });
   }
   return result;
 }
@@ -167,16 +169,16 @@ api.interceptors.response.use(undefined, (error) => {
   throw error;
 });
 
-/** Komunikat błędu do pokazania użytkownikowi (FastAPI zwraca `{ detail }`). */
+/** Komunikat błędu do pokazania użytkownikowi, w jego języku (FastAPI zwraca `{ detail }` po polsku). */
 export function getErrorMessage(error: unknown, fallback: string): string {
   if (isAxiosError<{ detail?: unknown; message?: unknown }>(error)) {
-    if (!error.response) return 'Brak połączenia z serwerem. Spróbuj ponownie.';
+    if (!error.response) return translate('errors.offline');
     const { detail, message } = error.response.data ?? {};
-    if (typeof detail === 'string' && detail.trim()) return detail;
+    if (typeof detail === 'string' && detail.trim()) return serverMessage(detail, getTranslate());
     const detailMessage = getErrorDetail(error)?.message;
-    if (detailMessage?.trim()) return detailMessage;
-    if (typeof message === 'string' && message.trim()) return message;
-    return `${fallback} (HTTP ${error.response.status}).`;
+    if (detailMessage?.trim()) return serverMessage(detailMessage, getTranslate());
+    if (typeof message === 'string' && message.trim()) return serverMessage(message, getTranslate());
+    return translate('errors.http', { message: fallback, status: error.response.status });
   }
   return error instanceof Error ? error.message : fallback;
 }

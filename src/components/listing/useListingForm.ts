@@ -6,6 +6,7 @@ import {
   type FilterValue,
   type ListingError,
 } from '@/api/listings';
+import { getTranslate, translate, useT, type Translate } from '@/i18n';
 import type { FilterInput } from './FilterField';
 import { rangeHint } from './listingFormat';
 
@@ -36,11 +37,12 @@ export type ListingFormValues = {
   filters: Record<number, FilterValue>;
 };
 
-/** Liczba wpisana przez użytkownika: przecinek zamieniamy na kropkę. */
+/** Liczba wpisana przez użytkownika: przecinek zamieniamy na kropkę (działają oba, w każdym języku). */
 export const normalizeNumber = (text: string) => text.trim().replace(',', '.');
 
-/** Liczba z API w formie do pola tekstowego (polski przecinek). */
-export const formatNumberInput = (value: number) => String(value).replace('.', ',');
+/** Liczba z API w formie do pola tekstowego: po angielsku kropka, w pozostałych językach przecinek. */
+export const formatNumberInput = (value: number | string, t: Translate) =>
+  t.language === 'en' ? String(value) : String(value).replace('.', ',');
 
 /** Węzły drzewa kategorii wskazane przez kolejne id (od kategorii głównej w dół). */
 export function resolvePath(categories: Category[], path: number[]): Category[] {
@@ -68,15 +70,15 @@ export function findPath(categories: Category[], id: number): number[] {
 function validateFilter(filter: CategoryFilter, value: FilterInput): string | undefined {
   const { definition } = filter;
   if (definition.type === 'select' && (typeof value !== 'string' || !definition.options.includes(value))) {
-    return 'Wybierz wartość z listy';
+    return translate('form.chooseFromList');
   }
   if (definition.type === 'range') {
     const text = typeof value === 'string' ? normalizeNumber(value) : '';
-    if (!NUMBER_PATTERN.test(text)) return 'Podaj liczbę';
+    if (!NUMBER_PATTERN.test(text)) return translate('form.numberRequired');
     const number = Number(text);
     const outOfRange =
       (definition.min != null && number < definition.min) || (definition.max != null && number > definition.max);
-    if (outOfRange) return rangeHint(definition.min, definition.max, definition.unit) ?? 'Wartość poza zakresem';
+    if (outOfRange) return rangeHint(getTranslate(), definition.min, definition.max, definition.unit) ?? translate('form.outOfRange');
   }
   return undefined;
 }
@@ -92,6 +94,7 @@ const EMPTY: ListingFormInitial = { name: '', price: '', description: '', filter
  * `categories` musi być już wczytane, jeśli `initial.categoryId` jest podane.
  */
 export function useListingForm(categories: Category[], initial: ListingFormInitial = EMPTY) {
+  const t = useT();
   const [name, setNameState] = useState(initial.name);
   const [price, setPriceState] = useState(initial.price);
   const [description, setDescriptionState] = useState(initial.description);
@@ -188,16 +191,16 @@ export function useListingForm(categories: Category[], initial: ListingFormIniti
     const found: FormErrors = { ...extra };
     const trimmedName = name.trim();
     if (trimmedName.length < NAME_MIN || trimmedName.length > NAME_MAX) {
-      found.name = `Nazwa musi mieć od ${NAME_MIN} do ${NAME_MAX} znaków`;
+      found.name = t('form.nameLength', { min: NAME_MIN, max: NAME_MAX });
     }
     if (!PRICE_PATTERN.test(normalizeNumber(price))) {
-      found.price = 'Podaj cenę, np. 35 albo 35,50 (maks. 2 miejsca po przecinku)';
+      found.price = t('form.priceExample');
     }
     if (!leaf) {
-      found.category = lastNode ? 'Wybierz podkategorię' : 'Wybierz kategorię';
+      found.category = lastNode ? t('form.subcategoryRequired') : t('form.categoryRequired');
     }
     if (description.trim().length > DESCRIPTION_MAX) {
-      found.description = `Opis może mieć maksymalnie ${DESCRIPTION_MAX} znaków`;
+      found.description = t('form.descriptionMax', { max: DESCRIPTION_MAX });
     }
     for (const filter of filters) {
       const value = filterValues[filter.id];
@@ -208,7 +211,7 @@ export function useListingForm(categories: Category[], initial: ListingFormIniti
 
     setErrors(found);
     if (Object.keys(found).length > 0 || !leaf) {
-      setGeneralError('Popraw zaznaczone pola.');
+      setGeneralError(t('errors.fixFields'));
       return null;
     }
     setGeneralError(null);
@@ -248,7 +251,7 @@ export function useListingForm(categories: Category[], initial: ListingFormIniti
     }
 
     setErrors(fieldErrors);
-    setGeneralError([parsed.general, ...unplaced].filter(Boolean).join('\n') || 'Popraw zaznaczone pola.');
+    setGeneralError([parsed.general, ...unplaced].filter(Boolean).join('\n') || t('errors.fixFields'));
   };
 
   return {

@@ -2,12 +2,13 @@ import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 import Toast from 'react-native-toast-message';
+import { translate } from '@/i18n';
 import { api, clearSession, getAccessToken } from './client';
 
-/** Etykieta urządzenia widoczna na liście „Twoje urządzenia”. */
+/** Etykieta urządzenia widoczna na liście „Twoje urządzenia” (`null`: lista sama napisze „Nieznane urządzenie”). */
 export function deviceInfo() {
   return {
-    device_name: Device.deviceName || Device.modelName || 'Nieznane urządzenie',
+    device_name: Device.deviceName || Device.modelName || null,
     device_type: Platform.OS,
   };
 }
@@ -24,8 +25,8 @@ export async function signOut({ alreadyRevoked = false } = {}) {
     if (getAccessToken()) {
       Toast.show({
         type: 'error',
-        text1: 'Wylogowano tylko w aplikacji',
-        text2: 'Serwer nie potwierdził wylogowania.',
+        text1: translate('session.signedOutLocally'),
+        text2: translate('session.signOutNotConfirmed'),
       });
     }
   }

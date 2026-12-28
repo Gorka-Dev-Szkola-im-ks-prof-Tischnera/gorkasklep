@@ -16,7 +16,7 @@ AGENTS.md (imported above) holds the Expo rules: fetch versioned docs before tou
 
 ## Project
 
-Gorkasklep is a classifieds app ("ogłoszenia"). This repo is the **Android-first** React Native/Expo client. It targets Expo SDK 58, React 19.3, RN 0.88, with React Compiler and typed routes turned on in `app.json`. The backend is a separate FastAPI repo (`daniel-kub/listing-app-backend`). iOS has its own SwiftUI / Liquid Glass UI in `.ios.tsx` files (see „iOS” below). All user-facing strings are in **Polish**; keep new UI text in Polish.
+Gorkasklep is a classifieds app ("ogłoszenia"). This repo is the **Android-first** React Native/Expo client. It targets Expo SDK 58, React 19.3, RN 0.88, with React Compiler and typed routes turned on in `app.json`. The backend is a separate FastAPI repo (`daniel-kub/listing-app-backend`). iOS has its own SwiftUI / Liquid Glass UI in `.ios.tsx` files (see „iOS” below). The UI is in **Polish, English, German and Ukrainian**: never hardcode user-facing text, see „Languages” below.
 
 ## Commands
 
@@ -27,9 +27,12 @@ npm start                # expo start (dev client; expo-dev-client is installed,
 npm run android          # expo run:android: local native build
 npx expo lint
 npx tsc --noEmit
+npm test                 # Jest; one file: npm test -- chat
 ```
 
-There is no test framework set up. The `reset-project` script in package.json points to `scripts/reset-project.js`, which doesn't exist.
+Tests use Jest (`jest-expo`) and live in `src/__tests__/*.test.ts(x)`, never in `src/app`. `src/test/server.ts` fakes the network under axios, so the interceptors in `client.ts` run for real and unknown requests fail; `src/test/setup.ts` sets a fake API URL, so tests never reach the real backend. The preset resolves files as iOS (`theme.ios.ts`). Run `npm test` with lint and typecheck before finishing.
+
+The `reset-project` script in package.json points to `scripts/reset-project.js`, which doesn't exist.
 
 Required env vars (`.env`, read via `process.env.EXPO_PUBLIC_*`):
 - `EXPO_PUBLIC_API_URL`: base URL of the FastAPI backend
@@ -56,7 +59,13 @@ Screens are built with `@expo/ui/jetpack-compose` (`Host`, `Column`, `Button`, `
 - In plain RN screens use `ActionButton` for buttons (it has its own `Host`) and `GlassSurface` for small surfaces floating over content (glass on iOS 26+, a `View` elsewhere).
 - `src/theme.ios.ts` has the same exports as `theme.ts`, with Apple system colors. Headers are transparent on iOS, so RN lists and scroll views need `contentInsetAdjustmentBehavior="automatic"`. Don't set a background on bars: the system draws the glass.
 - Glass button styles need iOS 26; the kit falls back to bordered styles through `isLiquidGlassAvailable()`.
-- Push notifications are Android-only, so the iOS account screen has no „Powiadomienia” row.
+
+### Languages
+- Texts live in `src/i18n/messages/{pl,en,de,uk}.ts` under flat keys (`listing.add`). `pl.ts` is the source: its keys and `{params}` type the other files, so add every new text to all four. Address the user informally in Polish and German, with „ви” in Ukrainian.
+- **In render use `const t = useT()`; in handlers, effects and code outside components use `translate()`.** React Compiler caches `translate()` called in render, so the text would stay in the old language. For the same reason helpers called in render take `t` as an argument (`formatPrice(price, t)`, `displayName(name, t)`), and module constants hold keys (`labelKey: PlainMessageKey`), never translated text.
+- The language is the phone's (pl, de, uk, anything else = English) unless the user picks one in `settings/language`; the choice is stored in `expo-secure-store`.
+- The backend always answers in Polish. `getErrorMessage()` and the other error helpers translate its messages through `serverMessage()`, which matches the exact text in `pl.ts`. When the backend adds or changes a message, update the `server.*` group. Category and filter names come from the backend and are not translated.
+- iOS permission texts are in `languages/*.json` (`locales` in `app.json`); changing them needs a prebuild.
 
 ### Routing and the auth gate
 - `src/app/_layout.tsx` is the root `Stack`. It uses `useAuthBootstrap()` (`src/hooks/useAuthBootstrap.tsx`), which runs `Startup()` once on cold start, keeps the splash until the status is known, and subscribes to the auth status in `src/api/client.ts`. While the status is `unknown` the layout renders only `<Toast />` (splash).

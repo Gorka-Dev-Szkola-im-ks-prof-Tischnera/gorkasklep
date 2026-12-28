@@ -1,5 +1,7 @@
 import { isAxiosError } from 'axios';
 
+import { getTranslate, translate, type PlainMessageKey } from '@/i18n';
+import { serverMessage } from '@/i18n/serverMessage';
 import { withRetryAfter } from './chat';
 import { refreshConversationsWith } from './chatStore';
 import { api, getErrorMessage } from './client';
@@ -45,12 +47,12 @@ export const REPORT_DESCRIPTION_MAX = 1000;
 
 export type ReportReason = 'spam' | 'scam' | 'harassment' | 'inappropriate' | 'other';
 
-export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
-  { value: 'spam', label: 'Spam' },
-  { value: 'scam', label: 'Oszustwo' },
-  { value: 'harassment', label: 'Nękanie' },
-  { value: 'inappropriate', label: 'Nieodpowiednie treści' },
-  { value: 'other', label: 'Inne' },
+export const REPORT_REASONS: { value: ReportReason; labelKey: PlainMessageKey }[] = [
+  { value: 'spam', labelKey: 'report.spam' },
+  { value: 'scam', labelKey: 'report.scam' },
+  { value: 'harassment', labelKey: 'report.harassment' },
+  { value: 'inappropriate', labelKey: 'report.inappropriate' },
+  { value: 'other', labelKey: 'report.other' },
 ];
 
 export type ReportTarget = 'user' | 'listing' | 'conversation';
@@ -66,11 +68,11 @@ export async function sendReport(
     reason,
     description: description.trim() || undefined,
   });
-  return data.message;
+  return serverMessage(data.message, getTranslate());
 }
 
 export function getReportErrorMessage(error: unknown): string {
   // Lista błędów walidacji jest po angielsku.
-  if (isAxiosError(error) && error.response?.status === 422) return 'Sprawdź powód i opis zgłoszenia.';
-  return withRetryAfter(error, getErrorMessage(error, 'Nie udało się wysłać zgłoszenia'));
+  if (isAxiosError(error) && error.response?.status === 422) return translate('report.checkForm');
+  return withRetryAfter(error, getErrorMessage(error, translate('report.failed')));
 }

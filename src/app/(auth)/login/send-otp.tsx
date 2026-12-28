@@ -9,6 +9,7 @@ import {
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { API_URL, api, EMAIL_PATTERN, getAuthStatus, getErrorMessage } from '@/api/client';
+import { useT } from '@/i18n';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -20,6 +21,7 @@ import {
 } from '@/theme';
 
 export default function ForgotPassword() {
+  const t = useT();
   const router = useRouter();
   const { scheme, colors } = useAppTheme();
 
@@ -44,19 +46,19 @@ export default function ForgotPassword() {
     const emailValue = email.get().trim();
 
     if (!emailValue) {
-      Alert.alert('Brak adresu e-mail', 'Wpisz adres e-mail.');
+      Alert.alert(t('auth.emailMissing'), t('auth.enterEmail'));
       return;
     }
 
     if (!EMAIL_PATTERN.test(emailValue)) {
-      Alert.alert('Niepoprawny email', 'Podaj poprawny adres e-mail.');
+      Alert.alert(t('auth.emailInvalidTitle'), t('auth.emailInvalid'));
       return;
     }
 
     if (!API_URL) {
       Alert.alert(
-        'Błąd konfiguracji',
-        'Brak EXPO_PUBLIC_API_URL.',
+        t('errors.config'),
+        t('errors.noApiUrl'),
       );
       return;
     }
@@ -74,7 +76,7 @@ export default function ForgotPassword() {
         },
       });
     } catch (error) {
-      Alert.alert('Nie udało się wysłać kodu', getErrorMessage(error, 'Spróbuj ponownie'));
+      Alert.alert(t('auth.sendCodeFailed'), getErrorMessage(error, t('common.retry')));
     } finally {
       setIsSubmitting(false);
     }
@@ -82,7 +84,7 @@ export default function ForgotPassword() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Zresetuj hasło' }} />
+      <Stack.Screen options={{ title: t('password.reset') }} />
 
       <ScrollView
         style={[
@@ -118,16 +120,14 @@ export default function ForgotPassword() {
                 style={typography.screenTitle}
                 color={colors.onBackground}
               >
-                Zresetuj hasło
+                {t('password.reset')}
               </Text>
 
               <Text
                 style={typography.body}
                 color={colors.onSurfaceVariant}
               >
-                Podaj adres e-mail przypisany do konta.
-                Wyślemy na niego kod potrzebny do ustawienia
-                nowego hasła.
+                {t('auth.resetIntro')}
               </Text>
             </Column>
 
@@ -145,7 +145,7 @@ export default function ForgotPassword() {
               modifiers={[fillMaxWidth()]}
             >
               <OutlinedTextField.Label>
-                <Text>Adres e-mail</Text>
+                <Text>{t('auth.emailAddress')}</Text>
               </OutlinedTextField.Label>
             </OutlinedTextField>
 
@@ -155,7 +155,7 @@ export default function ForgotPassword() {
               modifiers={[fillMaxWidth()]}
             >
               <Text style={typography.body}>
-                {isSubmitting ? 'Wysyłanie…' : 'Wyślij kod'}
+                {isSubmitting ? t('common.sending') : t('auth.sendCode')}
               </Text>
             </Button>
           </Column>

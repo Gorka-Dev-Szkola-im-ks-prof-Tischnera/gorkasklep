@@ -17,13 +17,14 @@ import { PhotoGallery } from '@/components/listing/PhotoGallery';
 import { StatusBadge } from '@/components/listing/StatusBadge';
 import { findPath, formatNumberInput, resolvePath } from '@/components/listing/useListingForm';
 import { useListingCategories } from '@/hooks/useListingCategories';
+import { translate, useT, type Translate } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';
 
 /** Nazwa i wartość filtrów do pokazania; filtry spoza definicji kategorii są pomijane. */
-function describeFilters(listing: ListingDetails, category: Category | undefined) {
+function describeFilters(listing: ListingDetails, category: Category | undefined, t: Translate) {
   const format = (value: FilterValue, unit?: string | null) => {
-    if (typeof value === 'boolean') return value ? 'Tak' : 'Nie';
-    const text = typeof value === 'number' ? formatNumberInput(value) : value;
+    if (typeof value === 'boolean') return value ? t('common.yes') : t('common.no');
+    const text = typeof value === 'number' ? formatNumberInput(value, t) : value;
     return unit ? `${text} ${unit}` : text;
   };
   const known = category ? supportedFilters(category) : [];
@@ -36,6 +37,7 @@ function describeFilters(listing: ListingDetails, category: Category | undefined
 }
 
 export default function ListingScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useAppTheme();
   const [listing, setListing] = useState<ListingDetails | null>(null);
@@ -51,8 +53,8 @@ export default function ListingScreen() {
           setError({
             missing,
             message: missing
-              ? 'To ogłoszenie nie jest teraz dostępne. Mogło zostać usunięte albo czeka na weryfikację.'
-              : getErrorMessage(err, 'Nie udało się pobrać ogłoszenia'),
+              ? translate('listing.unavailable')
+              : getErrorMessage(err, translate('listing.loadFailed')),
           });
         }),
     [id],
@@ -73,9 +75,9 @@ export default function ListingScreen() {
 
   if (error) {
     return error.missing ? (
-      <CenteredMessage message={error.message} action={{ label: 'Wróć', onPress: leave }} />
+      <CenteredMessage message={error.message} action={{ label: t('common.back'), onPress: leave }} />
     ) : (
-      <CenteredMessage isError message={error.message} action={{ label: 'Spróbuj ponownie', onPress: retry }} />
+      <CenteredMessage isError message={error.message} action={{ label: t('common.retry'), onPress: retry }} />
     );
   }
   if (!listing) {
@@ -89,12 +91,13 @@ export default function ListingScreen() {
 }
 
 function ListingContent({ listing }: { listing: ListingDetails }) {
+  const t = useT();
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   // Kategorie są tylko dodatkiem: bez nich (ładowanie, błąd) ogłoszenie i tak się pokaże.
   const { categories } = useListingCategories();
   const categoryPath = resolvePath(categories, findPath(categories, listing.category_id));
-  const filters = describeFilters(listing, categoryPath.at(-1));
+  const filters = describeFilters(listing, categoryPath.at(-1), t);
   // Najważniejsze cechy pod tytułem, np. „jak nowy · matematyka”. Same liczby (np. klasa „2”) bez nazwy
   // nic nie mówią, więc są tylko na pełnej liście niżej.
   const highlights = filters
@@ -102,8 +105,8 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
     .join(' · ');
   const details = [
     ...filters,
-    { id: 'category', name: 'Kategoria', value: categoryPath.map((category) => category.name).join(' › ') },
-    { id: 'created', name: 'Dodano', value: formatServerDate(listing.created_at) },
+    { id: 'category', name: t('listing.category'), value: categoryPath.map((category) => category.name).join(' › ') },
+    { id: 'created', name: t('listing.addedOn'), value: formatServerDate(listing.created_at, t) },
   ].filter((item) => item.value);
 
   return (
@@ -115,7 +118,7 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
               <MoreMenu
                 actions={[
                   {
-                    label: 'Zgłoś',
+                    label: t('report.title'),
                     onPress: () => router.push({ pathname: '/report', params: { type: 'listing', id: listing.id } }),
                   },
                 ]}
@@ -152,7 +155,7 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
             {listing.name}
           </Text>
           {highlights !== '' && <Text style={{ fontSize: 14, color: colors.onSurfaceVariant }}>{highlights}</Text>}
-          <Text style={{ fontSize: 24, fontWeight: '700', color: colors.primary }}>{formatPrice(listing.price)}</Text>
+          <Text style={{ fontSize: 24, fontWeight: '700', color: colors.primary }}>{formatPrice(listing.price, t)}</Text>
         </View>
 
         <Divider />
@@ -161,7 +164,7 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
 
         {listing.description && (
           <View style={{ padding: 16, gap: spacing.small }}>
-            <SectionTitle>Opis</SectionTitle>
+            <SectionTitle>{t('listing.description')}</SectionTitle>
             <Text selectable style={{ fontSize: 16, lineHeight: 24, color: colors.onBackground }}>
               {listing.description}
             </Text>
@@ -169,7 +172,7 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
         )}
 
         <View style={{ paddingHorizontal: 16, paddingTop: listing.description ? spacing.small : 16 }}>
-          <SectionTitle>Szczegóły</SectionTitle>
+          <SectionTitle>{t('listing.details')}</SectionTitle>
           {details.map((item, index) => (
             <View
               key={item.id}

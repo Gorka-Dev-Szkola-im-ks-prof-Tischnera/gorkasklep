@@ -15,6 +15,7 @@ import { ActionButton } from '@/components/ActionButton';
 import { formatPrice, formatServerDate } from '@/components/listing/listingFormat';
 import { StatusBadge } from '@/components/listing/StatusBadge';
 import { Thumbnail } from '@/components/listing/Thumbnail';
+import { translate, useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 
 function ListingRow({
@@ -30,6 +31,7 @@ function ListingRow({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const t = useT();
   // Do końca weryfikacji backend odrzuca edycję; usuwanie działa zawsze.
   const locked = isBeingVerified(listing.status);
 
@@ -51,11 +53,11 @@ function ListingRow({
           <Text numberOfLines={2} style={{ fontSize: 16, fontWeight: '600', color: colors.onSurface }}>
             {listing.name}
           </Text>
-          <Text style={{ fontSize: 15, color: colors.primary }}>{formatPrice(listing.price)}</Text>
+          <Text style={{ fontSize: 15, color: colors.primary }}>{formatPrice(listing.price, t)}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <StatusBadge status={listing.status} />
             <Text style={{ fontSize: 12, color: colors.onSurfaceVariant }}>
-              {formatServerDate(listing.created_at)}
+              {formatServerDate(listing.created_at, t)}
             </Text>
           </View>
         </View>
@@ -64,17 +66,18 @@ function ListingRow({
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginTop: 4 }}>
         {locked && (
           <Text style={{ flex: 1, fontSize: 12, color: colors.onSurfaceVariant }}>
-            Edycja będzie możliwa po weryfikacji.
+            {t('listing.editAfterReview')}
           </Text>
         )}
-        <ActionButton variant="text" destructive enabled={!busy} label="Usuń" onPress={onDelete} />
-        <ActionButton variant="text" enabled={!busy && !locked} label="Edytuj" onPress={onEdit} />
+        <ActionButton variant="text" destructive enabled={!busy} label={t('common.delete')} onPress={onDelete} />
+        <ActionButton variant="text" enabled={!busy && !locked} label={t('common.edit')} onPress={onEdit} />
       </View>
     </View>
   );
 }
 
 export default function MyListingsScreen() {
+  const t = useT();
   const { colors } = useAppTheme();
   const [items, setItems] = useState<ListingSummary[]>([]);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
@@ -96,7 +99,7 @@ export default function MyListingsScreen() {
       setNextOffset(page.next_offset);
       setError(null);
     } catch (err) {
-      if (current === generation.current) setError(getErrorMessage(err, 'Nie udało się pobrać ogłoszeń'));
+      if (current === generation.current) setError(getErrorMessage(err, translate('listing.listFailed')));
     } finally {
       if (current === generation.current) {
         setRefreshing(false);
@@ -123,7 +126,7 @@ export default function MyListingsScreen() {
       setItems((prev) => [...prev, ...page.items.filter((item) => !prev.some((p) => p.id === item.id))]);
       setNextOffset(page.next_offset);
     } catch (err) {
-      Toast.show({ type: 'error', text1: 'Nie udało się pobrać ogłoszeń', text2: getErrorMessage(err, 'Spróbuj ponownie') });
+      Toast.show({ type: 'error', text1: t('listing.listFailed'), text2: getErrorMessage(err, t('common.retry')) });
     } finally {
       setLoadingMore(false);
     }
@@ -134,18 +137,18 @@ export default function MyListingsScreen() {
     try {
       await deleteListing(listing.id);
       setItems((prev) => prev.filter((item) => item.id !== listing.id));
-      Toast.show({ type: 'success', text1: 'Ogłoszenie usunięte' });
+      Toast.show({ type: 'success', text1: t('listing.deleted') });
     } catch (err) {
-      Toast.show({ type: 'error', text1: 'Nie udało się usunąć ogłoszenia', text2: getErrorMessage(err, 'Spróbuj ponownie') });
+      Toast.show({ type: 'error', text1: t('listing.deleteFailed'), text2: getErrorMessage(err, t('common.retry')) });
     } finally {
       setDeletingId(null);
     }
   };
 
   const confirmDelete = (listing: ListingSummary) => {
-    Alert.alert('Usunąć ogłoszenie?', `„${listing.name}” zostanie usunięte razem ze zdjęciami. Tego nie da się cofnąć.`, [
-      { text: 'Anuluj', style: 'cancel' },
-      { text: 'Usuń', style: 'destructive', onPress: () => void remove(listing) },
+    Alert.alert(t('listing.deleteAsk'), t('listing.deleteNamedInfo', { name: listing.name }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: () => void remove(listing) },
     ]);
   };
 
@@ -154,12 +157,12 @@ export default function MyListingsScreen() {
   ) : (
     <View style={{ alignItems: 'center', marginTop: 48, paddingHorizontal: 24, gap: 16 }}>
       <Text style={{ fontSize: 16, color: error ? colors.error : colors.onSurfaceVariant, textAlign: 'center' }}>
-        {error ?? 'Nie masz jeszcze żadnych ogłoszeń.'}
+        {error ?? t('listing.noneMine')}
       </Text>
       {error ? (
-        <ActionButton label="Spróbuj ponownie" onPress={() => void loadFirstPage()} />
+        <ActionButton label={t('common.retry')} onPress={() => void loadFirstPage()} />
       ) : (
-        <ActionButton label="Dodaj ogłoszenie" onPress={() => router.push('/listing/add')} />
+        <ActionButton label={t('listing.add')} onPress={() => router.push('/listing/add')} />
       )}
     </View>
   );

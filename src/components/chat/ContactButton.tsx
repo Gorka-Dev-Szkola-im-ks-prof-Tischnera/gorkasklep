@@ -6,9 +6,11 @@ import { findConversation, startDraft } from '@/api/chatStore';
 import { getErrorMessage } from '@/api/client';
 import type { ListingDetails } from '@/api/listings';
 import { ActionButton } from '@/components/ActionButton';
+import { useT } from '@/i18n';
 
 /** „Napisz” do autora: otwiera istniejącą rozmowę albo pusty ekran nowej. */
 export function ContactButton({ listing }: { listing: ListingDetails }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
 
@@ -36,8 +38,8 @@ export function ContactButton({ listing }: { listing: ListingDetails }) {
     } catch (error) {
       Toast.show({
         type: 'error',
-        text1: 'Nie udało się otworzyć rozmowy',
-        text2: getErrorMessage(error, 'Spróbuj ponownie'),
+        text1: t('chat.openFailed'),
+        text2: getErrorMessage(error, t('common.retry')),
       });
     } finally {
       lock.current = false;
@@ -45,5 +47,5 @@ export function ContactButton({ listing }: { listing: ListingDetails }) {
     }
   };
 
-  return <ActionButton fullWidth enabled={!busy} label={busy ? 'Otwieranie…' : 'Napisz'} onPress={() => void open()} />;
+  return <ActionButton fullWidth enabled={!busy} label={busy ? t('common.opening') : t('chat.contact')} onPress={() => void open()} />;
 }

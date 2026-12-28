@@ -6,9 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ListingFields } from '@/components/listing/ListingFields';
 import { PhotoPicker } from '@/components/listing/PhotoPicker';
 import { useAddListing } from '@/components/listing/useAddListing';
+import { useT } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';
 
 export default function AddListing() {
+  const t = useT();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const { categories, form, photos, changePhotos, photoErrors, submitting, submit } = useAddListing();
@@ -42,7 +44,7 @@ export default function AddListing() {
 
               {submitting && <LinearProgressIndicator modifiers={[fillMaxWidth()]} />}
               <Button enabled={!submitting} modifiers={[fillMaxWidth()]} onClick={() => void submit()}>
-                <Text>{submitting ? 'Wysyłanie…' : 'Dodaj ogłoszenie'}</Text>
+                <Text>{submitting ? t('common.sending') : t('listing.add')}</Text>
               </Button>
             </Column>
           </Host>

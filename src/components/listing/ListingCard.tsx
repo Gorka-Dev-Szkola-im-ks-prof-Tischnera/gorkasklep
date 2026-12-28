@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import type { ListingSummary } from '@/api/listings';
+import { useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 import { FavoriteButton } from './FavoriteButton';
 import { displayName, formatPrice, formatServerDate } from './listingFormat';
@@ -10,6 +11,7 @@ import { Thumbnail } from './Thumbnail';
 
 /** Ogłoszenie na liście wyników i w „Polubionych”. Dotknięcie otwiera szczegóły. */
 export function ListingCard({ listing }: { listing: ListingSummary }) {
+  const t = useT();
   const { colors } = useAppTheme();
   return (
     <View
@@ -34,12 +36,12 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
           <Text numberOfLines={2} style={{ fontSize: 16, fontWeight: '600', color: colors.onSurface }}>
             {listing.name}
           </Text>
-          <Text style={{ fontSize: 15, color: colors.primary }}>{formatPrice(listing.price)}</Text>
+          <Text style={{ fontSize: 15, color: colors.primary }}>{formatPrice(listing.price, t)}</Text>
           {listing.is_mine && listing.status !== 'accepted' && <StatusBadge status={listing.status} />}
           <Text numberOfLines={1} style={{ fontSize: 12, color: colors.onSurfaceVariant }}>
-            {listing.is_mine ? 'Twoje ogłoszenie' : displayName(listing.author.username)}
+            {listing.is_mine ? t('listing.yours') : displayName(listing.author.username, t)}
             {' · '}
-            {formatServerDate(listing.created_at)}
+            {formatServerDate(listing.created_at, t)}
           </Text>
         </View>
       </Pressable>

@@ -7,8 +7,10 @@ import { FormButton, FormScreen, NavigationRow, Supporting } from '@/components/
 import { useAccountCheckOnFocus } from '@/hooks/useAccountCheck';
 import { useAvatarEditor } from '@/hooks/useAvatarEditor';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useT } from '@/i18n';
 
 export default function ProfileScreen() {
+  const t = useT();
   const router = useRouter();
   const { email, avatarUrl, username, firstName, lastName, className } = useCurrentUser();
   // Odświeża też dane profilu i zdjęcie (np. zmienione na innym urządzeniu).
@@ -16,10 +18,10 @@ export default function ProfileScreen() {
   const { busy, error, change, confirmRemove } = useAvatarEditor();
 
   const profile = [
-    { label: 'Nazwa użytkownika', value: username },
-    { label: 'Imię', value: firstName },
-    { label: 'Nazwisko', value: lastName },
-    { label: 'Klasa', value: className },
+    { label: t('profile.username'), value: username },
+    { label: t('profile.firstName'), value: firstName },
+    { label: t('profile.lastName'), value: lastName },
+    { label: t('profile.class'), value: className },
   ].filter((item) => item.value);
   // Konto bez danych profilu: pokazujemy chociaż e-mail.
   const details = profile.length > 0 || !email ? profile : [{ label: 'E-mail', value: email }];
@@ -34,7 +36,7 @@ export default function ProfileScreen() {
         </HStack>
         <FormButton
           kind="plain"
-          label={busy === 'uploading' ? 'Wysyłanie…' : 'Zmień zdjęcie'}
+          label={busy === 'uploading' ? t('common.sending') : t('photo.change')}
           busy={busy === 'uploading'}
           enabled={busy === null}
           onPress={() => void change()}
@@ -43,7 +45,7 @@ export default function ProfileScreen() {
           <FormButton
             kind="plain"
             destructive
-            label={busy === 'deleting' ? 'Usuwanie…' : 'Usuń zdjęcie'}
+            label={busy === 'deleting' ? t('common.deleting') : t('photo.delete')}
             busy={busy === 'deleting'}
             enabled={busy === null}
             onPress={confirmRemove}
@@ -51,7 +53,7 @@ export default function ProfileScreen() {
         )}
       </Section>
       {details.length > 0 && (
-        <Section title="Dane">
+        <Section title={t('profile.data')}>
           {details.map((item) => (
             <LabeledContent key={item.label} label={item.label}>
               <Text>{item.value ?? ''}</Text>
@@ -59,16 +61,16 @@ export default function ProfileScreen() {
           ))}
         </Section>
       )}
-      <Section title="Logowanie">
+      <Section title={t('nav.login')}>
         <NavigationRow
-          title="Zmień hasło"
-          subtitle="Wyloguje pozostałe urządzenia"
+          title={t('password.change')}
+          subtitle={t('password.signsOutOthers')}
           systemImage="key"
           onPress={() => router.push('/settings/change-password')}
         />
         <NavigationRow
-          title="Połączone konta"
-          subtitle="Logowanie przez Google i GorkaAPI"
+          title={t('linked.title')}
+          subtitle={t('linked.info')}
           systemImage="link"
           onPress={() => router.push('/settings/linked-accounts')}
         />

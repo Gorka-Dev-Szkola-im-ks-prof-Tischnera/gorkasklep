@@ -23,17 +23,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { signOut } from '@/api/session';
 import { Avatar } from '@/components/Avatar';
 import {
-  PROFILE_RULES,
+  profileRules,
   useCompleteProfile,
   validateClass,
   type ProfileValues,
   type TextFieldName,
 } from '@/hooks/useCompleteProfile';
+import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
 // Pokazywany przez guard w src/app/_layout.tsx, gdy backend zwróci 403 ACCOUNT_NOT_CREATED.
 // Po zapisaniu profilu /api/user/me odpowiada 200, więc guard sam wraca do zakładek.
 export default function CompleteProfile() {
+  const t = useT();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [classMenuOpen, setClassMenuOpen] = useState(false);
@@ -63,7 +65,7 @@ export default function CompleteProfile() {
     <Controller<ProfileValues, TextFieldName>
       control={control}
       name={name}
-      rules={PROFILE_RULES[name]}
+      rules={profileRules(t)[name]}
       render={({ field }) => (
         <OutlinedTextField
           singleLine
@@ -97,9 +99,9 @@ export default function CompleteProfile() {
                 {message}
               </Text>
 
-              {textField('username', 'Nazwa użytkownika', 'none')}
-              {textField('first_name', 'Imię', 'words')}
-              {textField('last_name', 'Nazwisko', 'words')}
+              {textField('username', t('profile.username'), 'none')}
+              {textField('first_name', t('profile.firstName'), 'words')}
+              {textField('last_name', t('profile.lastName'), 'words')}
 
               <Controller
                 control={control}
@@ -123,14 +125,14 @@ export default function CompleteProfile() {
                       isError={!!errors.class_id || !!classesError}
                       modifiers={[menuAnchor('primaryNotEditable'), fillMaxWidth()]}
                     >
-                      <OutlinedTextField.Label><Text>Klasa</Text></OutlinedTextField.Label>
+                      <OutlinedTextField.Label><Text>{t('profile.class')}</Text></OutlinedTextField.Label>
                       <OutlinedTextField.TrailingIcon>
                         <Icon source={ArrowDropDown} size={24} tint={colors.onSurfaceVariant} />
                       </OutlinedTextField.TrailingIcon>
                       {(classesLoading || classesError || errors.class_id) && (
                         <OutlinedTextField.SupportingText>
                           <Text color={classesLoading ? colors.onSurfaceVariant : colors.error}>
-                            {classesLoading ? 'Ładowanie klas…' : (classesError ?? errors.class_id?.message)}
+                            {classesLoading ? t('profile.classesLoading') : (classesError ?? errors.class_id?.message)}
                           </Text>
                         </OutlinedTextField.SupportingText>
                       )}
@@ -155,11 +157,11 @@ export default function CompleteProfile() {
               />
               {classesError && (
                 <TextButton onClick={reloadClasses}>
-                  <Text>Pobierz klasy ponownie</Text>
+                  <Text>{t('profile.classesReload')}</Text>
                 </TextButton>
               )}
 
-              <Text color={colors.onSurface} style={typography.body}>Zdjęcie profilowe (opcjonalne)</Text>
+              <Text color={colors.onSurface} style={typography.body}>{t('profile.photoOptional')}</Text>
               <Row
                 verticalAlignment="center"
                 horizontalArrangement={{ spacedBy: spacing.small }}
@@ -167,11 +169,11 @@ export default function CompleteProfile() {
               >
                 <Avatar uri={photoUri} size={64} />
                 <TextButton enabled={!isSubmitting && !pickingPhoto} onClick={() => void choosePhoto()}>
-                  <Text>{photoUri ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}</Text>
+                  <Text>{photoUri ? t('photo.change') : t('photo.add')}</Text>
                 </TextButton>
                 {photoUri && (
                   <TextButton enabled={!isSubmitting && !pickingPhoto} onClick={removePhoto}>
-                    <Text>Usuń zdjęcie</Text>
+                    <Text>{t('photo.delete')}</Text>
                   </TextButton>
                 )}
               </Row>
@@ -180,10 +182,10 @@ export default function CompleteProfile() {
               {serverError && <Text color={colors.error}>{serverError}</Text>}
 
               <Button enabled={!isSubmitting && !pickingPhoto} modifiers={[fillMaxWidth()]} onClick={submit}>
-                <Text>{isSubmitting ? 'Zapisywanie…' : 'Zapisz profil'}</Text>
+                <Text>{isSubmitting ? t('common.saving') : t('profile.save')}</Text>
               </Button>
               <OutlinedButton enabled={!isSubmitting} modifiers={[fillMaxWidth()]} onClick={() => void signOut()}>
-                <Text>Wyloguj się</Text>
+                <Text>{t('auth.signOut')}</Text>
               </OutlinedButton>
             </Column>
           </Host>

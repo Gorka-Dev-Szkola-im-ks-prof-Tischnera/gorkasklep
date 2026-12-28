@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { translate } from '@/i18n';
 import { api, storeSession } from '../api/client';
 import { deviceInfo } from '../api/session';
 import { getGoogleErrorMessage, getGoogleIdToken } from '../auth/google';
@@ -24,7 +25,7 @@ export function useGoogleAuth() {
       await storeSession(response.data);
       return true;
     } catch (err) {
-      setError(getGoogleErrorMessage(err, 'Nie udało się zalogować przez Google'));
+      setError(getGoogleErrorMessage(err, translate('google.signInFailed')));
       return false;
     } finally {
       setIsLoading(false);

@@ -6,63 +6,75 @@ import { signOut } from '@/api/session';
 import { Avatar } from '@/components/Avatar';
 import { FormScreen, NavigationRow } from '@/components/swiftui';
 import { useAccountCheckOnFocus } from '@/hooks/useAccountCheck';
+import { useLanguageLabel } from '@/hooks/useLanguageOptions';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useT } from '@/i18n';
 import { DISCORD_URL, openExternalLink, REPO_URL } from '@/utils/externalLinks';
 
 // Bez wiersza „Powiadomienia”: push działa na razie tylko na Androidzie (src/api/push.ts).
 export default function Settings() {
+  const t = useT();
   const router = useRouter();
   const { avatarUrl, username } = useCurrentUser();
+  const languageLabel = useLanguageLabel();
   useAccountCheckOnFocus();
 
   return (
     <FormScreen>
       <Section>
         <NavigationRow
-          title={username ?? 'Użytkownik'}
-          subtitle="Dane profilu, zdjęcie, hasło i połączone konta"
+          title={username ?? t('common.user')}
+          subtitle={t('settings.userInfo')}
           icon={<Avatar uri={avatarUrl ? mediaUrl(avatarUrl) : null} size={48} />}
           onPress={() => router.push('/settings/profile')}
         />
       </Section>
-      <Section title="Ogłoszenia">
+      <Section title={t('listing.listings')}>
         <NavigationRow
-          title="Moje ogłoszenia"
-          subtitle="Przeglądaj, edytuj i usuwaj"
+          title={t('listing.mine')}
+          subtitle={t('settings.listingsInfoShort')}
           systemImage="tag"
           onPress={() => router.push('/settings/listings')}
         />
         <NavigationRow
-          title="Polubione"
-          subtitle="Ogłoszenia oznaczone serduszkiem"
+          title={t('favorites.title')}
+          subtitle={t('settings.favoritesInfo')}
           systemImage="heart"
           onPress={() => router.push('/settings/favorites')}
         />
       </Section>
-      <Section title="Prywatność i bezpieczeństwo">
+      <Section title={t('settings.privacy')}>
         <NavigationRow
-          title="Zablokowani"
-          subtitle="Osoby, które nie mogą do Ciebie pisać"
+          title={t('settings.blocked')}
+          subtitle={t('settings.blockedInfo')}
           systemImage="hand.raised"
           onPress={() => router.push('/settings/blocked')}
         />
         <NavigationRow
-          title="Urządzenia"
-          subtitle="Zarządzaj zalogowanymi urządzeniami"
+          title={t('settings.devices')}
+          subtitle={t('settings.devicesInfo')}
           systemImage="iphone"
           onPress={() => router.push('/settings/devices')}
         />
       </Section>
-      <Section title="O aplikacji">
+      <Section title={t('settings.preferences')}>
+        <NavigationRow
+          title={t('settings.language')}
+          subtitle={languageLabel}
+          systemImage="globe"
+          onPress={() => router.push('/settings/language')}
+        />
+      </Section>
+      <Section title={t('settings.about')}>
         <NavigationRow
           title="Discord"
-          subtitle="Dołącz do naszego serwera"
+          subtitle={t('settings.discordInfo')}
           systemImage="bubble.left.and.bubble.right"
           onPress={() => void openExternalLink(DISCORD_URL)}
         />
         <NavigationRow
-          title="Kod źródłowy"
-          subtitle="Repozytorium aplikacji na GitHubie"
+          title={t('settings.source')}
+          subtitle={t('settings.sourceInfo')}
           systemImage="chevron.left.forwardslash.chevron.right"
           onPress={() => void openExternalLink(REPO_URL)}
         />
@@ -71,7 +83,7 @@ export default function Settings() {
         {/* Po wylogowaniu Stack.Protected w _layout.tsx sam przeniesie na ekran startowy. */}
         <NavigationRow
           destructive
-          title="Wyloguj się"
+          title={t('auth.signOut')}
           systemImage="rectangle.portrait.and.arrow.right"
           onPress={() => void signOut()}
         />

@@ -15,11 +15,13 @@ import { MoreMenu } from '@/components/MoreMenu';
 import { displayName } from '@/components/listing/listingFormat';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useDraft, useThread } from '@/hooks/useChat';
+import { useT, type Translate } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';
 import { changeBlock, confirmBlock } from '@/utils/confirmBlock';
 
 /** `id` to rozmowa albo `new` (wtedy z `listingId`): nowa powstaje dopiero z pierwszą wiadomością. */
 export default function ConversationScreen() {
+  const t = useT();
   const { id, listingId } = useLocalSearchParams<{ id: string; listingId?: string }>();
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -43,7 +45,7 @@ export default function ConversationScreen() {
         headerTransparent: false,
         headerStyle: { backgroundColor: colors.background },
         headerTitle: () => (info ? <HeaderUser user={info.other_user} /> : null),
-        headerRight: conversation ? () => <MoreMenu actions={conversationActions(conversation)} /> : undefined,
+        headerRight: conversation ? () => <MoreMenu actions={conversationActions(conversation, t)} /> : undefined,
       }}
     />
   );
@@ -54,11 +56,11 @@ export default function ConversationScreen() {
         {header}
         <CenteredMessage
           isError
-          message={thread?.error ?? 'Nie znaleziono rozmowy.'}
+          message={thread?.error ?? t('chat.notFound')}
           action={
             conversationId
-              ? { label: 'Spróbuj ponownie', onPress: () => void openThread(conversationId) }
-              : { label: 'Wróć', onPress: () => (router.canGoBack() ? router.back() : router.replace('/chat')) }
+              ? { label: t('common.retry'), onPress: () => void openThread(conversationId) }
+              : { label: t('common.back'), onPress: () => (router.canGoBack() ? router.back() : router.replace('/chat')) }
           }
         />
       </>
@@ -85,7 +87,7 @@ export default function ConversationScreen() {
       {isEmpty ? (
         <View style={[layout.screen, layout.centeredContent, layout.horizontalPadding]}>
           <Text style={{ textAlign: 'center', fontSize: 15, color: colors.onSurfaceVariant }}>
-            Napisz pierwszą wiadomość w sprawie tego ogłoszenia.
+            {t('chat.writeFirst')}
           </Text>
         </View>
       ) : (
@@ -106,10 +108,10 @@ export default function ConversationScreen() {
   );
 }
 
-function conversationActions({ id, other_user: other, blocked_by_me: blocked }: Conversation) {
+function conversationActions({ id, other_user: other, blocked_by_me: blocked }: Conversation, t: Translate) {
   return [
     {
-      label: 'Zgłoś',
+      label: t('report.title'),
       onPress: () =>
         router.push({
           pathname: '/report',
@@ -123,23 +125,24 @@ function conversationActions({ id, other_user: other, blocked_by_me: blocked }: 
         }),
     },
     blocked
-      ? { label: 'Odblokuj', onPress: () => void changeBlock(other.id, false) }
-      : { label: 'Zablokuj', onPress: () => confirmBlock({ userId: other.id, name: displayName(other.username) }) },
+      ? { label: t('block.unblock'), onPress: () => void changeBlock(other.id, false) }
+      : { label: t('block.block'), onPress: () => confirmBlock({ userId: other.id, name: displayName(other.username, t) }) },
   ];
 }
 
 /** Zamiast pola tekstowego. O blokadzie mówimy tylko wtedy, gdy założył ją ten użytkownik. */
 function CannotSend({ conversation }: { conversation: Conversation }) {
+  const t = useT();
   const { colors } = useAppTheme();
   return (
     <View style={{ alignItems: 'center', gap: spacing.small, padding: 16 }}>
       <Text style={{ textAlign: 'center', fontSize: 15, color: colors.onSurfaceVariant }}>
-        {conversation.blocked_by_me ? 'Zablokowano tę osobę' : 'Nie możesz teraz pisać do tej osoby'}
+        {conversation.blocked_by_me ? t('block.youBlocked') : t('chat.cannotSend')}
       </Text>
       {conversation.blocked_by_me && (
         <ActionButton
           variant="outlined"
-          label="Odblokuj"
+          label={t('block.unblock')}
           onPress={() => void changeBlock(conversation.other_user.id, false)}
         />
       )}
@@ -149,8 +152,9 @@ function CannotSend({ conversation }: { conversation: Conversation }) {
 
 /** Rozmówca w nagłówku; otwiera jego profil. */
 function HeaderUser({ user }: { user: ChatUser }) {
+  const t = useT();
   const { colors } = useAppTheme();
-  const name = displayName(user.username);
+  const name = displayName(user.username, t);
   return (
     <Pressable
       onPress={() =>
@@ -160,7 +164,7 @@ function HeaderUser({ user }: { user: ChatUser }) {
         })
       }
       accessibilityRole="button"
-      accessibilityLabel={`Profil użytkownika ${name}`}
+      accessibilityLabel={t('profile.of', { name })}
       style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.medium }}
     >
       <UserAvatar path={user.avatar_url} username={user.username} size={36} />

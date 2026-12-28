@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchUnreadCount } from '@/api/chat';
 import { API_URL, getAccessToken } from '@/api/client';
 import { GlassSurface } from '@/components/GlassSurface';
+import { useT } from '@/i18n';
 import { spacing, useAppTheme } from '@/theme';
 
 /** `uri` to plik na telefonie albo ścieżka z API (`/api/chat/…`), która wymaga tokenu. */
@@ -16,6 +17,7 @@ export const CHAT_PHOTO_WIDTH = 240;
 
 /** Zdjęcie w dymku; dotknięcie otwiera je na pełnym ekranie. */
 export function ChatPhoto({ photo }: { photo: ChatPhotoSource }) {
+  const t = useT();
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [fullscreen, setFullscreen] = useState(false);
@@ -54,7 +56,7 @@ export function ChatPhoto({ photo }: { photo: ChatPhotoSource }) {
       >
         <Ionicons name="image-outline" size={32} color={colors.onSurfaceVariant} />
         <Text style={{ textAlign: 'center', fontSize: 13, color: colors.onSurfaceVariant }}>
-          Nie wczytano zdjęcia. Dotknij, aby ponowić.
+          {t('photo.loadFailed')}
         </Text>
       </Pressable>
     );
@@ -62,7 +64,7 @@ export function ChatPhoto({ photo }: { photo: ChatPhotoSource }) {
 
   return (
     <>
-      <Pressable onPress={() => setFullscreen(true)} accessibilityRole="imagebutton" accessibilityLabel="Zdjęcie">
+      <Pressable onPress={() => setFullscreen(true)} accessibilityRole="imagebutton" accessibilityLabel={t('photo.photo')}>
         <Image
           key={attempt}
           source={source}
@@ -78,7 +80,7 @@ export function ChatPhoto({ photo }: { photo: ChatPhotoSource }) {
       </Pressable>
       <Modal visible={fullscreen} animationType="fade" onRequestClose={() => setFullscreen(false)}>
         <View style={{ flex: 1, backgroundColor: 'black' }}>
-          <Image source={source} contentFit="contain" accessibilityLabel="Zdjęcie" style={{ flex: 1 }} />
+          <Image source={source} contentFit="contain" accessibilityLabel={t('photo.photo')} style={{ flex: 1 }} />
           <GlassSurface
             interactive
             style={{
@@ -92,7 +94,7 @@ export function ChatPhoto({ photo }: { photo: ChatPhotoSource }) {
             <Pressable
               onPress={() => setFullscreen(false)}
               accessibilityRole="button"
-              accessibilityLabel="Zamknij zdjęcie"
+              accessibilityLabel={t('photo.close')}
               style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
             >
               <Ionicons name="close" size={24} color="white" />

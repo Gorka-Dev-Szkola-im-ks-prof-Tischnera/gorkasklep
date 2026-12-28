@@ -1,6 +1,7 @@
 import { Column, OutlinedTextField, Row, Switch, Text, useNativeState } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth, weight } from '@expo/ui/jetpack-compose/modifiers';
 import type { CategoryFilter } from '@/api/listings';
+import { useT } from '@/i18n';
 import { typography, useAppTheme } from '@/theme';
 import { DropdownField } from './DropdownField';
 import { rangeHint } from './listingFormat';
@@ -17,10 +18,9 @@ type Props = {
   enabled?: boolean;
 };
 
-const NOT_SET = 'Nie wybrano';
-
 /** Pole jednego filtra kategorii. Renderuj wewnątrz `Host`; nieznane typy zwracają null. */
 export function FilterField({ filter, value, onChange, error, enabled = true }: Props) {
+  const t = useT();
   const { definition } = filter;
   switch (definition.type) {
     case 'select':
@@ -29,7 +29,7 @@ export function FilterField({ filter, value, onChange, error, enabled = true }: 
           label={filter.name}
           selectedLabel={typeof value === 'string' ? value : ''}
           options={[
-            { value: undefined, label: NOT_SET },
+            { value: undefined, label: t('listing.notSelected') },
             ...definition.options.map((option) => ({ value: option, label: option })),
           ]}
           onSelect={onChange}
@@ -44,7 +44,7 @@ export function FilterField({ filter, value, onChange, error, enabled = true }: 
           value={typeof value === 'string' ? value : ''}
           onChange={(text) => onChange(text.trim() ? text : undefined)}
           unit={definition.unit ?? undefined}
-          hint={rangeHint(definition.min, definition.max, definition.unit)}
+          hint={rangeHint(t, definition.min, definition.max, definition.unit)}
           error={error}
           enabled={enabled}
         />

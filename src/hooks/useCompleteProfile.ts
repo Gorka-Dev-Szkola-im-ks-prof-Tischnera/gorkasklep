@@ -6,9 +6,9 @@ import { getAccountBlock, getErrorDetail, subscribeAccountBlock } from '@/api/ac
 import { api, getErrorMessage } from '@/api/client';
 import { getAvatarErrorMessage, uploadAvatar } from '@/api/user';
 import { checkAccount } from '@/hooks/useAccountCheck';
+import { translate, useT, type Translate } from '@/i18n';
+import { serverMessage } from '@/i18n/serverMessage';
 import { pickAvatar } from '@/utils/pickAvatar';
-
-const DEFAULT_MESSAGE = 'Konto nie zostało jeszcze założone. Uzupełnij profil.';
 
 type SchoolClass = { id: number; name: string };
 
@@ -39,7 +39,7 @@ function useSchoolClasses() {
       api
         .get<SchoolClass[]>('/api/user/class')
         .then((response) => setClasses(response.data))
-        .catch((err: unknown) => setError(getErrorMessage(err, 'Nie udało się pobrać listy klas')))
+        .catch((err: unknown) => setError(getErrorMessage(err, translate('profile.classesFailed'))))
         .finally(() => setLoading(false)),
     [],
   );
@@ -57,27 +57,28 @@ function useSchoolClasses() {
   return { classes, loading, error, reload };
 }
 
-export const PROFILE_RULES: Record<TextFieldName, TextRules> = {
+export const profileRules = (t: Translate): Record<TextFieldName, TextRules> => ({
   username: {
-    required: 'Podaj nazwę użytkownika',
-    minLength: { value: 3, message: 'Minimum 3 znaki' },
-    maxLength: { value: 30, message: 'Maksymalnie 30 znaków' },
-    pattern: { value: USERNAME_PATTERN, message: 'Nazwa nie może zawierać spacji' },
+    required: t('profile.usernameRequired'),
+    minLength: { value: 3, message: t('profile.usernameMin') },
+    maxLength: { value: 30, message: t('profile.maxLength', { max: 30 }) },
+    pattern: { value: USERNAME_PATTERN, message: t('profile.usernameSpaces') },
   },
   first_name: {
-    validate: (value) => String(value).trim().length > 0 || 'Podaj imię',
-    maxLength: { value: 50, message: 'Maksymalnie 50 znaków' },
+    validate: (value) => String(value).trim().length > 0 || t('profile.firstNameRequired'),
+    maxLength: { value: 50, message: t('profile.maxLength', { max: 50 }) },
   },
   last_name: {
-    validate: (value) => String(value).trim().length > 0 || 'Podaj nazwisko',
-    maxLength: { value: 50, message: 'Maksymalnie 50 znaków' },
+    validate: (value) => String(value).trim().length > 0 || t('profile.lastNameRequired'),
+    maxLength: { value: 50, message: t('profile.maxLength', { max: 50 }) },
   },
-};
+});
 
-export const validateClass = (value: number | null) => value !== null || 'Wybierz klasę';
+export const validateClass = (value: number | null) => value !== null || translate('profile.classRequired');
 
 /** Formularz profilu, wspólny dla Androida i iOS. `onClassReset`: wybrana klasa przestała istnieć. */
 export function useCompleteProfile(onClassReset: () => void = () => undefined) {
+  const t = useT();
   const block = useSyncExternalStore(subscribeAccountBlock, getAccountBlock);
   const { classes, loading: classesLoading, error: classesError, reload: reloadClasses } = useSchoolClasses();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -98,7 +99,7 @@ export function useCompleteProfile(onClassReset: () => void = () => undefined) {
       const uri = await pickAvatar();
       if (uri) setPhotoUri(uri);
     } catch {
-      setPhotoError('Nie udało się przygotować zdjęcia. Wybierz inne.');
+      setPhotoError(t('photo.prepareFailedOther'));
     } finally {
       setPickingPhoto(false);
     }
@@ -111,8 +112,8 @@ export function useCompleteProfile(onClassReset: () => void = () => undefined) {
     } catch (error) {
       Toast.show({
         type: 'error',
-        text1: 'Profil zapisany, ale bez zdjęcia',
-        text2: getAvatarErrorMessage(error, 'Dodaj je później w zakładce Konto'),
+        text1: t('profile.savedWithoutPhoto'),
+        text2: getAvatarErrorMessage(error, t('profile.addPhotoLater')),
       });
     }
   };
@@ -130,15 +131,15 @@ export function useCompleteProfile(onClassReset: () => void = () => undefined) {
       // Zdejmuje blokadę, jeśli /me już odpowiada 200; wtedy guard przełącza na zakładki.
       await checkAccount({ force: true });
     } catch (error) {
-      const message = getErrorMessage(error, 'Nie udało się zapisać profilu');
+      const message = getErrorMessage(error, t('profile.saveFailed'));
       switch (getErrorDetail(error)?.code) {
         case 'USERNAME_TAKEN': // 409
-          setError('username', { message: 'Ta nazwa użytkownika jest już zajęta' }, { shouldFocus: false });
+          setError('username', { message: t('profile.usernameTaken') }, { shouldFocus: false });
           return;
         case 'CLASS_NOT_FOUND': // 422: lista klas mogła się zmienić
           setValue('class_id', null);
           onClassReset();
-          setError('class_id', { message: 'Wybrana klasa nie istnieje. Wybierz ją ponownie.' });
+          setError('class_id', { message: t('profile.classMissing') });
           reloadClasses();
           return;
         case 'PROFILE_EXISTS': // 409: profil już jest (np. zapisany z innego urządzenia)
@@ -151,7 +152,7 @@ export function useCompleteProfile(onClassReset: () => void = () => undefined) {
   };
 
   return {
-    message: block?.message || DEFAULT_MESSAGE,
+    message: block?.message ? serverMessage(block.message, t) : t('profile.notCreated'),
     control,
     errors,
     isSubmitting,

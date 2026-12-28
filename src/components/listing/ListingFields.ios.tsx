@@ -2,6 +2,7 @@ import { Section } from '@expo/ui/swift-ui';
 import type { ComponentProps } from 'react';
 
 import { FormButton, FormTextField } from '@/components/swiftui';
+import { useT } from '@/i18n';
 import { DropdownField } from './DropdownField';
 import { FilterField } from './FilterField';
 import type { ListingFields as AndroidListingFields } from './ListingFields';
@@ -11,12 +12,13 @@ import { DESCRIPTION_MAX, NAME_MAX } from './useListingForm';
 export function ListingFields({
   form, enabled, categoriesLoading, categoriesError, onReloadCategories,
 }: ComponentProps<typeof AndroidListingFields>) {
+  const t = useT();
   const { errors } = form;
   return (
     <>
-      <Section title="Ogłoszenie">
+      <Section title={t('listing.listing')}>
         <FormTextField
-          label="Tytuł ogłoszenia"
+          label={t('listing.title')}
           initialValue={form.name}
           maxLength={NAME_MAX}
           enabled={enabled}
@@ -25,7 +27,7 @@ export function ListingFields({
           onChange={form.setName}
         />
         <FormTextField
-          label="Cena"
+          label={t('listing.price')}
           unit="zł"
           initialValue={form.price}
           keyboard="decimal-pad"
@@ -35,7 +37,7 @@ export function ListingFields({
         />
       </Section>
 
-      <Section title="Kategoria">
+      <Section title={t('listing.category')}>
         {form.levels.map((level, index) => {
           const isLast = index === form.levels.length - 1;
           // Błąd kategorii pokazujemy przy ostatnim poziomie, który trzeba wybrać.
@@ -45,23 +47,23 @@ export function ListingFields({
           return (
             <DropdownField
               key={level.parent?.id ?? 'root'}
-              label={index === 0 ? 'Kategoria' : 'Podkategoria'}
+              label={index === 0 ? t('listing.category') : t('listing.subcategory')}
               options={level.options.map((category) => ({ value: category.id, label: category.name }))}
               selectedLabel={form.nodes[index]?.name ?? ''}
               onSelect={(id) => form.selectCategory(index, id)}
               enabled={enabled && !categoriesLoading}
               error={levelError}
-              hint={index === 0 && categoriesLoading ? 'Ładowanie kategorii…' : undefined}
+              hint={index === 0 && categoriesLoading ? t('listing.categoriesLoading') : undefined}
             />
           );
         })}
         {categoriesError && !categoriesLoading && (
-          <FormButton kind="plain" label="Pobierz kategorie ponownie" onPress={onReloadCategories} />
+          <FormButton kind="plain" label={t('listing.categoriesReload')} onPress={onReloadCategories} />
         )}
       </Section>
 
       {form.filters.length > 0 && (
-        <Section title="Szczegóły (opcjonalnie)">
+        <Section title={t('listing.detailsOptional')}>
           {form.filters.map((filter) => (
             <FilterField
               key={filter.id}
@@ -75,10 +77,10 @@ export function ListingFields({
         </Section>
       )}
 
-      <Section title="Opis (opcjonalnie)">
+      <Section title={t('listing.descriptionOptional')}>
         <FormTextField
           multiline
-          label="Opisz przedmiot"
+          label={t('listing.describeItem')}
           initialValue={form.description}
           maxLength={DESCRIPTION_MAX}
           enabled={enabled}

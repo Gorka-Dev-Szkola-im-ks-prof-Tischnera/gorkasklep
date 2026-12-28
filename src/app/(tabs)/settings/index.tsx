@@ -15,7 +15,9 @@ import { mediaUrl } from '@/api/listings';
 import { signOut } from '@/api/session';
 import { Avatar } from '@/components/Avatar';
 import { useAccountCheckOnFocus } from '@/hooks/useAccountCheck';
+import { useLanguageLabel } from '@/hooks/useLanguageOptions';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useT } from '@/i18n';
 import { layout, useAppTheme } from '@/theme';
 import { DISCORD_URL, openExternalLink, REPO_URL } from '@/utils/externalLinks';
 
@@ -29,9 +31,11 @@ type SettingsItem = {
 };
 
 export default function Settings() {
+    const t = useT();
     const router = useRouter();
     const { scheme, colors } = useAppTheme();
     const { avatarUrl } = useCurrentUser();
+    const languageLabel = useLanguageLabel();
     useAccountCheckOnFocus();
 
     // Po wylogowaniu Stack.Protected w _layout.tsx sam przeniesie na ekran startowy.
@@ -41,49 +45,49 @@ export default function Settings() {
 
     const items: SettingsItem[] = [
         {
-            title: 'Użytkownik',
-            subtitle: 'Dane profilu, zdjęcie, hasło i połączone konta',
+            title: t('common.user'),
+            subtitle: t('settings.userInfo'),
             onPress: () => router.push('/settings/profile'),
             avatar: true,
         },
         {
-            title: 'Moje ogłoszenia',
-            subtitle: 'Przeglądaj, edytuj i usuwaj swoje ogłoszenia',
+            title: t('listing.mine'),
+            subtitle: t('settings.listingsInfo'),
             onPress: () => router.push('/settings/listings'),
         },
         {
-            title: 'Polubione',
-            subtitle: 'Ogłoszenia oznaczone serduszkiem',
+            title: t('favorites.title'),
+            subtitle: t('settings.favoritesInfo'),
             onPress: () => router.push('/settings/favorites'),
         },
         {
-            title: 'Powiadomienia',
-            subtitle: 'Zarządzaj powiadomieniami',
-            onPress: () => console.log('Powiadomienia'),
+            title: t('settings.language'),
+            subtitle: languageLabel,
+            onPress: () => router.push('/settings/language'),
         },
         {
-            title: 'Zablokowani',
-            subtitle: 'Osoby, które nie mogą do Ciebie pisać',
+            title: t('settings.blocked'),
+            subtitle: t('settings.blockedInfo'),
             onPress: () => router.push('/settings/blocked'),
         },
         {
-            title: 'Urządzenia',
-            subtitle: 'Zarządzaj zalogowanymi urządzeniami',
+            title: t('settings.devices'),
+            subtitle: t('settings.devicesInfo'),
             onPress: () => router.push('/settings/devices'),
         },
         {
             title: 'Discord',
-            subtitle: 'Dołącz do naszego serwera',
+            subtitle: t('settings.discordInfo'),
             onPress: () => void openExternalLink(DISCORD_URL),
         },
         {
-            title: 'Kod źródłowy',
-            subtitle: 'Repozytorium aplikacji na GitHubie',
+            title: t('settings.source'),
+            subtitle: t('settings.sourceInfo'),
             onPress: () => void openExternalLink(REPO_URL),
         },
         {
-            title: 'Wyloguj się',
-            subtitle: 'Wyloguj się z obecnego urządzenia',
+            title: t('auth.signOut'),
+            subtitle: t('settings.signOutInfo'),
             onPress: logout,
             danger: true,
         },

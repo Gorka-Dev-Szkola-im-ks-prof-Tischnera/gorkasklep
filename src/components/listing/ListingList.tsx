@@ -5,6 +5,7 @@ import type { ListingSummary } from '@/api/listings';
 import { ActionButton } from '@/components/ActionButton';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import type { PagedListings } from '@/hooks/usePagedListings';
+import { useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 import { ListingCard } from './ListingCard';
 import { ListingTile } from './ListingTile';
@@ -25,11 +26,12 @@ type Props = {
 
 /** Lista kart z doładowywaniem, odświeżaniem przez pociągnięcie i stanami ładowania, błędu i pustym. */
 export function ListingList({ listings, items = listings.items, grid = false, empty, header, errorAction }: Props) {
+  const t = useT();
   const { colors } = useAppTheme();
   const { loading, error, hasMore, loadingMore, moreError, refreshing } = listings;
   const spinner = (
     <View style={{ padding: 24 }}>
-      <ActivityIndicator color={colors.primary} accessibilityLabel="Ładowanie ogłoszeń" />
+      <ActivityIndicator color={colors.primary} accessibilityLabel={t('listing.loading')} />
     </View>
   );
 
@@ -39,7 +41,7 @@ export function ListingList({ listings, items = listings.items, grid = false, em
       <CenteredMessage
         isError
         message={error}
-        action={{ label: 'Spróbuj ponownie', onPress: listings.retry }}
+        action={{ label: t('common.retry'), onPress: listings.retry }}
         secondaryAction={errorAction}
       />
     );
@@ -55,7 +57,7 @@ export function ListingList({ listings, items = listings.items, grid = false, em
     footer = (
       <View style={{ alignItems: 'center', padding: 16, gap: 4 }}>
         <Text style={{ color: colors.error, textAlign: 'center' }}>{moreError}</Text>
-        <ActionButton variant="text" label="Spróbuj ponownie" onPress={() => void listings.loadMore()} />
+        <ActionButton variant="text" label={t('common.retry')} onPress={() => void listings.loadMore()} />
       </View>
     );
   } else if (loadingMore && items.length > 0) {

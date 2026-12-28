@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios';
 
+import { translate } from '@/i18n';
 import { getErrorDetail } from './accountBlock';
 import { api, getAuthStatus, getErrorMessage, subscribeAuth } from './client';
 
@@ -130,13 +131,13 @@ export async function deleteAvatar(): Promise<void> {
 export function getAvatarErrorMessage(error: unknown, fallback: string): string {
   switch (getErrorDetail(error)?.code) {
     case 'PROFILE_NOT_FOUND':
-      return 'Najpierw uzupełnij profil, a potem dodaj zdjęcie.';
+      return translate('profile.completeFirst');
     case 'IMAGE_TOO_LARGE':
-      return 'Zdjęcie jest za duże (maks. 10 MB). Wybierz inne.';
+      return translate('photo.tooLarge');
     case 'INVALID_IMAGE':
-      return 'Nieprawidłowy plik. Dozwolone są tylko zdjęcia JPEG, PNG i WebP.';
+      return translate('photo.invalid');
   }
   // 413 może też zwrócić serwer pośredniczący, bez kodu w treści.
-  if (isAxiosError(error) && error.response?.status === 413) return 'Zdjęcie jest za duże (maks. 10 MB). Wybierz inne.';
+  if (isAxiosError(error) && error.response?.status === 413) return translate('photo.tooLarge');
   return getErrorMessage(error, fallback);
 }

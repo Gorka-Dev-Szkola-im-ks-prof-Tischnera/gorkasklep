@@ -18,6 +18,7 @@ import { CenteredMessage } from '@/components/CenteredMessage';
 import { formatServerDate } from '@/components/listing/listingFormat';
 import { useGorkaVerify } from '@/hooks/GorkaVerify';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { translate, useT } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';
 
 const NAMES: Record<LinkedProvider, string> = { google: 'Google', gorkaapi: 'GorkaAPI' };
@@ -41,6 +42,7 @@ function ProviderIcon({ provider, color }: { provider: LinkedProvider; color: st
 }
 
 export default function LinkedAccountsScreen() {
+  const t = useT();
   const router = useRouter();
   const { colors } = useAppTheme();
   const { email } = useCurrentUser();
@@ -65,7 +67,7 @@ export default function LinkedAccountsScreen() {
         setLoadError(null);
       })
       .catch((err: unknown) => {
-        if (request === lastRequest.current) setLoadError(getErrorMessage(err, 'Nie udało się pobrać połączonych kont'));
+        if (request === lastRequest.current) setLoadError(getErrorMessage(err, translate('linked.loadFailed')));
       });
   }, []);
   useFocusEffect(
@@ -101,10 +103,10 @@ export default function LinkedAccountsScreen() {
       const idToken = await getGoogleIdToken({ chooseAccount: true });
       if (!idToken) return false;
       await linkGoogle(idToken);
-      Toast.show({ type: 'success', text1: 'Konto Google podpięte' });
+      Toast.show({ type: 'success', text1: t('linked.googleLinked') });
       return true;
     } catch (err) {
-      return onGoogleError(err, 'Nie udało się podpiąć konta Google');
+      return onGoogleError(err, t('linked.googleLinkFailed'));
     }
   };
 
@@ -113,20 +115,20 @@ export default function LinkedAccountsScreen() {
       await unlinkGoogle();
       // Bez tego następne logowanie przez Google po cichu wzięłoby odpięte konto.
       await forgetGoogleAccount();
-      Toast.show({ type: 'success', text1: 'Konto Google odpięte', text2: 'Pozostałe urządzenia zostały wylogowane.' });
+      Toast.show({ type: 'success', text1: t('linked.googleUnlinked'), text2: t('password.othersSignedOut') });
       return true;
     } catch (err) {
-      return onGoogleError(err, 'Nie udało się odpiąć konta Google');
+      return onGoogleError(err, t('linked.googleUnlinkFailed'));
     }
   };
 
   const confirmDisconnectGoogle = () => {
     Alert.alert(
-      'Odpiąć konto Google?',
-      'Nie zalogujesz się już przez Google, a pozostałe urządzenia zostaną wylogowane.',
+      t('linked.unlinkAsk'),
+      t('linked.unlinkInfo'),
       [
-        { text: 'Anuluj', style: 'cancel' },
-        { text: 'Odepnij', style: 'destructive', onPress: () => void run('unlink-google', disconnectGoogle) },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('linked.unlink'), style: 'destructive', onPress: () => void run('unlink-google', disconnectGoogle) },
       ],
     );
   };
@@ -140,7 +142,7 @@ export default function LinkedAccountsScreen() {
         isError
         message={loadError}
         action={{
-          label: 'Spróbuj ponownie',
+          label: t('common.retry'),
           onPress: () => {
             setLoadError(null);
             setAccounts(null);
@@ -189,22 +191,21 @@ export default function LinkedAccountsScreen() {
                   <>
                     {account.email && <Text style={secondaryText}>{account.email}</Text>}
                     <Text style={secondaryText}>
-                      {account.linked_at ? `Podpięte ${formatServerDate(account.linked_at)}` : 'Podpięte'}
+                      {account.linked_at ? t('linked.linkedOn', { date: formatServerDate(account.linked_at, t) }) : t('linked.linked')}
                     </Text>
                   </>
                 ) : (
-                  <Text style={secondaryText}>Niepodpięte</Text>
+                  <Text style={secondaryText}>{t('linked.notLinked')}</Text>
                 )}
               </View>
             </View>
 
             {provider === 'gorkaapi' && !account.is_linked && (
-              <Text style={secondaryText}>Uwaga: podpiętego konta GorkaAPI nie da się później odpiąć.</Text>
+              <Text style={secondaryText}>{t('linked.gorkaPermanent')}</Text>
             )}
             {isOnlyLogin && (
               <Text style={secondaryText}>
-                To Twój jedyny sposób logowania. Aby odpiąć Google, najpierw ustaw hasło. Reset hasła wylogowuje ze
-                wszystkich urządzeń, także z tego.
+                {t('linked.onlyMethod')}
               </Text>
             )}
             {error && <Text style={{ fontSize: 14, color: colors.error }}>{error}</Text>}
@@ -213,7 +214,7 @@ export default function LinkedAccountsScreen() {
               <ActionButton
                 fullWidth
                 enabled={operation === null}
-                label={operation === `link-${provider}` ? 'Podpinanie…' : 'Podepnij'}
+                label={operation === `link-${provider}` ? t('linked.linking') : t('linked.link')}
                 onPress={() => void connect(provider)}
               />
             )}
@@ -222,7 +223,7 @@ export default function LinkedAccountsScreen() {
                 fullWidth
                 variant="outlined"
                 enabled={operation === null}
-                label={operation === 'unlink-google' ? 'Odpinanie…' : 'Odepnij'}
+                label={operation === 'unlink-google' ? t('linked.unlinking') : t('linked.unlink')}
                 onPress={confirmDisconnectGoogle}
               />
             )}
@@ -231,7 +232,7 @@ export default function LinkedAccountsScreen() {
                 fullWidth
                 variant="outlined"
                 enabled={operation === null}
-                label="Przejdź do resetu hasła"
+                label={t('password.goToReset')}
                 onPress={() => router.push({ pathname: '/settings/reset-password', params: { email: email ?? '' } })}
               />
             )}

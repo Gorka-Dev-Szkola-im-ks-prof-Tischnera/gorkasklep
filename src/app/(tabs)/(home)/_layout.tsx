@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
+import { useT } from '@/i18n';
 import { rootTabOptions, useStackScreenOptions } from '@/theme';
 
 export default function HomeStack() {
+  const t = useT();
   return (
     <Stack screenOptions={useStackScreenOptions()}>
-      <Stack.Screen name="index" options={{ title: 'Strona główna', ...rootTabOptions }} />
+      <Stack.Screen name="index" options={{ title: t('nav.home'), ...rootTabOptions }} />
     </Stack>
   );
 }

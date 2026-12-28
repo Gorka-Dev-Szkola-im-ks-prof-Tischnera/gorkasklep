@@ -1,4 +1,6 @@
 import { isAxiosError } from 'axios';
+import { getTranslate, translate, type PlainMessageKey, type Translate } from '@/i18n';
+import { serverMessage } from '@/i18n/serverMessage';
 import { API_URL, api, getAuthStatus, getErrorMessage, subscribeAuth } from './client';
 import { getFavoritesVersion, syncFavorites } from './favorites';
 
@@ -242,13 +244,13 @@ export async function deleteListing(id: string): Promise<void> {
 
 // ---- Błędy ----
 
-const SEARCH_VALIDATION_MESSAGES: Record<string, string> = {
-  q: 'Wyszukiwany tekst może mieć maksymalnie 100 znaków.',
-  category_id: 'Wybierz kategorię ponownie.',
-  price_min: 'Popraw cenę minimalną.',
-  price_max: 'Popraw cenę maksymalną.',
-  filters: 'Popraw wartości filtrów.',
-  sort: 'Wybierz sortowanie ponownie.',
+const SEARCH_VALIDATION_MESSAGES: Record<string, PlainMessageKey> = {
+  q: 'search.textTooLong',
+  category_id: 'search.categoryAgain',
+  price_min: 'search.fixMin',
+  price_max: 'search.fixMax',
+  filters: 'search.fixFilters',
+  sort: 'search.sortAgain',
 };
 
 /** Komunikat błędu GET /api/listing. 422 ma `detail` jako `{ code, message }` albo tablicę `{ loc, msg }`. */
@@ -261,7 +263,7 @@ export function getSearchErrorMessage(error: unknown, fallback: string): string 
     // `loc` to ["query", "<parametr>", ...]; komunikaty FastAPI są po angielsku, więc dajemy własne.
     const messages = (detail as { loc?: unknown }[]).map((item) => {
       const field = Array.isArray(item?.loc) ? item.loc[1] : undefined;
-      return (typeof field === 'string' && SEARCH_VALIDATION_MESSAGES[field]) || 'Popraw kryteria wyszukiwania.';
+      return translate((typeof field === 'string' && SEARCH_VALIDATION_MESSAGES[field]) || 'search.fixCriteria');
     });
     return [...new Set(messages)].join('\n') || fallback;
   }
@@ -295,13 +297,13 @@ export type ListingError = {
 };
 
 // Komunikaty FastAPI są po angielsku; zamiast nich pokazujemy własne.
-const VALIDATION_MESSAGES: Record<string, { target: ListingErrorTarget; message: string }> = {
-  name: { target: 'name', message: 'Nazwa musi mieć od 3 do 200 znaków' },
-  price: { target: 'price', message: 'Podaj poprawną cenę (liczba ≥ 0, maks. 2 miejsca po przecinku)' },
-  category_id: { target: 'category', message: 'Wybierz kategorię' },
-  description: { target: 'description', message: 'Opis może mieć maksymalnie 5000 znaków' },
-  images: { target: 'images', message: 'Dodaj od 1 do 10 zdjęć' },
-  filters: { target: 'filters', message: 'Nieprawidłowe wartości filtrów' },
+const VALIDATION_MESSAGES: Record<string, { target: ListingErrorTarget; message: (t: Translate) => string }> = {
+  name: { target: 'name', message: (t) => t('form.nameLength', { min: 3, max: 200 }) },
+  price: { target: 'price', message: (t) => t('form.priceInvalid') },
+  category_id: { target: 'category', message: (t) => t('form.categoryRequired') },
+  description: { target: 'description', message: (t) => t('form.descriptionMax', { max: 5000 }) },
+  images: { target: 'images', message: (t) => t('form.photoCount') },
+  filters: { target: 'filters', message: (t) => t('form.filtersInvalid') },
 };
 
 type BusinessDetail = { code?: unknown; message?: unknown; filter_id?: unknown; index?: unknown };
@@ -312,7 +314,7 @@ export function parseListingError(error: unknown, fallback: string): ListingErro
     return { fields: {}, general: error instanceof Error ? error.message : fallback };
   }
   if (!error.response) {
-    return { fields: {}, general: 'Brak połączenia z serwerem. Spróbuj ponownie.' };
+    return { fields: {}, general: translate('errors.offline') };
   }
 
   const { status } = error.response;
@@ -325,15 +327,15 @@ export function parseListingError(error: unknown, fallback: string): ListingErro
     for (const item of detail as { loc?: unknown[] }[]) {
       const key = Array.isArray(item?.loc) ? item.loc[1] : undefined;
       const mapped = typeof key === 'string' ? VALIDATION_MESSAGES[key] : undefined;
-      if (mapped) fields[mapped.target] = mapped.message;
+      if (mapped) fields[mapped.target] = mapped.message(getTranslate());
       else unknownField = true;
     }
-    return { fields, general: unknownField ? 'Sprawdź poprawność formularza.' : undefined };
+    return { fields, general: unknownField ? translate('errors.checkForm') : undefined };
   }
 
   if (detail && typeof detail === 'object') {
     const { code, message: rawMessage, filter_id, index } = detail as BusinessDetail;
-    const message = typeof rawMessage === 'string' && rawMessage.trim() ? rawMessage : fallback;
+    const message = typeof rawMessage === 'string' && rawMessage.trim() ? serverMessage(rawMessage, getTranslate()) : fallback;
     if (STALE_CATEGORIES_CODES.has(code)) {
       const isCategory = code === 'CATEGORY_NOT_FOUND' || code === 'CATEGORY_NOT_LEAF';
       const target = isCategory ? 'category' : typeof filter_id === 'number' ? (`filter:${filter_id}` as const) : null;
@@ -353,6 +355,6 @@ export function parseListingError(error: unknown, fallback: string): ListingErro
     }
   }
 
-  if (typeof detail === 'string' && detail.trim()) return { fields: {}, general: detail };
-  return { fields: {}, general: `${fallback} (HTTP ${status}).` };
+  if (typeof detail === 'string' && detail.trim()) return { fields: {}, general: serverMessage(detail, getTranslate()) };
+  return { fields: {}, general: translate('errors.http', { message: fallback, status }) };
 }

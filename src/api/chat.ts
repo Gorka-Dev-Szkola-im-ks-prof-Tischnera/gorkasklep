@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios';
 
+import { translate } from '@/i18n';
 import { getErrorDetail } from './accountBlock';
 import { api, getErrorMessage } from './client';
 
@@ -144,13 +145,17 @@ export function withRetryAfter(error: unknown, message: string): string {
   if (!isAxiosError(error) || error.response?.status !== 429) return message;
   const seconds = Number(error.response.headers['retry-after']);
   if (!Number.isFinite(seconds) || seconds <= 0) return message;
-  return `${message} (za ${seconds < 90 ? `${Math.ceil(seconds)} s` : `${Math.ceil(seconds / 60)} min`})`;
+  const wait =
+    seconds < 90
+      ? translate('time.seconds', { count: Math.ceil(seconds) })
+      : translate('time.minutes', { count: Math.ceil(seconds / 60) });
+  return translate('errors.waitIn', { message, wait });
 }
 
 export function getSendErrorMessage(error: unknown): string {
   // 422 z walidacji ma angielską listę, więc dajemy własny tekst. Błędy zdjęć mają kod i polski opis.
   if (isAxiosError(error) && error.response?.status === 422 && !getErrorDetail(error)?.code) {
-    return `Wiadomość musi mieć od 1 do ${MESSAGE_MAX} znaków.`;
+    return translate('chat.length', { max: MESSAGE_MAX });
   }
-  return withRetryAfter(error, getErrorMessage(error, 'Nie udało się wysłać wiadomości'));
+  return withRetryAfter(error, getErrorMessage(error, translate('chat.sendFailed')));
 }

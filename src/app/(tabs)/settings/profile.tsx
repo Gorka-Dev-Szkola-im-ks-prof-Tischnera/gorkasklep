@@ -8,17 +8,19 @@ import { Avatar } from '@/components/Avatar';
 import { useAccountCheckOnFocus } from '@/hooks/useAccountCheck';
 import { useAvatarEditor } from '@/hooks/useAvatarEditor';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
 export default function ProfileScreen() {
+  const t = useT();
   const { scheme, colors } = useAppTheme();
   const router = useRouter();
   const { email, avatarUrl, username, firstName, lastName, className } = useCurrentUser();
   const details = [
-    { label: 'Nazwa użytkownika', value: username },
-    { label: 'Imię', value: firstName },
-    { label: 'Nazwisko', value: lastName },
-    { label: 'Klasa', value: className },
+    { label: t('profile.username'), value: username },
+    { label: t('profile.firstName'), value: firstName },
+    { label: t('profile.lastName'), value: lastName },
+    { label: t('profile.class'), value: className },
   ].filter((item) => item.value);
   // Odświeża też dane profilu i zdjęcie (np. zmienione na innym urządzeniu).
   useAccountCheckOnFocus();
@@ -43,11 +45,11 @@ export default function ProfileScreen() {
           {(busy === 'uploading' || busy === 'deleting') && <LinearProgressIndicator modifiers={[fillMaxWidth()]} />}
 
           <Button enabled={busy === null} modifiers={[fillMaxWidth()]} onClick={() => void change()}>
-            <Text>{busy === 'uploading' ? 'Wysyłanie…' : 'Zmień zdjęcie'}</Text>
+            <Text>{busy === 'uploading' ? t('common.sending') : t('photo.change')}</Text>
           </Button>
           {avatarUrl && (
             <OutlinedButton enabled={busy === null} modifiers={[fillMaxWidth()]} onClick={confirmRemove}>
-              <Text color={colors.error}>{busy === 'deleting' ? 'Usuwanie…' : 'Usuń zdjęcie'}</Text>
+              <Text color={colors.error}>{busy === 'deleting' ? t('common.deleting') : t('photo.delete')}</Text>
             </OutlinedButton>
           )}
 
@@ -59,13 +61,13 @@ export default function ProfileScreen() {
               </ListItem>
             ))}
             <ListItem modifiers={[fillMaxWidth(), clickable(() => router.push('/settings/change-password'))]}>
-              <ListItem.HeadlineContent><Text>Zmień hasło</Text></ListItem.HeadlineContent>
-              <ListItem.SupportingContent><Text>Wyloguje pozostałe urządzenia</Text></ListItem.SupportingContent>
+              <ListItem.HeadlineContent><Text>{t('password.change')}</Text></ListItem.HeadlineContent>
+              <ListItem.SupportingContent><Text>{t('password.signsOutOthers')}</Text></ListItem.SupportingContent>
               <ListItem.TrailingContent><Text>›</Text></ListItem.TrailingContent>
             </ListItem>
             <ListItem modifiers={[fillMaxWidth(), clickable(() => router.push('/settings/linked-accounts'))]}>
-              <ListItem.HeadlineContent><Text>Połączone konta</Text></ListItem.HeadlineContent>
-              <ListItem.SupportingContent><Text>Logowanie przez Google i GorkaAPI</Text></ListItem.SupportingContent>
+              <ListItem.HeadlineContent><Text>{t('linked.title')}</Text></ListItem.HeadlineContent>
+              <ListItem.SupportingContent><Text>{t('linked.info')}</Text></ListItem.SupportingContent>
               <ListItem.TrailingContent><Text>›</Text></ListItem.TrailingContent>
             </ListItem>
           </Column>

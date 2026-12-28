@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Aplikacja potrzebuje dostępu do zdjęć, żeby dodać je do ogłoszenia, profilu lub wiadomości.",
+    "NSCameraUsageDescription": "Aplikacja potrzebuje dostępu do aparatu, żeby zrobić zdjęcie do ogłoszenia lub wiadomości."
+  }
+}

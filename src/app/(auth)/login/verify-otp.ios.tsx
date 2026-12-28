@@ -6,10 +6,12 @@ import { Alert } from 'react-native';
 import { API_URL, api, getAuthStatus, getErrorMessage } from '@/api/client';
 import { signOut } from '@/api/session';
 import { FormActions, FormButton, FormScreen, FormTextField, Note } from '@/components/swiftui';
+import { useT } from '@/i18n';
 
 type Field = 'code' | 'password' | 'confirmation';
 
 export default function ResetPassword() {
+  const t = useT();
   const params = useLocalSearchParams<{ email?: string | string[] }>();
   const email = Array.isArray(params.email) ? params.email[0] : params.email;
   const router = useRouter();
@@ -29,18 +31,18 @@ export default function ResetPassword() {
     if (lock.current) return;
     const code = values.code.trim();
     const found: Partial<Record<Field, string>> = {};
-    if (!/^[0-9]{6}$/.test(code)) found.code = 'Wpisz 6-cyfrowy kod';
-    if (!values.password) found.password = 'Wpisz nowe hasło';
-    else if (values.password !== values.confirmation) found.confirmation = 'Hasła nie są takie same';
+    if (!/^[0-9]{6}$/.test(code)) found.code = t('auth.codeSixDigits');
+    if (!values.password) found.password = t('password.newRequired');
+    else if (values.password !== values.confirmation) found.confirmation = t('password.mismatch');
     setErrors(found);
     setServerError(null);
     if (Object.keys(found).length > 0) return;
     if (!email) {
-      setServerError('Wróć do poprzedniego ekranu i wpisz adres e-mail.');
+      setServerError(t('auth.emailGoBack'));
       return;
     }
     if (!API_URL) {
-      setServerError('Brak adresu API (EXPO_PUBLIC_API_URL).');
+      setServerError(t('errors.noApiUrl'));
       return;
     }
 
@@ -50,14 +52,14 @@ export default function ResetPassword() {
       await api.post('/api/auth/reset-password/verify', { email, code, new_password: values.password });
       if (getAuthStatus() === 'signedIn') {
         // Reset unieważnił wszystkie sesje, także tę. Po wylogowaniu guard sam pokaże ekran startowy.
-        Alert.alert('Gotowe', 'Hasło zostało ustawione. Zaloguj się ponownie.');
+        Alert.alert(t('common.done'), t('password.setSignIn'));
         await signOut({ alreadyRevoked: true });
         return;
       }
-      Alert.alert('Gotowe', 'Hasło zostało zmienione.');
+      Alert.alert(t('common.done'), t('password.changedText'));
       router.replace('/login');
     } catch (error) {
-      setServerError(getErrorMessage(error, 'Nie udało się zmienić hasła. Sprawdź kod i spróbuj ponownie'));
+      setServerError(getErrorMessage(error, t('password.changeFailedCode')));
     } finally {
       lock.current = false;
       setIsSubmitting(false);
@@ -66,9 +68,9 @@ export default function ResetPassword() {
 
   return (
     <FormScreen>
-      <Section title="Kod z e-maila" footer={<Note>{`Wysłaliśmy go na adres ${email ?? ''}`}</Note>}>
+      <Section title={t('auth.codeFromEmail')} footer={<Note>{t('auth.codeSentTo', { email: email ?? '' })}</Note>}>
         <FormTextField
-          label="Kod weryfikacyjny"
+          label={t('auth.code')}
           keyboard="numeric"
           contentType="oneTimeCode"
           capitalization="never"
@@ -77,10 +79,10 @@ export default function ResetPassword() {
           onChange={change('code')}
         />
       </Section>
-      <Section title="Nowe hasło">
+      <Section title={t('password.new')}>
         <FormTextField
           secure
-          label="Nowe hasło"
+          label={t('password.new')}
           contentType="newPassword"
           enabled={!isSubmitting}
           error={errors.password}
@@ -88,7 +90,7 @@ export default function ResetPassword() {
         />
         <FormTextField
           secure
-          label="Potwierdź nowe hasło"
+          label={t('password.repeatNew')}
           contentType="newPassword"
           enabled={!isSubmitting}
           error={errors.confirmation}
@@ -98,7 +100,7 @@ export default function ResetPassword() {
       </Section>
       <FormActions error={serverError}>
         <FormButton
-          label={isSubmitting ? 'Zapisywanie…' : 'Zmień hasło'}
+          label={isSubmitting ? t('common.saving') : t('password.change')}
           busy={isSubmitting}
           enabled={!isSubmitting}
           onPress={() => void resetPassword()}

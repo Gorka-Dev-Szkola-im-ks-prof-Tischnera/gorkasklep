@@ -4,6 +4,7 @@ import { Icon, IconButton, OutlinedTextField, Text, type ObservableState } from 
 import { fillMaxWidth, semantics } from '@expo/ui/jetpack-compose/modifiers';
 import { useRef, useState } from 'react';
 
+import { useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 
 type Props = {
@@ -21,6 +22,7 @@ type Props = {
 
 /** Pole hasła z podglądem i autouzupełnianiem. Renderuj wewnątrz `Host`. */
 export function PasswordField({ label, value, onChange, onBlur, autofill, error, enabled = true, onDone }: Props) {
+  const t = useT();
   const { colors } = useAppTheme();
   const [visible, setVisible] = useState(false);
   // Compose zgłasza brak fokusu już przy montowaniu; to jeszcze nie jest opuszczenie pola.
@@ -54,7 +56,7 @@ export function PasswordField({ label, value, onChange, onBlur, autofill, error,
             source={visible ? VisibilityOff : Visibility}
             size={24}
             tint={colors.onSurfaceVariant}
-            contentDescription={visible ? 'Ukryj hasło' : 'Pokaż hasło'}
+            contentDescription={visible ? t('password.hide') : t('password.show')}
           />
         </IconButton>
       </OutlinedTextField.TrailingIcon>

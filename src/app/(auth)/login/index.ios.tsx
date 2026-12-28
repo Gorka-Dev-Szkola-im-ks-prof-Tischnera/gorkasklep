@@ -6,10 +6,12 @@ import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { API_URL, api, EMAIL_PATTERN, getErrorMessage, storeSession } from '@/api/client';
 import { deviceInfo } from '@/api/session';
 import { FormActions, FormButton, FormScreen, FormTextField, Note } from '@/components/swiftui';
+import { useT } from '@/i18n';
 
 type LoginFormValues = { email: string; password: string };
 
 export default function LoginForm() {
+  const t = useT();
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const { control, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<LoginFormValues>({
@@ -23,7 +25,7 @@ export default function LoginForm() {
     if (submitLock.current) return;
     setServerError(null);
     if (!API_URL) {
-      setServerError('Brak adresu API (EXPO_PUBLIC_API_URL). Zgłoś błąd do twórcy aplikacji.');
+      setServerError(t('errors.noApiUrl'));
       return;
     }
     submitLock.current = true;
@@ -32,7 +34,7 @@ export default function LoginForm() {
       // Stack.Protected w _layout.tsx sam zdejmie ekrany logowania i pokaże ekran główny.
       await storeSession(response.data);
     } catch (err) {
-      setServerError(getErrorMessage(err, 'Nie udało się zalogować'));
+      setServerError(getErrorMessage(err, t('auth.signInFailed')));
     } finally {
       submitLock.current = false;
     }
@@ -41,14 +43,14 @@ export default function LoginForm() {
 
   return (
     <FormScreen>
-      <Section header={<Note>Wpisz dane swojego konta.</Note>}>
+      <Section header={<Note>{t('auth.enterDetails')}</Note>}>
         <Controller
           control={control}
           name="email"
-          rules={{ required: 'Podaj email', pattern: { value: EMAIL_PATTERN, message: 'Podaj poprawny adres email' } }}
+          rules={{ required: t('auth.emailRequired'), pattern: { value: EMAIL_PATTERN, message: t('auth.emailInvalid') } }}
           render={({ field }) => (
             <FormTextField
-              label="Email"
+              label={t('auth.email')}
               keyboard="email-address"
               contentType="username"
               capitalization="never"
@@ -61,11 +63,11 @@ export default function LoginForm() {
         <Controller
           control={control}
           name="password"
-          rules={{ required: 'Podaj hasło', minLength: { value: 8, message: 'Minimum 8 znaków' } }}
+          rules={{ required: t('auth.passwordRequired'), minLength: { value: 8, message: t('password.min', { min: 8 }) } }}
           render={({ field }) => (
             <FormTextField
               secure
-              label="Hasło"
+              label={t('auth.password')}
               contentType="password"
               error={errors.password?.message}
               onChange={field.onChange}
@@ -77,14 +79,14 @@ export default function LoginForm() {
       </Section>
       <FormActions error={serverError}>
         <FormButton
-          label={isSubmitting ? 'Logowanie…' : 'Zaloguj się'}
+          label={isSubmitting ? t('auth.signingIn') : t('auth.signIn')}
           busy={isSubmitting}
           enabled={!isSubmitting}
           onPress={submit}
         />
         <FormButton
           kind="plain"
-          label="Nie pamiętasz hasła?"
+          label={t('auth.forgotPassword')}
           onPress={() => router.push({ pathname: '/login/send-otp', params: { email: getValues('email').trim() } })}
         />
       </FormActions>

@@ -11,15 +11,17 @@ import { MinMaxField, SearchFilterField } from '@/components/listing/SearchFilte
 import { useSearchFilterForm } from '@/components/listing/useSearchFilterForm';
 import { useListingCategories } from '@/hooks/useListingCategories';
 import { EMPTY_CRITERIA, setSearchCriteria, useSearchCriteria } from '@/hooks/useSearchCriteria';
+import { useT, type PlainMessageKey } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
-const SORT_OPTIONS: { value: ListingSort; label: string }[] = [
-  { value: 'newest', label: 'Od najnowszych' },
-  { value: 'price_asc', label: 'Cena: od najniższej' },
-  { value: 'price_desc', label: 'Cena: od najwyższej' },
+const SORT_OPTIONS: { value: ListingSort; labelKey: PlainMessageKey }[] = [
+  { value: 'newest', labelKey: 'search.newest' },
+  { value: 'price_asc', labelKey: 'search.priceAsc' },
+  { value: 'price_desc', labelKey: 'search.priceDesc' },
 ];
 
 export default function SearchFiltersScreen() {
+  const t = useT();
   const { colors } = useAppTheme();
   const { categories, loading, error, reload } = useListingCategories();
   const criteria = useSearchCriteria();
@@ -34,7 +36,7 @@ export default function SearchFiltersScreen() {
   }
   if (error) {
     return (
-      <CenteredMessage isError message={error} action={{ label: 'Spróbuj ponownie', onPress: () => void reload() }} />
+      <CenteredMessage isError message={error} action={{ label: t('common.retry'), onPress: () => void reload() }} />
     );
   }
   return (
@@ -53,8 +55,10 @@ function FiltersForm({ categories, initial, onClear }: {
   initial: typeof EMPTY_CRITERIA;
   onClear: () => void;
 }) {
+  const t = useT();
   const { scheme, colors } = useAppTheme();
   const form = useSearchFilterForm(categories, initial);
+  const sortOptions = SORT_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }));
 
   const apply = () => {
     const criteria = form.validate();
@@ -75,18 +79,18 @@ function FiltersForm({ categories, initial, onClear }: {
           <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
             <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
               <DropdownField
-                label="Sortowanie"
-                options={SORT_OPTIONS}
-                selectedLabel={SORT_OPTIONS.find((option) => option.value === form.sort)?.label ?? ''}
+                label={t('search.sort')}
+                options={sortOptions}
+                selectedLabel={sortOptions.find((option) => option.value === form.sort)?.label ?? ''}
                 onSelect={form.setSort}
               />
 
               {form.levels.map((level, index) => {
-                const anyLabel = level.parent ? `Wszystko w: ${level.parent.name}` : 'Wszystkie kategorie';
+                const anyLabel = level.parent ? t('search.allIn', { name: level.parent.name }) : t('search.allCategories');
                 return (
                   <DropdownField<number | undefined>
                     key={level.parent?.id ?? 'root'}
-                    label={index === 0 ? 'Kategoria' : 'Podkategoria'}
+                    label={index === 0 ? t('listing.category') : t('listing.subcategory')}
                     options={[
                       { value: undefined, label: anyLabel },
                       ...level.options.map((category) => ({ value: category.id, label: category.name })),
@@ -98,7 +102,7 @@ function FiltersForm({ categories, initial, onClear }: {
               })}
 
               <MinMaxField
-                label="Cena"
+                label={t('listing.price')}
                 unit="zł"
                 value={form.price}
                 onChange={form.setPrice}
@@ -116,7 +120,7 @@ function FiltersForm({ categories, initial, onClear }: {
               ))}
               {form.filters.length === 0 && form.nodes.length === 0 && (
                 <Text color={colors.onSurfaceVariant} style={typography.body}>
-                  Wybierz kategorię, żeby zobaczyć jej filtry.
+                  {t('search.chooseCategory')}
                 </Text>
               )}
             </Column>
@@ -127,10 +131,10 @@ function FiltersForm({ categories, initial, onClear }: {
           <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
             <Row horizontalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
               <OutlinedButton modifiers={[weight(1)]} onClick={onClear}>
-                <Text>Wyczyść</Text>
+                <Text>{t('search.clear')}</Text>
               </OutlinedButton>
               <Button modifiers={[weight(1)]} onClick={apply}>
-                <Text>Pokaż wyniki</Text>
+                <Text>{t('search.show')}</Text>
               </Button>
             </Row>
           </Host>

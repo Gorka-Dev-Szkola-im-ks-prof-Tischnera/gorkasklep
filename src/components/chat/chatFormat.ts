@@ -1,9 +1,24 @@
 import type { Message } from '@/api/chat';
+import type { Translate } from '@/i18n';
 
-const timeFormat = new Intl.DateTimeFormat('pl-PL', { hour: '2-digit', minute: '2-digit' });
-const dayFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long' });
-const dayWithYearFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
-const shortFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short' });
+type Formatters = Record<'time' | 'day' | 'dayWithYear' | 'short', Intl.DateTimeFormat>;
+
+// Tworzenie formatów `Intl` jest drogie, a listy wołają je dla każdego wiersza.
+const cache = new Map<string, Formatters>();
+
+function formatters({ locale }: Translate): Formatters {
+  let result = cache.get(locale);
+  if (!result) {
+    result = {
+      time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
+      day: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }),
+      dayWithYear: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }),
+      short: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }),
+    };
+    cache.set(locale, result);
+  }
+  return result;
+}
 
 export const isSameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
@@ -14,25 +29,25 @@ function isYesterday(date: Date): boolean {
 }
 
 /** Godzina wiadomości, np. „14:05”. */
-export const formatTime = (date: Date) => timeFormat.format(date);
+export const formatTime = (date: Date, t: Translate) => formatters(t).time.format(date);
 
 /** Nagłówek dnia w rozmowie: „Dzisiaj”, „Wczoraj”, „3 grudnia”. */
-export function formatDay(date: Date): string {
+export function formatDay(date: Date, t: Translate): string {
   const now = new Date();
-  if (isSameDay(date, now)) return 'Dzisiaj';
-  if (isYesterday(date)) return 'Wczoraj';
-  return (date.getFullYear() === now.getFullYear() ? dayFormat : dayWithYearFormat).format(date);
+  if (isSameDay(date, now)) return t('chat.today');
+  if (isYesterday(date)) return t('chat.yesterday');
+  return formatters(t)[date.getFullYear() === now.getFullYear() ? 'day' : 'dayWithYear'].format(date);
 }
 
 /** Czas ostatniej wiadomości na liście rozmów: godzina, „wczoraj” albo data. */
-export function formatListTime(date: Date): string {
-  if (isSameDay(date, new Date())) return timeFormat.format(date);
-  return isYesterday(date) ? 'wczoraj' : shortFormat.format(date);
+export function formatListTime(date: Date, t: Translate): string {
+  if (isSameDay(date, new Date())) return formatters(t).time.format(date);
+  return isYesterday(date) ? t('chat.yesterdayShort') : formatters(t).short.format(date);
 }
 
 /** Wiadomość w jednej linii na liście rozmów. */
-export function messagePreview({ body, image }: Message): string {
+export function messagePreview({ body, image }: Message, t: Translate): string {
   const text = body.replace(/\s+/g, ' ');
   if (!image) return text;
-  return text ? `Zdjęcie: ${text}` : 'Zdjęcie';
+  return text ? t('chat.photoWithText', { text }) : t('photo.photo');
 }

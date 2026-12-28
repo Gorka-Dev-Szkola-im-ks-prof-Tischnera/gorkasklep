@@ -62,6 +62,7 @@ Głównym założeniem jest uzyskanie interfejsu możliwie najbardziej zbliżone
 | Przechowywanie tokenów | `expo-secure-store` (Refresh Token), pamięć operacyjna (Access Token) |
 | Logowanie zewnętrzne | `@react-native-google-signin/google-signin`, `expo-web-browser` + PKCE (GorkaAPI) |
 | Formularze | `react-hook-form` |
+| Języki aplikacji | własny moduł `src/i18n` (typowane klucze), `expo-localization` |
 | Język | TypeScript |
 
 ### Aktualny stan prac
@@ -87,6 +88,7 @@ Na obecnym etapie zaimplementowano:
 - Zmianę hasła w zakładce „Konto” oraz opcjonalne zdjęcie profilowe (dodawanie, podmiana, usuwanie).
 - Ekran „Połączone konta” (Konto → Użytkownik): podpinanie Google i GorkaAPI oraz odpinanie Google.
 - Ekran „Twoje urządzenia” – lista aktywnych sesji z możliwością wylogowania wybranego urządzenia.
+- Interfejs po polsku, angielsku, niemiecku i ukraińsku: domyślnie w języku telefonu (nieobsługiwany = angielski), z możliwością zmiany w zakładce Konto → Język.
 - Automatyczne odświeżanie sesji i komunikat o jej wygaśnięciu.
 
 Ekran główny pokazuje ogłoszenia od najnowszego, w dwóch kolumnach.
@@ -170,6 +172,7 @@ src/
 ├── auth/                   # Google Sign-In, logowanie i weryfikacja przez GorkaAPI, PKCE
 ├── components/             # komponenty współdzielone (np. GorkaButton)
 ├── hooks/                  # logowanie Google/GorkaAPI, start aplikacji, kontrola konta
+├── i18n/                   # tłumaczenia i wybór języka
 ├── utils/                  # linki zewnętrzne, wybór i przygotowanie zdjęć
 └── theme.ts                # kolory Material You, typografia, style układu
 ```

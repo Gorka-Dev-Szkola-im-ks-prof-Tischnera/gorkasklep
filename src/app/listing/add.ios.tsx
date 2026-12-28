@@ -2,8 +2,10 @@ import { ListingFields } from '@/components/listing/ListingFields';
 import { PhotoPicker } from '@/components/listing/PhotoPicker';
 import { useAddListing } from '@/components/listing/useAddListing';
 import { FormActions, FormButton, FormScreen } from '@/components/swiftui';
+import { useT } from '@/i18n';
 
 export default function AddListing() {
+  const t = useT();
   const { categories, form, photos, changePhotos, photoErrors, submitting, submit } = useAddListing();
 
   return (
@@ -24,7 +26,7 @@ export default function AddListing() {
       />
       <FormActions error={form.generalError}>
         <FormButton
-          label={submitting ? 'Wysyłanie…' : 'Dodaj ogłoszenie'}
+          label={submitting ? t('common.sending') : t('listing.add')}
           busy={submitting}
           enabled={!submitting}
           onPress={() => void submit()}
