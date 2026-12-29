@@ -12,7 +12,8 @@ import { useRef, useState } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { API_URL, api, EMAIL_PATTERN, getErrorMessage, storeSession } from '@/api/client';
+import { API_URL, api, EMAIL_PATTERN, getErrorMessage, startSession } from '@/api/client';
+import { needsEmailCode, sendRegisterCode } from '@/api/emailCode';
 import { deviceInfo } from '@/api/session';
 import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
@@ -34,6 +35,9 @@ export default function LoginForm() {
 
 
   const [serverError, setServerError] = useState<string | null>(null);
+  // Konto czeka na kod z maila (np. ktoś zamknął aplikację przed jego wpisaniem).
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
+  const [isSendingCode, setIsSendingCode] = useState(false);
   const hadFocus = useRef<Record<FieldName, boolean>>({
     email: false,
     password: false,
@@ -66,6 +70,7 @@ export default function LoginForm() {
   const onSubmit: SubmitHandler<LoginFormValues> = async (data) => {
     if (submitLock.current) return;
     setServerError(null);
+    setUnconfirmedEmail(null);
 
     if (!API_URL) {
       console.warn('EXPO_PUBLIC_API_URL jest puste - .env nie został wczytany');
@@ -75,19 +80,38 @@ export default function LoginForm() {
 
     submitLock.current = true;
     try {
-      const response = await api.post('/api/auth/login', {
-        email: data.email.trim(),
-        password: data.password,
-        ...deviceInfo(),
-      });
       // Stack.Protected w _layout.tsx sam zdejmie ekrany logowania i pokaże ekran główny.
-      await storeSession(response.data);
+      await startSession(async () => {
+        const response = await api.post('/api/auth/login', {
+          email: data.email.trim(),
+          password: data.password,
+          ...deviceInfo(),
+        });
+        return response.data;
+      });
     } catch (err) {
       setServerError(getErrorMessage(err, t('auth.signInFailed')));
+      if (needsEmailCode(err)) setUnconfirmedEmail(data.email.trim());
     } finally {
       submitLock.current = false;
     }
   };
+
+  const sendCode = async (email: string) => {
+    if (submitLock.current) return;
+    submitLock.current = true;
+    setIsSendingCode(true);
+    try {
+      await sendRegisterCode(email);
+      router.push({ pathname: '/register/otp', params: { email } });
+    } catch (err) {
+      setServerError(getErrorMessage(err, t('auth.sendCodeFailed')));
+    } finally {
+      submitLock.current = false;
+      setIsSendingCode(false);
+    }
+  };
+
   return (
     <View style={[layout.screen, { backgroundColor: colors.background, paddingBottom: insets.bottom }]}>
       <KeyboardAvoidingView style={layout.screen} behavior="height">
@@ -109,10 +133,8 @@ export default function LoginForm() {
           name="email"
           rules={{
             required: t('auth.emailRequired'),
-            pattern: {
-      value: EMAIL_PATTERN,
-      message: t('auth.emailInvalid'),
-    },
+            // Klawiatura potrafi dodać spację na końcu; wysyłamy adres już bez niej.
+            validate: (value) => EMAIL_PATTERN.test(value.trim()) || t('auth.emailInvalid'),
           }}
           render={({ field }) => (
             <OutlinedTextField
@@ -176,9 +198,18 @@ export default function LoginForm() {
         />
 
         {serverError && <Text color={colors.error}>{serverError}</Text>}
+        {unconfirmedEmail && (
+          <OutlinedButton
+            enabled={!isSendingCode}
+            modifiers={[fillMaxWidth()]}
+            onClick={() => void sendCode(unconfirmedEmail)}
+          >
+            <Text>{isSendingCode ? t('common.sending') : t('auth.sendNewCode')}</Text>
+          </OutlinedButton>
+        )}
 
         <Button
-          enabled={!isSubmitting}
+          enabled={!isSubmitting && !isSendingCode}
           modifiers={[fillMaxWidth()]}
           onClick={() => void handleSubmit(onSubmit)()}
         >

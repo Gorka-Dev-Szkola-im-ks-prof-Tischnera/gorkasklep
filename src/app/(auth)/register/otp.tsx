@@ -7,10 +7,12 @@ import {
   useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { API_URL, api, getErrorMessage } from '@/api/client';
+import { API_URL, getErrorMessage } from '@/api/client';
+import { CodeMaybeUsedError, confirmEmail, sendRegisterCode } from '@/api/emailCode';
+import { ResendCodeButton } from '@/components/ResendCodeButton';
 import { useT } from '@/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import {
   layout,
@@ -31,9 +33,17 @@ export default function OTP() {
   const login = Array.isArray(loginParam) ? loginParam[0] : loginParam;
   const otpCode = useNativeState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Blokada synchroniczna: drugie szybkie tapnięcie przychodzi, zanim przycisk się wyłączy.
+  const submitLock = useRef(false);
+
+  // Rejestracja i OTP schodzą ze stosu, żeby „wstecz” z logowania nie wracało do kodu.
+  const goToLogin = () => {
+    router.dismissAll();
+    router.push('/login');
+  };
 
   const sendOTP = async () => {
-    if (isSubmitting) return;
+    if (submitLock.current) return;
 
     const code = otpCode.get().trim();
 
@@ -52,21 +62,25 @@ export default function OTP() {
       return;
     }
 
+    submitLock.current = true;
     setIsSubmitting(true);
 
     try {
-      await api.post('/api/auth/verify-email', {
-        email: login,
-        code,
-      });
+      await confirmEmail(login, code);
 
       Alert.alert(t('common.done'), t('auth.emailConfirmed'));
-      // Rejestracja i OTP schodzą ze stosu, żeby „wstecz” z logowania nie wracało do kodu.
-      router.dismissAll();
-      router.push('/login');
+      goToLogin();
     } catch (error) {
+      if (error instanceof CodeMaybeUsedError) {
+        Alert.alert(t('auth.codeMaybeUsed'), t('auth.codeMaybeUsedText'), [
+          { text: t('auth.stay'), style: 'cancel' },
+          { text: t('auth.signIn'), onPress: goToLogin },
+        ]);
+        return;
+      }
       Alert.alert(t('auth.otpError'), getErrorMessage(error, t('auth.verifyCodeFailed')));
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   };
@@ -141,6 +155,8 @@ export default function OTP() {
               {isSubmitting ? t('auth.verifying') : t('auth.confirmCode')}
             </Text>
           </Button>
+
+          {login && <ResendCodeButton onSend={() => sendRegisterCode(login)} />}
         </Column>
       </Host>
     </ScrollView>

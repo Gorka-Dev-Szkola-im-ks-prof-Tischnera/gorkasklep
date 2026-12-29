@@ -8,10 +8,11 @@ import {
   useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { API_URL, api, EMAIL_PATTERN, getAuthStatus, getErrorMessage } from '@/api/client';
+import { API_URL, EMAIL_PATTERN, getAuthStatus, getErrorMessage } from '@/api/client';
+import { sendResetCode } from '@/api/emailCode';
 import { useT } from '@/i18n';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import {
   layout,
@@ -39,9 +40,11 @@ export default function ForgotPassword() {
 
   // Zwykły stan Reacta
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Blokada synchroniczna: drugie szybkie tapnięcie przychodzi, zanim przycisk się wyłączy.
+  const submitLock = useRef(false);
 
-  const sendResetCode = async () => {
-    if (isSubmitting) return;
+  const submit = async () => {
+    if (submitLock.current) return;
 
     const emailValue = email.get().trim();
 
@@ -63,10 +66,11 @@ export default function ForgotPassword() {
       return;
     }
 
+    submitLock.current = true;
     setIsSubmitting(true);
 
     try {
-      await api.post('/api/auth/reset-password', { email: emailValue });
+      await sendResetCode(emailValue);
 
       router.push({
         // Zalogowany (konto bez hasła) otwiera ten ekran z ustawień; grupa (auth) jest dla niego niedostępna.
@@ -78,6 +82,7 @@ export default function ForgotPassword() {
     } catch (error) {
       Alert.alert(t('auth.sendCodeFailed'), getErrorMessage(error, t('common.retry')));
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   };
@@ -151,7 +156,7 @@ export default function ForgotPassword() {
 
             <Button
               enabled={!isSubmitting}
-              onClick={() => void sendResetCode()}
+              onClick={() => void submit()}
               modifiers={[fillMaxWidth()]}
             >
               <Text style={typography.body}>

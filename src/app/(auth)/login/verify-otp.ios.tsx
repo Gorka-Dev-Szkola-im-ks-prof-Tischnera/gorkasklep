@@ -3,9 +3,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
-import { API_URL, api, getAuthStatus, getErrorMessage } from '@/api/client';
+import { API_URL, getAuthStatus, getErrorMessage } from '@/api/client';
+import { CodeMaybeUsedError, sendResetCode, setNewPassword } from '@/api/emailCode';
+import { checkNewPassword } from '@/api/password';
 import { signOut } from '@/api/session';
+import { ResendCodeButton } from '@/components/ResendCodeButton';
 import { FormActions, FormButton, FormScreen, FormTextField, Note } from '@/components/swiftui';
+import { checkAccount } from '@/hooks/useAccountCheck';
 import { useT } from '@/i18n';
 
 type Field = 'code' | 'password' | 'confirmation';
@@ -32,7 +36,8 @@ export default function ResetPassword() {
     const code = values.code.trim();
     const found: Partial<Record<Field, string>> = {};
     if (!/^[0-9]{6}$/.test(code)) found.code = t('auth.codeSixDigits');
-    if (!values.password) found.password = t('password.newRequired');
+    const passwordError = values.password ? checkNewPassword(values.password) : t('password.newRequired');
+    if (passwordError) found.password = passwordError;
     else if (values.password !== values.confirmation) found.confirmation = t('password.mismatch');
     setErrors(found);
     setServerError(null);
@@ -49,7 +54,7 @@ export default function ResetPassword() {
     lock.current = true;
     setIsSubmitting(true);
     try {
-      await api.post('/api/auth/reset-password/verify', { email, code, new_password: values.password });
+      await setNewPassword(email, code, values.password);
       if (getAuthStatus() === 'signedIn') {
         // Reset unieważnił wszystkie sesje, także tę. Po wylogowaniu guard sam pokaże ekran startowy.
         Alert.alert(t('common.done'), t('password.setSignIn'));
@@ -59,6 +64,19 @@ export default function ResetPassword() {
       Alert.alert(t('common.done'), t('password.changedText'));
       router.replace('/login');
     } catch (error) {
+      if (error instanceof CodeMaybeUsedError) {
+        if (getAuthStatus() === 'signedIn') {
+          Alert.alert(t('password.maybeChanged'), t('password.maybeChangedSession'));
+          // Udany reset unieważnił także tę sesję, więc to zapytanie samo wyloguje.
+          void checkAccount({ force: true });
+          return;
+        }
+        Alert.alert(t('password.maybeChanged'), t('password.maybeChangedSignIn'), [
+          { text: t('auth.stay'), style: 'cancel' },
+          { text: t('auth.signIn'), onPress: () => router.replace('/login') },
+        ]);
+        return;
+      }
       setServerError(getErrorMessage(error, t('password.changeFailedCode')));
     } finally {
       lock.current = false;
@@ -105,6 +123,7 @@ export default function ResetPassword() {
           enabled={!isSubmitting}
           onPress={() => void resetPassword()}
         />
+        {email && <ResendCodeButton onSend={() => sendResetCode(email)} />}
       </FormActions>
     </FormScreen>
   );

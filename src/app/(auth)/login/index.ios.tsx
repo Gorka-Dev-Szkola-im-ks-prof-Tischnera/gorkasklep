@@ -3,7 +3,8 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 
-import { API_URL, api, EMAIL_PATTERN, getErrorMessage, storeSession } from '@/api/client';
+import { API_URL, api, EMAIL_PATTERN, getErrorMessage, startSession } from '@/api/client';
+import { needsEmailCode, sendRegisterCode } from '@/api/emailCode';
 import { deviceInfo } from '@/api/session';
 import { FormActions, FormButton, FormScreen, FormTextField, Note } from '@/components/swiftui';
 import { useT } from '@/i18n';
@@ -14,6 +15,9 @@ export default function LoginForm() {
   const t = useT();
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+  // Konto czeka na kod z maila (np. ktoś zamknął aplikację przed jego wpisaniem).
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
+  const [isSendingCode, setIsSendingCode] = useState(false);
   const { control, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<LoginFormValues>({
     defaultValues: { email: '', password: '' },
     mode: 'onTouched',
@@ -24,21 +28,40 @@ export default function LoginForm() {
   const onSubmit: SubmitHandler<LoginFormValues> = async ({ email, password }) => {
     if (submitLock.current) return;
     setServerError(null);
+    setUnconfirmedEmail(null);
     if (!API_URL) {
       setServerError(t('errors.noApiUrl'));
       return;
     }
     submitLock.current = true;
     try {
-      const response = await api.post('/api/auth/login', { email: email.trim(), password, ...deviceInfo() });
       // Stack.Protected w _layout.tsx sam zdejmie ekrany logowania i pokaże ekran główny.
-      await storeSession(response.data);
+      await startSession(async () => {
+        const response = await api.post('/api/auth/login', { email: email.trim(), password, ...deviceInfo() });
+        return response.data;
+      });
     } catch (err) {
       setServerError(getErrorMessage(err, t('auth.signInFailed')));
+      if (needsEmailCode(err)) setUnconfirmedEmail(email.trim());
     } finally {
       submitLock.current = false;
     }
   };
+  const sendCode = async (email: string) => {
+    if (submitLock.current) return;
+    submitLock.current = true;
+    setIsSendingCode(true);
+    try {
+      await sendRegisterCode(email);
+      router.push({ pathname: '/register/otp', params: { email } });
+    } catch (err) {
+      setServerError(getErrorMessage(err, t('auth.sendCodeFailed')));
+    } finally {
+      submitLock.current = false;
+      setIsSendingCode(false);
+    }
+  };
+
   const submit = () => void handleSubmit(onSubmit)();
 
   return (
@@ -47,7 +70,11 @@ export default function LoginForm() {
         <Controller
           control={control}
           name="email"
-          rules={{ required: t('auth.emailRequired'), pattern: { value: EMAIL_PATTERN, message: t('auth.emailInvalid') } }}
+          rules={{
+            required: t('auth.emailRequired'),
+            // Klawiatura potrafi dodać spację na końcu; wysyłamy adres już bez niej.
+            validate: (value) => EMAIL_PATTERN.test(value.trim()) || t('auth.emailInvalid'),
+          }}
           render={({ field }) => (
             <FormTextField
               label={t('auth.email')}
@@ -78,10 +105,19 @@ export default function LoginForm() {
         />
       </Section>
       <FormActions error={serverError}>
+        {unconfirmedEmail && (
+          <FormButton
+            kind="glass"
+            label={isSendingCode ? t('common.sending') : t('auth.sendNewCode')}
+            busy={isSendingCode}
+            enabled={!isSendingCode}
+            onPress={() => void sendCode(unconfirmedEmail)}
+          />
+        )}
         <FormButton
           label={isSubmitting ? t('auth.signingIn') : t('auth.signIn')}
           busy={isSubmitting}
-          enabled={!isSubmitting}
+          enabled={!isSubmitting && !isSendingCode}
           onPress={submit}
         />
         <FormButton

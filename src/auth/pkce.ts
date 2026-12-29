@@ -1,7 +1,7 @@
 import * as Crypto from 'expo-crypto';
 
 // PKCE (RFC 7636) dla logowania i weryfikacji przez GorkaAPI. Parę losujemy na nowo przy każdej
-// próbie i trzymamy tylko w pamięci, na czas tej jednej próby.
+// próbie, a `verifier` trzymamy tylko na czas tej jednej próby (gorkaAttempt.ts).
 
 const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 

@@ -1,0 +1,52 @@
+# CI: GitHub sprawdza kod na czystej maszynie przy każdym pull requeście i po każdym pushu na main.
+# Czerwony krzyżyk oznacza, że nie przeszedł jeden z kroków poniżej.
+name: CI
+
+on:
+  # Nie „pull_request_target”: tamten działa z uprawnieniami tego repozytorium. Przy „pull_request”
+  # fork dostaje token tylko do odczytu i żadnych sekretów, a te kroki niczego więcej nie potrzebują.
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Nowy push do pull requesta przerywa starsze sprawdzanie, które jeszcze trwa.
+# Na main każde uruchomienie ma własną grupę (run_id), więc żadne nie jest przerywane.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Pobranie kodu
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Instalacja Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # Dokładnie te wersje, które są w package-lock.json.
+      - name: Instalacja zależności
+        run: npm ci
+
+      - name: Lint
+        run: npx expo lint
+
+      - name: Typy
+        run: npx tsc --noEmit
+
+      # Strefa jak w telefonach użytkowników: w UTC test dat nie zauważyłby pomyłki o godzinę.
+      - name: Testy
+        run: npm test
+        env:
+          TZ: Europe/Warsaw

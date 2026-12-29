@@ -137,6 +137,7 @@ cp -R dist/ios/Build/Products/Release-iphoneos/GorkaMarket.app dist/ipa/Payload/
 | Stan | Dostępne ekrany |
 | --- | --- |
 | `unknown` (trwa sprawdzanie sesji) | Ekran startowy systemu. |
+| `offline` (jest zapisana sesja, serwer nie odpowiada) | `OfflineScreen` zamiast całej nawigacji. |
 | `signedOut` | Grupa `(auth)`. |
 | `signedIn`, brak blokady | Zakładki, ogłoszenia, profile, rozmowy, zgłoszenia. |
 | `signedIn`, `ACCOUNT_NOT_CREATED` | `(account)/complete-profile`. |
@@ -193,17 +194,17 @@ cp -R dist/ios/Build/Products/Release-iphoneos/GorkaMarket.app dist/ipa/Payload/
 
 ### Przed zalogowaniem
 
-**Powitalny** — `(auth)/index.tsx` (A/iOS). Wybór metody: logowanie e-mailem, rejestracja, GorkaAPI, Google. Podczas logowania zewnętrznego przyciski zewnętrznych metod są zablokowane.
+**Powitalny** — `(auth)/index.tsx` (A/iOS). Wybór metody: logowanie e-mailem, rejestracja, GorkaAPI, Google. Podczas logowania zewnętrznego wszystkie przyciski są zablokowane.
 
-**Logowanie** — `(auth)/login/index.tsx` (A/iOS). E-mail i hasło (minimum 8 znaków). Wysyła też `deviceInfo()`. Blokada `submitLock` zapobiega podwójnemu wysłaniu, które tworzyłoby dwie sesje. Prowadzi do odzyskiwania hasła.
+**Logowanie** — `(auth)/login/index.tsx` (A/iOS). E-mail i hasło (minimum 8 znaków). Wysyła też `deviceInfo()`. Blokada `submitLock` zapobiega podwójnemu wysłaniu, które tworzyłoby dwie sesje. Prowadzi do odzyskiwania hasła. Gdy adres nie jest potwierdzony, pokazuje przycisk „Wyślij nowy kod”.
 
 **Wysłanie kodu** — `(auth)/login/send-otp.tsx` (A/iOS). Przyjmuje parametr `email`, wysyła kod i otwiera ekran nowego hasła. Używany także z ustawień, wtedy przechodzi do `/settings/reset-password/verify`.
 
-**Nowe hasło** — `(auth)/login/verify-otp.tsx` (A/iOS). Sześciocyfrowy kod i dwukrotnie wpisane hasło. Reset unieważnia wszystkie sesje, więc zalogowany użytkownik zostaje wylogowany lokalnie (`signOut({ alreadyRevoked: true })`).
+**Nowe hasło** — `(auth)/login/verify-otp.tsx` (A/iOS). Sześciocyfrowy kod i dwukrotnie wpisane hasło. Reset unieważnia wszystkie sesje, więc zalogowany użytkownik zostaje wylogowany lokalnie (`signOut({ alreadyRevoked: true })`). Kod można wysłać ponownie.
 
-**Rejestracja** — `(auth)/register/index.tsx` (A/iOS). E-mail i dwukrotnie wpisane hasło. Gdy konto istnieje, ale adres nie jest potwierdzony (409 z tekstem „weryfikacji”), aplikacja zamawia nowy kod i przechodzi do jego wpisania.
+**Rejestracja** — `(auth)/register/index.tsx` (A/iOS). E-mail i dwukrotnie wpisane hasło. Gdy konto istnieje, ale adres nie jest potwierdzony (409 z tekstem „weryfikacji”), aplikacja zamawia nowy kod i przechodzi do jego wpisania. Po cofnięciu się można wrócić do kodu albo podać inny adres.
 
-**Potwierdzenie adresu** — `(auth)/register/otp.tsx` (A/iOS). Sprawdza sześciocyfrowy kod, po czym usuwa rejestrację ze stosu i otwiera logowanie.
+**Potwierdzenie adresu** — `(auth)/register/otp.tsx` (A/iOS). Sprawdza sześciocyfrowy kod, po czym usuwa rejestrację ze stosu i otwiera logowanie. Kod można wysłać ponownie.
 
 ### Blokada konta
 
@@ -308,6 +309,14 @@ Przycisk z logo GorkaAPI. Właściwości: `onPress`, `label` (domyślnie tekst l
 #### `MoreMenu` (A/iOS, RN)
 
 Menu „więcej opcji” w nagłówku. Przyjmuje `actions: MenuAction[]`, gdzie `MenuAction` to `{ label, onPress }`.
+
+#### `OfflineScreen` (RN)
+
+Pełny ekran przy starcie bez połączenia. Tekst zależy od `getOfflineReason()`. Ma przyciski „Spróbuj ponownie” i „Wyloguj się”, a próby połączenia prowadzi `useReconnect()`.
+
+#### `ResendCodeButton` (A/iOS, w `Host`)
+
+Przycisk „Wyślij kod ponownie” z odliczaniem 60 sekund. Właściwość `onSend` wysyła prośbę o kod. Logikę zawiera `useResendCode()`.
 
 #### `PasswordField` (A/iOS, w `Host`)
 
@@ -419,12 +428,15 @@ Style szklane wymagają iOS 26. Na starszych systemach używane są style z ramk
 | --- | --- | --- |
 | `useAuthBootstrap()` | `src/hooks/useAuthBootstrap.tsx` | Zwraca status logowania. Przy starcie sprawdza sesję i ukrywa ekran startowy, gdy status jest znany. |
 | `Startup()` | `src/hooks/start.ts` | Sprawdza zapisaną sesję i zwraca, czy jest ważna. Równoległe wywołania współdzielą jedno sprawdzenie. |
+| `useReconnect()` | `src/hooks/useReconnect.ts` | Ponawia `Startup()`, dopóki status to `offline`: `connecting`, `retry`. Przerwy rosną od 2 do 30 sekund, a powrót do aplikacji ponawia od razu. |
+| `useResendCode(onSend)` | `src/hooks/useResendCode.ts` | Stan przycisku ponownego wysłania kodu. |
+| `useGorkaReturn(onReturn)` | `src/hooks/useGorkaReturn.ts` | Odbiera spóźniony link powrotny z GorkaAPI. |
 | `checkAccount({ force })` | `src/hooks/useAccountCheck.ts` | Pobiera `/api/user/me` i aktualizuje blokadę. Zwraca status `ok`, `blocked`, `error` lub `skipped`. Bez `force` działa najwyżej raz na 3 sekundy. |
 | `useAccountCheckOnFocus()` | `src/hooks/useAccountCheck.ts` | Wywołuje `checkAccount()` przy wejściu na ekran. Dla ekranów bez własnych żądań. |
 | `useCurrentUser()` | `src/hooks/useCurrentUser.ts` | Dane zalogowanego użytkownika. |
 | `useGoogleAuth()` | `src/hooks/GoogleLogin.ts` | Logowanie Google: `signIn`, `isLoading`, `error`. |
 | `useGorkaAuth()` | `src/hooks/GorkaLogin.ts` | Logowanie GorkaAPI: `signIn`, `isLoading`, `error`, `info`. |
-| `useGorkaVerify()` | `src/hooks/GorkaVerify.ts` | Weryfikacja i podpinanie GorkaAPI: `verify`, `isLoading`, `error`, `info`. |
+| `useGorkaVerify(onResumed)` | `src/hooks/GorkaVerify.ts` | Weryfikacja i podpinanie GorkaAPI: `verify`, `isLoading`, `error`, `info`. |
 
 `info` zawiera informację o świadomym anulowaniu, która nie jest błędem.
 
@@ -503,17 +515,20 @@ Wszystkie żądania przechodzą przez `api`, instancję `axios` z limitem czasu 
 | --- | --- |
 | `API_URL` | Adres backendu bez końcowego ukośnika. |
 | `api` | Klient HTTP. |
-| `getAuthStatus()`, `setAuthStatus()`, `subscribeAuth()` | Status `unknown`, `signedIn` lub `signedOut`. |
+| `getAuthStatus()`, `setAuthStatus()`, `subscribeAuth()` | Status `unknown`, `offline`, `signedIn` lub `signedOut`.
+| `setOffline(reason)`, `getOfflineReason()` | Start bez połączenia i jego powód: `connecting`, `noConnection` lub `storage`. |
 | `getAccessToken()`, `setAccessToken()` | Access Token w pamięci i nagłówku `Authorization`. |
+| `startSession(request)` | Logowanie. Pomija odpowiedź, jeśli w międzyczasie ktoś się zalogował lub wylogował. Każda metoda logowania używa tej funkcji. |
+| `getSessionVersion()` | Numer sesji, rosnący przy każdym zalogowaniu i wylogowaniu. Pozwala rozpoznać spóźnioną odpowiedź. |
 | `storeSession(data)` | Zapisuje parę tokenów i ustawia `signedIn`. |
 | `clearSession()` | Usuwa tokeny lokalnie i ustawia `signedOut`. |
-| `refreshSession()` | Odświeża tokeny. Wynik: `ok`, `expired` lub `failed`. |
+| `refreshSession()` | Odświeża tokeny. Wynik: `ok`, `expired`, `failed` lub `cancelled` (w międzyczasie zmieniła się sesja). Limit czasu to 60 sekund. |
 | `refreshSessionOrExpire()` | To samo, z komunikatem dla użytkownika przy niepowodzeniu. |
 | `setOnSessionExpired(handler)` | Reakcja na wygaśnięcie sesji. |
 | `getErrorMessage(error, fallback)` | Komunikat błędu w języku użytkownika. |
 | `EMAIL_PATTERN` | Wzorzec adresu e-mail. |
 
-Działają dwa interceptory odpowiedzi:
+Odpowiedź HTML z kodem 200 jest traktowana jak brak połączenia. Błędy 401 i 403 z poprzedniej sesji są pomijane. Działają dwa interceptory błędów:
 
 1. **401** — jednorazowo odświeża sesję i ponawia żądanie. Pomija `/api/auth/*` z wyjątkiem adresów na liście `AUTHENTICATED_AUTH_PATHS`.
 2. **403** — jeśli odpowiedź zawiera kod blokujący, zapisuje blokadę konta, co przełącza ekran.
@@ -522,11 +537,15 @@ Backend rotuje Refresh Tokeny, a użycie starego unieważnia sesję. Dlatego ró
 
 ### `refreshToken.ts`
 
-`readRefreshToken()`, `saveRefreshToken()` i `clearRefreshToken()` obsługują `expo-secure-store`. Odczyt przenosi token zapisany pod starszym kluczem.
+`readRefreshToken()`, `saveRefreshToken()` i `clearRefreshToken()` obsługują `expo-secure-store`. Odczyt przenosi token zapisany pod starszym kluczem. Token, którego nie udało się zapisać, działa do zamknięcia aplikacji.
+
+### `emailCode.ts`
+
+`sendRegisterCode()` i `sendResetCode()` proszą o kod, a `confirmEmail()` i `setNewPassword()` go używają. Gdy odpowiedź zginęła, a ten sam kod zostaje potem odrzucony, rzucają `CodeMaybeUsedError`. `needsEmailCode()` rozpoznaje logowanie na konto z niepotwierdzonym adresem.
 
 ### `session.ts`
 
-`deviceInfo()` zwraca nazwę i typ urządzenia, wymagane przy każdym logowaniu. `signOut({ alreadyRevoked })` unieważnia sesję na serwerze, wylogowuje z Google i czyści tokeny. Lokalne wylogowanie następuje także wtedy, gdy serwer nie odpowie.
+`deviceInfo()` zwraca nazwę i typ urządzenia, wymagane przy każdym logowaniu. `signOut({ alreadyRevoked })` unieważnia sesję na serwerze, wylogowuje z Google i czyści tokeny. Lokalne wylogowanie następuje także wtedy, gdy serwer nie odpowie. `showSessionExpired()` pokazuje komunikat o wygaśnięciu sesji.
 
 ### `accountBlock.ts`
 
@@ -601,7 +620,7 @@ Powiadomienia działają tylko na Androidzie. Backend wysyła je bezpośrednio p
 
 | Eksport | Opis |
 | --- | --- |
-| `registerPush()`, `unregisterPush()` | Rejestracja i wyrejestrowanie telefonu, wykonywane po kolei. |
+| `registerPush()`, `unregisterPush()` | Rejestracja i wyrejestrowanie telefonu, wykonywane po kolei. Wyrejestrowanie bez internetu jest ponawiane, a zwrócona funkcja kończy próby. |
 | `subscribePushToken()` | Reaguje na zmianę tokenu FCM. |
 | `getConversationId(notification)` | Rozmowa, której dotyczy powiadomienie. |
 | `dismissConversationNotifications(id)` | Usuwa powiadomienia otwartej rozmowy. |
@@ -628,9 +647,11 @@ Kanał `messages` musi mieć tę samą nazwę w `push.ts`, w `app.json` (`defaul
 
 Adres powrotu zwraca `gorkaRedirectUrl()` (ścieżka `GORKA_REDIRECT_PATH`) i musi on znajdować się na liście `GORKA_APP_REDIRECTS` backendu. Błędy przyjmują postać `GorkaError` z polem `code`. Aplikacja nigdy nie łączy się bezpośrednio z gorkaapi.pl.
 
+Logowanie można dokończyć także po zajrzeniu do aplikacji albo po jej zamknięciu przez system. `gorkaAttempt.ts` przechowuje `verifier` w `expo-secure-store` najwyżej 10 minut i do jednego użycia, a `resumeGorkaLogin()` i `resumeGorkaVerify()` kończą próbę spóźnionym linkiem.
+
 ### `src/auth/pkce.ts`
 
-`createPkcePair()` tworzy losowy `verifier` (43 znaki) i `challenge` (SHA-256 w base64url). Para powstaje przy każdej próbie i istnieje tylko w pamięci.
+`createPkcePair()` tworzy losowy `verifier` (43 znaki) i `challenge` (SHA-256 w base64url). Para powstaje przy każdej próbie i służy tylko do niej.
 
 ---
 
@@ -832,7 +853,7 @@ Backend zwraca `{ "detail": "tekst" }`, `{ "detail": { "code", "message" } }` al
 
 ## 13. Testy
 
-Testy znajdują się w `src/__tests__` i korzystają z presetu `jest-expo`, który wybiera pliki w wersji iOS.
+Testy znajdują się w `src/__tests__` i korzystają z `jest-expo`. Pliki z tego katalogu używają wersji iOS, a pliki z podkatalogu `android` wersji na Androida. Oba zestawy uruchamia `npm test`, także w GitHub Actions (`.github/workflows/ci.yml`).
 
 | Plik | Zakres |
 | --- | --- |
@@ -843,10 +864,17 @@ Testy znajdują się w `src/__tests__` i korzystają z presetu `jest-expo`, któ
 | `screenLayout.test.ts` | Układ na telefonach, ekranach składanych i w Split View |
 | `session.test.ts` | Odświeżanie sesji, wygasanie, blokady konta |
 | `theme.test.ts` | Jasny i ciemny motyw |
+| `android/client.test.ts`, `android/session.test.ts` | Tokeny, spóźnione odpowiedzi, wylogowanie, awarie magazynu tokenów |
+| `android/offlineStart.test.ts`, `android/offlineScreen.test.tsx` | Start bez połączenia i ponawianie |
+| `android/signIn.test.tsx` | Ekrany logowania, rejestracji i resetu hasła z prawdziwym routerem |
+| `android/gorkaReturn.test.ts` | Spóźniony powrót z GorkaAPI |
+| `android/push.test.ts` | Wyrejestrowanie powiadomień bez internetu |
+| `android/chatStore.test.ts` | Wysyłanie i ponawianie wiadomości, połączenie czatu |
+| `android/listings.test.ts`, `android/listingForm.test.ts`, `android/searchFilters.test.ts` | Ceny, filtry, formularz ogłoszenia i wyszukiwanie |
 
 `src/test/server.ts` zastępuje warstwę sieciową pod `axios`, więc interceptory działają jak w aplikacji. `on()` definiuje odpowiedź, `requestsTo()` zwraca żądania wysłane pod dany adres, `requests` zawiera wszystkie, `resetServer()` czyści stan, a `deferred()`, `flush()` i `httpError()` ułatwiają sterowanie testem. Żądanie bez zdefiniowanej odpowiedzi kończy się błędem.
 
-`src/test/setup.ts` ustawia fikcyjny adres API i atrapy modułów natywnych. Testy nigdy nie łączą się z prawdziwym backendem.
+`src/test/setup.ts` ustawia fikcyjny adres API i atrapy modułów natywnych. Testy nigdy nie łączą się z prawdziwym backendem. Narzędzia testów na Androida są w `src/test/android`: `fakeServer.ts` udaje serwer razem z limitem czasu, a `fakeCompose.tsx` zastępuje komponenty Compose zwykłymi widokami.
 
 ---
 

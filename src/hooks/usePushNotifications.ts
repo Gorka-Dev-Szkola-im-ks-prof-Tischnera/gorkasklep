@@ -10,9 +10,7 @@ export function usePushNotifications(status: AuthStatus, enabled: boolean) {
   const response = useLastNotificationResponse();
   const pathname = usePathname();
 
-  useEffect(() => {
-    if (status === 'signedOut') unregisterPush();
-  }, [status]);
+  useEffect(() => (status === 'signedOut' ? unregisterPush() : undefined), [status]);
 
   useEffect(() => {
     if (!enabled) return;

@@ -63,12 +63,28 @@
   },
   "private": true,
   "jest": {
-    "preset": "jest-expo",
-    "setupFiles": [
-      "./src/test/setup.ts"
-    ],
-    "testMatch": [
-      "<rootDir>/src/__tests__/**/*.test.ts?(x)"
+    "projects": [
+      {
+        "displayName": "ios",
+        "preset": "jest-expo",
+        "setupFiles": [
+          "./src/test/setup.ts"
+        ],
+        "testMatch": [
+          "<rootDir>/src/__tests__/*.test.ts?(x)"
+        ]
+      },
+      {
+        "displayName": "android",
+        "preset": "jest-expo/android",
+        "setupFiles": [
+          "./src/test/setup.ts",
+          "./src/test/android/setup.ts"
+        ],
+        "testMatch": [
+          "<rootDir>/src/__tests__/android/*.test.ts?(x)"
+        ]
+      }
     ]
   }
 }

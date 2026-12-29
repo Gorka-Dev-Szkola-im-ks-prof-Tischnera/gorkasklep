@@ -3,7 +3,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
-import { API_URL, api, getErrorMessage } from '@/api/client';
+import { API_URL, getErrorMessage } from '@/api/client';
+import { CodeMaybeUsedError, confirmEmail, sendRegisterCode } from '@/api/emailCode';
+import { ResendCodeButton } from '@/components/ResendCodeButton';
 import { FormActions, FormButton, FormScreen, FormTextField, Note } from '@/components/swiftui';
 import { useT } from '@/i18n';
 
@@ -18,6 +20,12 @@ export default function OTP() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const lock = useRef(false);
+
+  // Rejestracja i OTP schodzą ze stosu, żeby „wstecz” z logowania nie wracało do kodu.
+  const goToLogin = () => {
+    router.dismissAll();
+    router.push('/login');
+  };
 
   const verify = async () => {
     if (lock.current) return;
@@ -34,12 +42,17 @@ export default function OTP() {
     lock.current = true;
     setIsSubmitting(true);
     try {
-      await api.post('/api/auth/verify-email', { email, code });
+      await confirmEmail(email, code);
       Alert.alert(t('common.done'), t('auth.emailConfirmed'));
-      // Rejestracja i OTP schodzą ze stosu, żeby „wstecz” z logowania nie wracało do kodu.
-      router.dismissAll();
-      router.push('/login');
+      goToLogin();
     } catch (error) {
+      if (error instanceof CodeMaybeUsedError) {
+        Alert.alert(t('auth.codeMaybeUsed'), t('auth.codeMaybeUsedText'), [
+          { text: t('auth.stay'), style: 'cancel' },
+          { text: t('auth.signIn'), onPress: goToLogin },
+        ]);
+        return;
+      }
       setServerError(getErrorMessage(error, t('auth.verifyCodeFailed')));
     } finally {
       lock.current = false;
@@ -78,6 +91,7 @@ export default function OTP() {
           enabled={!isSubmitting}
           onPress={() => void verify()}
         />
+        {email && <ResendCodeButton onSend={() => sendRegisterCode(email)} />}
       </FormActions>
     </FormScreen>
   );

@@ -2,7 +2,8 @@ import { Section } from '@expo/ui/swift-ui';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 
-import { API_URL, api, EMAIL_PATTERN, getAuthStatus, getErrorMessage } from '@/api/client';
+import { API_URL, EMAIL_PATTERN, getAuthStatus, getErrorMessage } from '@/api/client';
+import { sendResetCode } from '@/api/emailCode';
 import { FormActions, FormButton, FormScreen, FormTextField, Note } from '@/components/swiftui';
 import { useT } from '@/i18n';
 
@@ -18,7 +19,7 @@ export default function ForgotPassword() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const lock = useRef(false);
 
-  const sendResetCode = async () => {
+  const submit = async () => {
     if (lock.current) return;
     const value = email.trim();
     setServerError(null);
@@ -33,7 +34,7 @@ export default function ForgotPassword() {
     lock.current = true;
     setIsSubmitting(true);
     try {
-      await api.post('/api/auth/reset-password', { email: value });
+      await sendResetCode(value);
       router.push({
         // Zalogowany (konto bez hasła) otwiera ten ekran z ustawień; grupa (auth) jest dla niego niedostępna.
         pathname: getAuthStatus() === 'signedIn' ? '/settings/reset-password/verify' : '/login/verify-otp',
@@ -70,7 +71,7 @@ export default function ForgotPassword() {
               setEmail(text);
               setFieldError(undefined);
             }}
-            onDone={() => void sendResetCode()}
+            onDone={() => void submit()}
           />
         </Section>
         <FormActions error={serverError}>
@@ -78,7 +79,7 @@ export default function ForgotPassword() {
             label={isSubmitting ? t('common.sending') : t('auth.sendCode')}
             busy={isSubmitting}
             enabled={!isSubmitting}
-            onPress={() => void sendResetCode()}
+            onPress={() => void submit()}
           />
         </FormActions>
       </FormScreen>

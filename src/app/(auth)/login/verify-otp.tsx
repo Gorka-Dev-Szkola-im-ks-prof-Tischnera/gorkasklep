@@ -7,11 +7,15 @@ import {
     useNativeState,
 } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { API_URL, api, getAuthStatus, getErrorMessage } from '@/api/client';
+import { API_URL, getAuthStatus, getErrorMessage } from '@/api/client';
+import { CodeMaybeUsedError, sendResetCode, setNewPassword } from '@/api/emailCode';
+import { checkNewPassword } from '@/api/password';
 import { signOut } from '@/api/session';
+import { ResendCodeButton } from '@/components/ResendCodeButton';
+import { checkAccount } from '@/hooks/useAccountCheck';
 import { useT } from '@/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import {
     layout,
@@ -34,9 +38,11 @@ export default function ResetPassword() {
   const password = useNativeState('');
   const confirmPassword = useNativeState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Blokada synchroniczna: drugie szybkie tapnięcie przychodzi, zanim przycisk się wyłączy.
+  const submitLock = useRef(false);
 
   const resetPassword = async () => {
-    if (isSubmitting) return;
+    if (submitLock.current) return;
 
     const code = otpCode.get().trim();
     const newPassword = password.get();
@@ -60,6 +66,12 @@ export default function ResetPassword() {
       return;
     }
 
+    const passwordError = checkNewPassword(newPassword);
+    if (passwordError) {
+      Alert.alert(t('password.invalidTitle'), passwordError);
+      return;
+    }
+
     if (newPassword !== confirmation) {
       Alert.alert(t('password.mismatchTitle'), t('password.checkRepeat'));
       return;
@@ -70,14 +82,11 @@ export default function ResetPassword() {
       return;
     }
 
+    submitLock.current = true;
     setIsSubmitting(true);
 
     try {
-      await api.post('/api/auth/reset-password/verify', {
-        email,
-        code,
-        new_password: newPassword,
-      });
+      await setNewPassword(email, code, newPassword);
 
       if (getAuthStatus() === 'signedIn') {
         // Reset unieważnił wszystkie sesje, także tę. Po wylogowaniu guard sam pokaże ekran startowy.
@@ -89,8 +98,22 @@ export default function ResetPassword() {
       Alert.alert(t('common.done'), t('password.changedText'));
       router.replace('/login');
     } catch (error) {
+      if (error instanceof CodeMaybeUsedError) {
+        if (getAuthStatus() === 'signedIn') {
+          Alert.alert(t('password.maybeChanged'), t('password.maybeChangedSession'));
+          // Udany reset unieważnił także tę sesję, więc to zapytanie samo wyloguje.
+          void checkAccount({ force: true });
+          return;
+        }
+        Alert.alert(t('password.maybeChanged'), t('password.maybeChangedSignIn'), [
+          { text: t('auth.stay'), style: 'cancel' },
+          { text: t('auth.signIn'), onPress: () => router.replace('/login') },
+        ]);
+        return;
+      }
       Alert.alert(t('password.changeFailed'), getErrorMessage(error, t('password.checkCode')));
     } finally {
+      submitLock.current = false;
       setIsSubmitting(false);
     }
   };
@@ -182,6 +205,8 @@ export default function ResetPassword() {
               {isSubmitting ? t('common.saving') : t('password.change')}
             </Text>
           </Button>
+
+          {email && <ResendCodeButton onSend={() => sendResetCode(email)} />}
         </Column>
       </Host>
     </ScrollView>

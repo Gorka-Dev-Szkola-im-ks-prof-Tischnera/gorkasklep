@@ -13,6 +13,10 @@ const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 // Osobny klient OAuth typu iOS; app.config.js rejestruje z niego schemat URL powrotu.
 const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 
+// CommonStatusCodes.NETWORK_ERROR z Usług Google Play. Biblioteka nie ma na to nazwy w `statusCodes`,
+// a jej własny komunikat to samo „NETWORK_ERROR”.
+const GOOGLE_NETWORK_ERROR = '7';
+
 let configured = false;
 
 // Konfiguracja przy pierwszym użyciu: brak zmiennej nie wywala całej aplikacji na starcie.
@@ -62,6 +66,7 @@ export function getGoogleErrorMessage(error: unknown, fallback: string): string 
   if (isErrorWithCode(error)) {
     if (error.code === statusCodes.IN_PROGRESS) return translate('google.inProgress');
     if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) return translate('google.noPlayServices');
+    if (error.code === GOOGLE_NETWORK_ERROR) return translate('errors.noInternet');
   }
   return getErrorMessage(error, fallback);
 }

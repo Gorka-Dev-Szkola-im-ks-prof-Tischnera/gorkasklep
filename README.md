@@ -166,6 +166,8 @@ npm run typecheck
 npm test
 ```
 
+Te same kontrole uruchamia GitHub Actions przy każdym pull requeście i po każdym pushu na `main`.
+
 ## Struktura repozytorium
 
 ```
@@ -194,6 +196,7 @@ Opis każdego ekranu, komponentu, hooka i modułu znajduje się w [DOCS.md](DOCS
 
 - Access Token (ważny 15 minut) jest przechowywany wyłącznie w pamięci, a Refresh Token (ważny 30 dni) w szyfrowanym magazynie systemowym.
 - Refresh Tokeny są rotowane. Ponowne użycie starego tokenu backend traktuje jako próbę kradzieży i unieważnia sesję.
+- Brak połączenia przy starcie nie wylogowuje. Sesję kończy dopiero odpowiedź serwera, że token jest nieważny.
 - Logowanie i weryfikacja przez GorkaAPI odbywają się w przeglądarce systemowej z użyciem PKCE.
 - Zdjęcia z rozmów wymagają autoryzacji, a ich kopie w pamięci podręcznej są usuwane przy wylogowaniu.
 - Dostęp do ekranów zależy od stanu sesji i konta.
