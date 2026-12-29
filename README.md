@@ -1,310 +1,223 @@
-# Gorkasklep (nazwa tymczasowa)
+# Gorka Market
 
-Aplikacja mobilna z ogłoszeniami dla społeczności szkolnej. To repozytorium zawiera klienta na **Androida** i **iOS** (React Native + Expo), który korzysta z osobnego backendu w FastAPI.
+Aplikacja mobilna z ogłoszeniami dla społeczności szkolnej, na systemy Android i iOS. Umożliwia publikowanie i wyszukiwanie ogłoszeń oraz bezpośredni kontakt między użytkownikami, których przynależność do szkoły została potwierdzona.
+
+Repozytorium zawiera klienta mobilnego napisanego w React Native i Expo. Backend oraz panel administracyjny są rozwijane w osobnych repozytoriach.
+
+| | |
+| --- | --- |
+| Bieżąca wersja | 1.0.2, do pobrania w zakładce [Releases](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/releases) |
+| Platformy | Android 7.0 lub nowszy, iOS 16.4 lub nowszy (wersja eksperymentalna) |
+| Języki interfejsu | polski, angielski, niemiecki, ukraiński |
+| Dokumentacja techniczna | [DOCS.md](DOCS.md) |
+| Licencja | [MIT](LICENSE) |
 
 ## Spis treści
-1. [Założenia projektu](#1-założenia-projektu)
-2. [Backend](#2-backend)
-3. [Wersja na Android](#3-wersja-na-android)
-   - [Technologie](#technologie)
-   - [Aktualny stan prac](#aktualny-stan-prac)
-   - [Uruchomienie projektu](#uruchomienie-projektu)
-   - [Struktura projektu](#struktura-projektu)
-   - [Uwierzytelnianie i sesje](#uwierzytelnianie-i-sesje)
-   - [Plany rozwoju](#plany-rozwoju)
-4. [Wersja na iOS](#4-wersja-na-ios)
-   - [Instalacja na iPhonie](#instalacja-na-iphonie)
-   - [Różnice względem Androida](#różnice-względem-androida)
-   - [Budowanie na iOS](#budowanie-na-ios)
-5. [Panel administracyjny](#5-panel-administracyjny)
-6. [Możliwości wsparcia projektu](#6-możliwości-wsparcia-projektu)
-7. [Licencja](#7-licencja)
 
----
+- [Funkcje](#funkcje)
+- [Architektura systemu](#architektura-systemu)
+- [Technologie](#technologie)
+- [Instalacja aplikacji](#instalacja-aplikacji)
+- [Uruchomienie środowiska deweloperskiego](#uruchomienie-środowiska-deweloperskiego)
+- [Struktura repozytorium](#struktura-repozytorium)
+- [Bezpieczeństwo](#bezpieczeństwo)
+- [Plany rozwoju](#plany-rozwoju)
+- [Współpraca](#współpraca)
+- [Licencja](#licencja)
 
-## 1. Założenia projektu
+## Funkcje
 
-Gorkasklep to projekt aplikacji mobilnej, której celem jest stworzenie platformy umożliwiającej użytkownikom publikowanie, przeglądanie oraz wyszukiwanie ogłoszeń. Projekt zakłada wykorzystanie nowoczesnych technologii oraz zapewnienie bezpieczeństwa i wygody użytkowania.
+**Konto i dostęp**
 
-Do najważniejszych funkcjonalności aplikacji należą:
+- Rejestracja i logowanie adresem e-mail, kontem Google lub szkolnym kontem GorkaAPI (OpenID Connect).
+- Potwierdzanie adresu e-mail i odzyskiwanie hasła jednorazowym kodem.
+- Weryfikacja przynależności do szkoły przez GorkaAPI albo przez administrację na serwerze Discord.
+- Profil ze zdjęciem, zmiana hasła, zarządzanie połączonymi kontami.
+- Lista aktywnych sesji z możliwością zdalnego wylogowania urządzenia.
 
-- **System uwierzytelniania użytkowników** – własny system logowania i rejestracji, bez wykorzystania gotowych rozwiązań takich jak Supabase Auth czy Firebase Authentication. Uwierzytelnianie odbywa się z wykorzystaniem OAuth 2.0 / OpenID Connect, z obsługą kont Google, szkolnego konta GorkaAPI oraz (w przyszłości) Apple.
-- **Zarządzanie sesjami użytkowników** – obsługa kluczy Access Token oraz Refresh Token, identyfikacja urządzeń (Device Info), a także możliwość wylogowania użytkownika i zarządzania aktywnymi sesjami.
-- **Weryfikacja kont** – potwierdzenie, że użytkownik należy do społeczności szkolnej (przez konto GorkaAPI lub u administracji na Discordzie), oraz uzupełnienie profilu (nazwa użytkownika, imię, nazwisko, klasa).
-- **Publikowanie ogłoszeń** – możliwość dodawania i zarządzania własnymi ogłoszeniami.
-- **Weryfikacja ogłoszeń z wykorzystaniem AI** – automatyczna analiza publikowanych treści w celu ograniczenia niepożądanych lub niezgodnych z regulaminem materiałów.
-- **Zaawansowane wyszukiwanie** – system filtrów pozwalający na szybkie odnalezienie konkretnych ogłoszeń według wybranych kryteriów.
-- **Komunikacja w czasie rzeczywistym** – bezpośrednia komunikacja pomiędzy użytkownikami za pośrednictwem technologii WebSocket.
+**Ogłoszenia**
 
-Projekt pozostaje otwarty na dalszy rozwój. Jesteśmy również otwarci na propozycje nowych funkcjonalności i usprawnień, które mogłyby zwiększyć jego możliwości.
+- Dodawanie ogłoszeń z maksymalnie 10 zdjęciami, edycja i usuwanie własnych.
+- Wyszukiwanie tekstowe z filtrami zależnymi od kategorii, zakresem cen i sortowaniem.
+- Lista polubionych ogłoszeń oraz publiczne profile autorów.
+- Status weryfikacji widoczny dla autora ogłoszenia.
 
-## 2. Backend
+**Komunikacja i moderacja**
 
-Backend projektu jest rozwijany jako osobne repozytorium i opiera się na technologii FastAPI.
+- Czat w czasie rzeczywistym ze zdjęciami, potwierdzeniem odczytu i ponawianiem niewysłanych wiadomości.
+- Powiadomienia push o nowych wiadomościach (Android).
+- Blokowanie osób oraz zgłaszanie osób, ogłoszeń i rozmów.
 
-Repozytorium GitHub:
+**Interfejs**
 
-[listing-app-backend](https://github.com/daniel-kub/listing-app-backend)
+- Android: natywne komponenty Material Design 3 z kolorami Material You.
+- iOS: natywny interfejs SwiftUI, na iOS 26 i nowszych z Liquid Glass.
+- Jasny i ciemny motyw, układ dopasowany do szerokich i składanych ekranów.
 
-Aplikacja komunikuje się z backendem przez REST API (ścieżki `/api/...`, treść żądań w formacie JSON, a zdjęcia jako `multipart/form-data`). Nowe wiadomości na czacie odbiera przez WebSocket. Cała wymiana tokenów z GorkaAPI odbywa się po stronie backendu – aplikacja nigdy nie przechowuje sekretów klienta OIDC.
+## Architektura systemu
 
-## 3. Wersja na Android
+| Element | Technologia | Repozytorium |
+| --- | --- | --- |
+| Aplikacja mobilna | React Native, Expo | to repozytorium |
+| Backend | FastAPI | [listing-app-backend](https://github.com/daniel-kub/listing-app-backend) |
+| Panel administracyjny | SwiftUI, macOS 14 lub nowszy | [listing-app-admin-swiftui](https://github.com/daniel-kub/listing-app-admin-swiftui) |
 
-Aplikacja na system Android jest tworzona z wykorzystaniem **React Native oraz Expo**, z zastosowaniem biblioteki Expo UI (Jetpack Compose).
+Aplikacja komunikuje się z backendem przez REST API (`/api/...`), a zdarzenia czatu odbiera przez WebSocket. Wymianę tokenów z GorkaAPI w całości wykonuje backend, dlatego aplikacja nie zawiera danych klienta OIDC.
 
-Głównym założeniem jest uzyskanie interfejsu możliwie najbardziej zbliżonego do natywnego wyglądu czystego systemu Android, zgodnego z wytycznymi **Material Design 3**, łącznie z dynamicznymi kolorami Material You.
-
-### Technologie
+## Technologie
 
 | Obszar | Rozwiązanie |
 | --- | --- |
-| Platforma | Expo SDK 58, React Native 0.88, React 19.3 (React Compiler) |
-| Interfejs | `@expo/ui/jetpack-compose` – natywne komponenty Material 3 |
-| Nawigacja | Expo Router (typowane trasy, `Stack.Protected`, natywne zakładki `NativeTabs`) |
-| Komunikacja z API | `axios` ze wspólnym klientem i automatycznym odświeżaniem tokenów |
-| Przechowywanie tokenów | `expo-secure-store` (Refresh Token), pamięć operacyjna (Access Token) |
-| Logowanie zewnętrzne | `@react-native-google-signin/google-signin`, `expo-web-browser` + PKCE (GorkaAPI) |
+| Platforma | Expo SDK 58, React Native 0.88, React 19.3 z React Compiler |
+| Język | TypeScript w trybie `strict` |
+| Interfejs | `@expo/ui` (Jetpack Compose na Androidzie, SwiftUI na iOS) |
+| Nawigacja | Expo Router: typowane trasy, `Stack.Protected`, `NativeTabs` |
+| Komunikacja | `axios`, WebSocket |
 | Formularze | `react-hook-form` |
-| Języki aplikacji | własny moduł `src/i18n` (typowane klucze), `expo-localization` |
-| Język | TypeScript |
+| Przechowywanie danych poufnych | `expo-secure-store` |
+| Powiadomienia | `expo-notifications`, Firebase Cloud Messaging |
+| Testy | Jest (`jest-expo`), React Native Testing Library |
 
-### Aktualny stan prac
+## Instalacja aplikacji
 
-Na obecnym etapie zaimplementowano:
+### Android
 
-- Ekran powitalny z wyborem metody logowania.
-- Logowanie i rejestrację przy użyciu adresu e-mail i hasła, z potwierdzeniem adresu kodem OTP.
-- Odzyskiwanie hasła (wysłanie kodu OTP i ustawienie nowego hasła).
-- Logowanie za pośrednictwem konta Google.
-- Logowanie za pośrednictwem szkolnego konta **GorkaAPI** (OpenID Connect z PKCE).
-- Obsługę blokad konta zwracanych przez backend:
-  - ekran uzupełniania profilu (nazwa użytkownika, imię, nazwisko, wybór klasy),
-  - ekran konta niezweryfikowanego z możliwością weryfikacji przez GorkaAPI albo na serwerze Discord (zrzut ekranu z aplikacji Librus).
-- Natywny dolny pasek nawigacyjny (Material 3) z zakładkami: Strona główna, Wyszukiwanie, Dodaj, Wiadomości (z licznikiem nieprzeczytanych), Konto.
-- Dodawanie ogłoszeń ze zdjęciami oraz przeglądanie, edycję i usuwanie własnych (zakładka Konto → Moje ogłoszenia).
-- Wyszukiwanie ogłoszeń z filtrami kategorii, zakresem cen i sortowaniem oraz ekran szczegółów ogłoszenia.
-- Polubione ogłoszenia (zakładka Konto → Polubione).
-- Profil autora z listą jego ogłoszeń (wejście ze szczegółów ogłoszenia).
-- Czat o ogłoszeniu na żywo (WebSocket): lista rozmów, status „Przeczytane”, zdjęcia, ponawianie niewysłanych wiadomości, powiadomienia push (Android, FCM).
-- Blokowanie osób (lista w zakładce Konto → Zablokowani) oraz zgłaszanie osób, ogłoszeń i rozmów.
-- Zakładkę „Konto” z linkami do Discorda i repozytorium oraz opcją wylogowania.
-- Zmianę hasła w zakładce „Konto” oraz opcjonalne zdjęcie profilowe (dodawanie, podmiana, usuwanie).
-- Ekran „Połączone konta” (Konto → Użytkownik): podpinanie Google i GorkaAPI oraz odpinanie Google.
-- Ekran „Twoje urządzenia” – lista aktywnych sesji z możliwością wylogowania wybranego urządzenia.
-- Interfejs po polsku, angielsku, niemiecku i ukraińsku: domyślnie w języku telefonu (nieobsługiwany = angielski), z możliwością zmiany w zakładce Konto → Język.
-- Automatyczne odświeżanie sesji i komunikat o jej wygaśnięciu.
+1. Pobierz na telefon plik `.apk` z najnowszego [wydania](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/releases/latest).
+2. Otwórz plik i zezwól na instalację z nieznanych źródeł, jeśli system o to zapyta.
 
-Ekran główny pokazuje ogłoszenia od najnowszego, w dwóch kolumnach.
+Aplikacja nie aktualizuje się automatycznie. Nowe wersje są publikowane w zakładce Releases.
 
-Wylogowanie unieważnia sesję po stronie backendu, usuwa zapisane klucze uwierzytelniające oraz wylogowuje z konta Google, a aplikacja automatycznie wraca do ekranu powitalnego.
+<a id="4-wersja-na-ios"></a>
+<a id="instalacja-na-iphonie"></a>
 
-Projekt znajduje się na wczesnym etapie rozwoju, a kolejne funkcjonalności będą sukcesywnie dodawane.
+### iOS
 
-### Uruchomienie projektu
+> [!WARNING]
+> Wersja na iOS jest eksperymentalna. Była uruchamiana wyłącznie na symulatorze, nie na fizycznym urządzeniu.
 
-**Wymagania:**
-
-- Node.js (wersja LTS) i npm,
-- Android Studio z Android SDK oraz emulatorem lub fizyczne urządzenie z włączonym debugowaniem USB,
-- uruchomiony backend [listing-app-backend](https://github.com/daniel-kub/listing-app-backend).
-
-**1. Instalacja zależności**
-
-```bash
-npm install
-```
-
-**2. Zmienne środowiskowe**
-
-Skopiuj `.env.example` do pliku `.env` w katalogu głównym projektu i uzupełnij wartości:
-
-```env
-EXPO_PUBLIC_API_URL=http://localhost:8000
-EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<identyfikator klienta OAuth typu "Web" z Google Cloud>
-EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<opcjonalnie: identyfikator klienta OAuth typu "iOS">
-```
-
-| Zmienna | Opis |
-| --- | --- |
-| `EXPO_PUBLIC_API_URL` | Adres backendu FastAPI. |
-| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Identyfikator klienta Google. Bez niego nie działa logowanie przez Google ani podpinanie konta Google. |
-| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Opcjonalny, tylko iOS. Bez niego na iPhonie nie działa logowanie przez Google. Po zmianie trzeba ponownie wygenerować katalog `ios/`. |
-
-Przy lokalnym backendzie `npm start` i `npm run android` same przekierowują port 8000 na emulator lub telefon podłączony przez USB. Jeśli uruchamiasz Expo bezpośrednio (`npx expo …`), zrób to ręcznie:
-
-```bash
-adb reverse tcp:8000 tcp:8000
-```
-
-**3. Budowanie i uruchamianie**
-
-Projekt korzysta z `expo-dev-client`, dlatego **nie działa w aplikacji Expo Go** – potrzebny jest własny build deweloperski:
-
-```bash
-npm run android   # zbudowanie i instalacja aplikacji na emulatorze/urządzeniu
-npm start         # uruchomienie serwera Metro przy kolejnych uruchomieniach
-```
-
-Katalogi `android/` i `ios/` są generowane automatycznie (Continuous Native Generation) i nie trafiają do repozytorium. Konfigurację natywną zmienia się wyłącznie w `app.json`, `app.config.js` i pluginach.
-
-**4. Kontrola jakości**
-
-Przed wysłaniem zmian uruchom:
-
-```bash
-npx expo lint
-npx tsc --noEmit
-npm test
-```
-
-Nowe zależności instaluj poleceniem `npx expo install <pakiet>`, aby otrzymać wersje zgodne z SDK.
-
-### Struktura projektu
-
-```
-src/
-├── app/                    # ekrany i nawigacja (Expo Router)
-│   ├── _layout.tsx         # główny Stack, ochrona tras, obsługa sesji
-│   ├── (auth)/             # ekran powitalny, logowanie, rejestracja, reset hasła
-│   ├── (account)/          # uzupełnianie profilu, konto niezweryfikowane
-│   ├── (tabs)/             # zakładki: (home), search, chat, settings („Konto”)
-│   ├── listing/            # szczegóły i dodawanie ogłoszenia
-│   ├── conversation/       # rozmowa na czacie
-│   ├── user/               # profil autora
-│   └── report.tsx          # zgłaszanie osób, ogłoszeń i rozmów
-├── api/                    # klient HTTP, sesje, tokeny, blokady konta, ogłoszenia, czat
-├── auth/                   # Google Sign-In, logowanie i weryfikacja przez GorkaAPI, PKCE
-├── components/             # komponenty współdzielone (np. GorkaButton)
-├── hooks/                  # logowanie Google/GorkaAPI, start aplikacji, kontrola konta
-├── i18n/                   # tłumaczenia i wybór języka
-├── utils/                  # linki zewnętrzne, wybór i przygotowanie zdjęć
-└── theme.ts                # kolory Material You, typografia, style układu
-```
-
-### Uwierzytelnianie i sesje
-
-- **Access Token** (ważny 15 minut) jest przechowywany wyłącznie w pamięci aplikacji, a **Refresh Token** (ważny 30 dni) – w szyfrowanym magazynie `expo-secure-store`.
-- Przy odpowiedzi 401 aplikacja jednorazowo odświeża sesję i ponawia żądanie. Backend rotuje Refresh Tokeny i traktuje ponowne użycie starego tokenu jako próbę kradzieży, dlatego odświeżanie jest zawsze wykonywane pojedynczo.
-- Dostęp do ekranów jest kontrolowany przez `Stack.Protected`: zalogowany użytkownik nie może wrócić do ekranu logowania, a niezalogowany nie zobaczy zakładek.
-- Każde logowanie tworzy nową sesję powiązaną z informacjami o urządzeniu, widoczną na liście „Twoje urządzenia”.
-- Jeśli backend zwróci blokadę konta (403 z kodem `ACCOUNT_NOT_CREATED` lub `ACCOUNT_NOT_VERIFIED`), aplikacja przełącza użytkownika na odpowiedni ekran (uzupełnienie profilu lub weryfikacja).
-- Logowanie przez GorkaAPI odbywa się w przeglądarce systemowej z użyciem PKCE; powrót do aplikacji następuje przez deep link `listingapp://auth`.
-
-### Plany rozwoju
-
-- Moderacja ogłoszeń z wykorzystaniem AI.
-- Powiadomienia.
-- Logowanie kontem Apple.
-- Ochrona przed botami (np. Cloudflare Turnstile lub Play Integrity).
-
-Szczegółowe pomysły do przeanalizowania znajdują się w pliku [IDEAS.md](IDEAS.md).
-
-## 4. Wersja na iOS
-
-Repozytorium projektu:
-
-[gorkasklep-ios](https://youtu.be/dQw4w9WgXcQ)
-
-A tak poważnie: wersja na iPhone'a jest w tym repozytorium i ma wspólny kod z wersją na Androida. Interfejs jest napisany w SwiftUI (`@expo/ui/swift-ui`), a na iOS 26 i nowszych korzysta z Liquid Glass.
-
-> **To wersja eksperymentalna.** Uruchamialiśmy ją tylko na symulatorze, nie na prawdziwym iPhonie. Błędy zgłaszaj w [Issues](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/issues).
-
-**Wymagania:** iOS 16.4 lub nowszy i połączenie z internetem.
-
-### Instalacja na iPhonie
-
-Aplikacji nie ma w App Store. Plik `.ipa` z zakładki [Releases](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/releases) jest **niepodpisany**, więc iPhone nie zainstaluje go bezpośrednio. Trzeba go podpisać własnym Apple ID; wystarczy darmowe konto.
-
-Najprościej przez [Sideloadly](https://sideloadly.io) (Windows i macOS):
+Aplikacja nie jest dostępna w App Store. Plik `.ipa` z wydania jest niepodpisany i przed instalacją trzeba go podpisać własnym Apple ID (wystarczy konto darmowe), na przykład programem [Sideloadly](https://sideloadly.io) na Windows lub macOS:
 
 1. Pobierz na komputer plik `gorka-market-<wersja>-unsigned.ipa`.
-2. Podłącz iPhone'a kablem i potwierdź na nim, że ufasz temu komputerowi.
-3. Przeciągnij plik `.ipa` do Sideloadly, wpisz swój Apple ID i naciśnij **Start**.
-4. Na iPhonie wejdź w **Ustawienia → Ogólne → VPN i zarządzanie urządzeniem**, wybierz swój Apple ID i zaufaj mu.
-5. Włącz **Ustawienia → Prywatność i ochrona → Tryb dewelopera** i uruchom telefon ponownie. Ta opcja pojawia się dopiero po instalacji.
+2. Podłącz iPhone'a kablem i potwierdź na nim zaufanie do komputera.
+3. Przeciągnij plik do Sideloadly, podaj Apple ID i wybierz **Start**.
+4. Na iPhonie otwórz **Ustawienia → Ogólne → VPN i zarządzanie urządzeniem** i zaufaj swojemu Apple ID.
+5. Włącz **Ustawienia → Prywatność i ochrona → Tryb dewelopera** i uruchom telefon ponownie. Opcja pojawia się dopiero po instalacji.
 
-Podobnie działają [AltStore](https://altstore.io) i [SideStore](https://sidestore.io), które potrafią same odnawiać podpis.
+Podobnie działają [AltStore](https://altstore.io) i [SideStore](https://sidestore.io), które potrafią samodzielnie odnawiać podpis. Apple ID podaje się programowi firmy trzeciej, niezwiązanej z tym projektem, dlatego warto rozważyć użycie osobnego konta.
 
-**Ograniczenia darmowego Apple ID:**
-
-- Podpis wygasa po **7 dniach**. Aplikacja przestaje się wtedy uruchamiać, dopóki nie podpiszesz jej ponownie. Ogłoszenia i wiadomości są na serwerze, więc nie znikną.
-- Na telefonie mogą być naraz najwyżej 3 tak zainstalowane aplikacje.
-
-Apple ID podajesz zewnętrznemu programowi, z którym nie jesteśmy związani. Jeśli wolisz nie ryzykować, użyj osobnego konta.
-
-### Różnice względem Androida
-
-Ogłoszenia, wyszukiwanie, polubione, czat ze zdjęciami, profil, blokowanie, zgłoszenia i zmiana języka są w obu wersjach. Na iOS brakuje:
+Ograniczenia względem wersji na Androida:
 
 | | Android | iOS |
 | --- | --- | --- |
-| Powiadomienia o wiadomościach | Tak | **Nie.** Nowe wiadomości zobaczysz dopiero po otwarciu aplikacji |
-| Instalacja | Plik `.apk` prosto na telefonie | Podpisanie pliku `.ipa` na komputerze |
-| Ważność instalacji | Bez limitu | 7 dni z darmowym Apple ID |
-| Logowanie przez Google | Tak | Może nie działać po podpisaniu, bo zmienia się wtedy identyfikator aplikacji. Użyj e-maila lub GorkaAPI |
-| Kolory | Material You, z tapety telefonu | Stałe, systemowy niebieski |
+| Powiadomienia o wiadomościach | tak | nie |
+| Ważność instalacji | bez limitu | 7 dni przy darmowym Apple ID, potem wymagane ponowne podpisanie |
+| Liczba aplikacji instalowanych w ten sposób | bez limitu | najwyżej 3 jednocześnie przy darmowym Apple ID |
+| Logowanie przez Google | tak | może nie działać, ponieważ podpisanie zmienia identyfikator aplikacji |
+| Kolorystyka | Material You, zależna od tapety | stałe kolory systemowe |
 
-### Budowanie na iOS
+Wygaśnięcie podpisu nie powoduje utraty danych: ogłoszenia i wiadomości są przechowywane na serwerze.
 
-Potrzebny jest Mac z Xcode i CocoaPods.
+## Uruchomienie środowiska deweloperskiego
+
+### Wymagania
+
+- Node.js 22.13 lub nowszy (wersja LTS) i npm.
+- Android: Android Studio z Android SDK oraz emulator albo urządzenie z włączonym debugowaniem USB.
+- iOS: macOS z Xcode i CocoaPods.
+- Działający backend [listing-app-backend](https://github.com/daniel-kub/listing-app-backend).
+- Plik `google-services.json` z konsoli Firebase dla pakietu `eu.gorka.gorkamarket` (Android).
+
+### Konfiguracja
 
 ```bash
-npx expo prebuild -p ios   # wygenerowanie albo odświeżenie katalogu ios/
-npm run ios                # symulator
+npm install
+cp .env.example .env
 ```
 
-`npm run ios` nie odświeża istniejącego katalogu `ios/`, więc po zmianie `app.json`, `app.config.js` lub `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` najpierw uruchom prebuild.
+W pliku `.env` ustaw:
 
-Niepodpisany plik `.ipa` (adres backendu z `.env` zostaje w nim na stałe):
+| Zmienna | Wymagana | Opis |
+| --- | --- | --- |
+| `EXPO_PUBLIC_API_URL` | tak | Adres backendu, lokalnie `http://localhost:8000`. |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | do logowania przez Google | Identyfikator klienta OAuth typu „Web”. |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | do logowania przez Google na iOS | Identyfikator klienta OAuth typu „iOS”. Zmiana wymaga ponownego wygenerowania katalogu `ios/`. |
+
+Umieść `google-services.json` w katalogu głównym repozytorium. Plik nie jest wersjonowany, a bez niego generowanie projektu Android kończy się błędem, ponieważ wskazuje na niego `app.json`.
+
+### Uruchomienie
+
+Projekt korzysta z `expo-dev-client` i nie działa w aplikacji Expo Go. Pierwsze uruchomienie wymaga zbudowania aplikacji:
 
 ```bash
-xcodebuild -workspace ios/GorkaMarket.xcworkspace -scheme GorkaMarket -configuration Release \
-  -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dist/ios \
-  CODE_SIGNING_ALLOWED=NO build
-mkdir -p dist/ipa/Payload
-cp -R dist/ios/Build/Products/Release-iphoneos/GorkaMarket.app dist/ipa/Payload/
-(cd dist/ipa && zip -qry ../gorka-market-unsigned.ipa Payload)
+npm run android   # kompilacja i instalacja na emulatorze lub urządzeniu
+npm run ios       # kompilacja i uruchomienie na symulatorze (macOS)
+npm start         # serwer Metro przy kolejnych uruchomieniach
 ```
 
-## 5. Panel administracyjny
+`npm start` i `npm run android` przekierowują port 8000 na podłączone urządzenia z Androidem, dzięki czemu lokalny backend jest dostępny pod `localhost:8000`.
 
-Do zarządzania użytkownikami, ogłoszeniami, zgłoszeniami, kategoriami i filtrami administracja ma osobne narzędzie:
+Katalogi `android/` i `ios/` są generowane (Continuous Native Generation) i nie należy ich edytować. Budowanie pliku `.ipa` oraz pozostałe szczegóły konfiguracji opisuje [DOCS.md](DOCS.md#2-konfiguracja-i-budowanie).
 
-[listing-app-admin-swiftui](https://github.com/daniel-kub/listing-app-admin-swiftui)
+### Kontrola jakości
 
-Jest to natywna aplikacja SwiftUI, więc obecnie działa **tylko na macOS** (14 lub nowszym). W przyszłości pojawi się też wersja w PyQt5.
+```bash
+npm run lint
+npm run typecheck
+npm test
+```
 
-## 6. Możliwości wsparcia projektu
+## Struktura repozytorium
 
-Rozwój Gorkasklep nie wymaga wyłącznie wsparcia finansowego. Każda forma zaangażowania może przyczynić się do poprawy jakości i funkcjonalności aplikacji.
+```
+├── src/
+│   ├── app/            ekrany i nawigacja (Expo Router)
+│   ├── api/            klient HTTP, sesja, wspólny stan, WebSocket czatu
+│   ├── auth/           Google Sign-In, GorkaAPI, PKCE
+│   ├── components/     komponenty współdzielone, czatu, ogłoszeń i SwiftUI
+│   ├── hooks/          logika ekranów
+│   ├── i18n/           tłumaczenia i wybór języka
+│   ├── utils/          funkcje pomocnicze
+│   ├── test/           narzędzia testowe
+│   ├── __tests__/      testy
+│   ├── theme.ts        motyw na Androida
+│   └── theme.ios.ts    motyw na iOS
+├── assets/             ikony i grafiki
+├── languages/          systemowe opisy uprawnień na iOS
+├── scripts/            skrypty pomocnicze
+├── app.json            konfiguracja Expo
+└── app.config.js       konfiguracja zależna od zmiennych środowiskowych
+```
 
-### Wsparcie techniczne i merytoryczne
+Opis każdego ekranu, komponentu, hooka i modułu znajduje się w [DOCS.md](DOCS.md).
 
-Projekt można wesprzeć poprzez:
+## Bezpieczeństwo
 
-- Zgłaszanie napotkanych błędów i problemów.
-- Testowanie aplikacji i przekazywanie opinii na temat jej działania.
-- Proponowanie nowych funkcjonalności oraz usprawnień.
-- Dzielenie się wiedzą i doświadczeniem technicznym.
-- Aktywny udział w rozwoju aplikacji i jej poszczególnych komponentów.
+- Access Token (ważny 15 minut) jest przechowywany wyłącznie w pamięci, a Refresh Token (ważny 30 dni) w szyfrowanym magazynie systemowym.
+- Refresh Tokeny są rotowane. Ponowne użycie starego tokenu backend traktuje jako próbę kradzieży i unieważnia sesję.
+- Logowanie i weryfikacja przez GorkaAPI odbywają się w przeglądarce systemowej z użyciem PKCE.
+- Zdjęcia z rozmów wymagają autoryzacji, a ich kopie w pamięci podręcznej są usuwane przy wylogowaniu.
+- Dostęp do ekranów zależy od stanu sesji i konta.
 
-Błędy, sugestie oraz propozycje zmian można zgłaszać w systemie GitHub Issues:
+## Plany rozwoju
 
-[Zgłoś problem lub zaproponuj funkcjonalność](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/issues)
+- Automatyczna moderacja ogłoszeń z wykorzystaniem AI.
+- Powiadomienia push na iOS.
+- Logowanie kontem Apple.
+- Ochrona przed botami (Cloudflare Turnstile lub Play Integrity).
 
-Możesz też dołączyć do naszego [serwera Discord](https://discord.gg/Je7fwYZKgt).
+Szczegółowe notatki zawiera plik [IDEAS.md](IDEAS.md).
 
-### Jak zgłosić zmiany w kodzie
+## Współpraca
 
-1. Utwórz nową gałąź od `main` (np. `feature/nazwa-funkcji`).
-2. Wprowadź zmiany – teksty widoczne dla użytkownika dodaj w czterech językach w `src/i18n/messages/`.
-3. Upewnij się, że `npx expo lint`, `npx tsc --noEmit` i `npm test` przechodzą bez błędów.
+Błędy i propozycje zmian należy zgłaszać w [GitHub Issues](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/issues). Pytania można zadać także na [serwerze Discord](https://discord.gg/Je7fwYZKgt).
+
+Aby zaproponować zmianę w kodzie:
+
+1. Utwórz gałąź od `main`, na przykład `feature/nazwa-funkcji`.
+2. Wprowadź zmiany zgodnie z [zasadami opisanymi w dokumentacji](DOCS.md#14-zasady-rozwoju-kodu). Teksty interfejsu dodaj we wszystkich czterech językach.
+3. Upewnij się, że lint, kontrola typów i testy przechodzą bez błędów.
 4. Otwórz Pull Request z opisem zmian.
 
-## 7. Licencja
+## Licencja
 
-Projekt jest udostępniany na licencji MIT – szczegóły w pliku [LICENSE](LICENSE).
-
----
-
-**Każda forma pomocy jest dla nas cenna.** Niezależnie od tego, czy zdecydujesz się pomóc w programowaniu, testowaniu, zgłaszaniu błędów, czy wesprzeć nas sprzętowo lub finansowo – dziękujemy za zainteresowanie i zaangażowanie w rozwój Gorkasklep.
+Projekt jest udostępniany na licencji MIT. Pełna treść znajduje się w pliku [LICENSE](LICENSE).

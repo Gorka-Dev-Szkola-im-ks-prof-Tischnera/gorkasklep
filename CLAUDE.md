@@ -32,8 +32,6 @@ npm test                 # Jest; one file: npm test -- chat
 
 Tests use Jest (`jest-expo`) and live in `src/__tests__/*.test.ts(x)`, never in `src/app`. `src/test/server.ts` fakes the network under axios, so the interceptors in `client.ts` run for real and unknown requests fail; `src/test/setup.ts` sets a fake API URL, so tests never reach the real backend. The preset resolves files as iOS (`theme.ios.ts`). Run `npm test` with lint and typecheck before finishing.
 
-The `reset-project` script in package.json points to `scripts/reset-project.js`, which doesn't exist.
-
 Required env vars (`.env`, read via `process.env.EXPO_PUBLIC_*`):
 - `EXPO_PUBLIC_API_URL`: base URL of the FastAPI backend
 - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: Google sign-in and linking show an error on first use if this is missing (`src/auth/google.ts`)

@@ -67,7 +67,7 @@ export default function SearchScreen() {
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           icon={activeFilters > 0 ? 'line.3.horizontal.decrease.circle.fill' : 'line.3.horizontal.decrease'}
-          accessibilityLabel={activeFilters > 0 ? `Filtry, aktywne: ${activeFilters}` : t('nav.filters')}
+          accessibilityLabel={activeFilters > 0 ? t('nav.filtersCount', { count: activeFilters }) : t('nav.filters')}
           onPress={() => router.push('/search/filters')}
         />
       </Stack.Toolbar>

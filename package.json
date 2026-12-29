@@ -1,6 +1,6 @@
 {
   "name": "listing-app",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/material-symbols": "^0.1.1",
@@ -54,7 +54,6 @@
   },
   "scripts": {
     "start": "node scripts/with-adb-reverse.js expo start",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "node scripts/with-adb-reverse.js expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
