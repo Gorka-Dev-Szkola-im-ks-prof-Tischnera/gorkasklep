@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { FlatList, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Modal, Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/Text';
 import { mediaUrl, type ListingDetails } from '@/api/listings';
 import { GlassSurface } from '@/components/GlassSurface';
 import { useT } from '@/i18n';
@@ -15,6 +16,8 @@ type GalleryProps = {
   images: Photos;
   width: number;
   height: number;
+  /** Dolny pas zdjęcia zasłonięty przez panel z opisem. */
+  bottomInset?: number;
   /** Numer zdjęcia trzyma ekran, żeby przetrwał zmianę układu po złożeniu telefonu. */
   index: number;
   onIndexChange: (index: number) => void;
@@ -22,7 +25,7 @@ type GalleryProps = {
 };
 
 /** Duże zdjęcia przewijane w bok; dotknięcie ma otworzyć `FullscreenGallery`. */
-export function PhotoGallery({ images, width, height, index, onIndexChange, onPress }: GalleryProps) {
+export function PhotoGallery({ images, width, height, bottomInset = 0, index, onIndexChange, onPress }: GalleryProps) {
   const { colors } = useAppTheme();
 
   if (images.length === 0) {
@@ -54,7 +57,7 @@ export function PhotoGallery({ images, width, height, index, onIndexChange, onPr
         onIndexChange={onIndexChange}
         onPress={onPress}
       />
-      {images.length > 1 && <Counter index={index} count={images.length} />}
+      {images.length > 1 && <Counter index={index} count={images.length} bottom={bottomInset + 16} />}
     </View>
   );
 }

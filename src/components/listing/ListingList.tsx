@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, RefreshControl, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/Text';
 import type { ListingSummary } from '@/api/listings';
 import { ActionButton } from '@/components/ActionButton';
 import { CenteredMessage } from '@/components/CenteredMessage';
@@ -19,22 +21,27 @@ type Props = {
   grid?: boolean;
   /** Pusty wynik (bez błędu). */
   empty: ReactElement;
-  /** Treść nad kartami, przewijana razem z nimi. */
+  /** Treść nad kartami na całą szerokość, przewijana razem z nimi. Boczne marginesy systemowe omija sama. */
   header?: ReactElement;
+  /** Ekran bez paska nagłówka: `header` zaczyna się od górnej krawędzi i sam omija pasek stanu. */
+  underStatusBar?: boolean;
+  onScrollOffset?: (offset: number) => void;
   /** Dodatkowy przycisk przy błędzie, obok „Spróbuj ponownie”. */
   errorAction?: { label: string; onPress: () => void };
 };
 
 /** Lista kart z doładowywaniem, odświeżaniem przez pociągnięcie i stanami ładowania, błędu i pustym. */
-export function ListingList({ listings, items = listings.items, grid = false, empty, header, errorAction }: Props) {
+export function ListingList({ listings, items = listings.items, grid = false, empty, header, underStatusBar = false, onScrollOffset, errorAction }: Props) {
   const t = useT();
   const { colors } = useAppTheme();
   const { left, right, isWide, gridColumns } = useScreenLayout();
+  const { bottom } = useSafeAreaInsets();
   const cardColumns = isWide ? 2 : 1;
   const columns = grid ? gridColumns : cardColumns;
   // Wiersze składamy sami: zmiana `numColumns` wymaga nowej listy, więc złożenie telefonu przewijałoby ją na górę.
   const rows: ListingSummary[][] = [];
   for (let start = 0; start < items.length; start += columns) rows.push(items.slice(start, start + columns));
+  const sides = { paddingLeft: left + (grid ? 11 : 0), paddingRight: right + (grid ? 11 : 0) };
   const { loading, error, hasMore, loadingMore, moreError, refreshing } = listings;
   const spinner = (
     <View style={{ padding: 24 }}>
@@ -79,12 +86,12 @@ export function ListingList({ listings, items = listings.items, grid = false, em
       data={rows}
       keyExtractor={(row) => row[0].id}
       renderItem={({ item: row }) => (
-        <View style={{ flexDirection: 'row' }}>
+        <View style={[{ flexDirection: 'row' }, sides]}>
           {row.map((item) => (
             // Stała szerokość: niepełny ostatni wiersz nie rozciąga się na cały ekran.
             <View
               key={item.id}
-              style={[{ width: `${100 / columns}%` }, grid && { paddingHorizontal: 6, paddingBottom: 16 }]}
+              style={[{ width: `${100 / columns}%` }, grid && { paddingHorizontal: 5, paddingBottom: 6 }]}
             >
               {grid ? <ListingTile listing={item} /> : <ListingCard listing={item} />}
             </View>
@@ -92,16 +99,18 @@ export function ListingList({ listings, items = listings.items, grid = false, em
         </View>
       )}
       contentContainerStyle={{
-        paddingVertical: 8,
-        paddingLeft: left + (grid ? 10 : 0),
-        paddingRight: right + (grid ? 10 : 0),
+        paddingTop: underStatusBar ? 0 : 8,
+        // Bez automatycznych odstępów iOS lista musi sama ominąć szklany pasek zakładek.
+        paddingBottom: 8 + (underStatusBar && Platform.OS === 'ios' ? bottom : 0),
         flexGrow: 1,
       }}
-      contentInsetAdjustmentBehavior="automatic"
+      contentInsetAdjustmentBehavior={underStatusBar ? 'never' : 'automatic'}
+      onScroll={onScrollOffset && ((event) => onScrollOffset(event.nativeEvent.contentOffset.y))}
+      scrollEventThrottle={32}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       ListHeaderComponent={header}
-      ListEmptyComponent={emptyState}
+      ListEmptyComponent={<View style={[{ flexGrow: 1 }, sides]}>{emptyState}</View>}
       ListFooterComponent={footer}
       onEndReached={() => {
         // Po błędzie czekamy na „Spróbuj ponownie”, zamiast ponawiać przy każdym przewinięciu.

@@ -1,14 +1,13 @@
-import type { MaterialColors } from '@expo/ui/jetpack-compose';
-import { Text } from 'react-native';
-
+import { Text } from '@/components/Text';
 import type { ListingStatus } from '@/api/listings';
 import { useT, type Translate } from '@/i18n';
+import type { AppColors } from '@/palette';
 import { useAppTheme } from '@/theme';
 
-function badgeStyle(status: ListingStatus, colors: MaterialColors, t: Translate) {
+function badgeStyle(status: ListingStatus, colors: AppColors, t: Translate) {
   switch (status) {
     case 'accepted':
-      return { label: t('listing.published'), background: colors.primaryContainer, color: colors.onPrimaryContainer };
+      return { label: t('listing.published'), background: colors.successContainer, color: colors.onSuccessContainer };
     case 'rejected':
       return { label: t('listing.rejected'), background: colors.errorContainer, color: colors.onErrorContainer };
     default:
@@ -25,10 +24,11 @@ export function StatusBadge({ status }: { status: ListingStatus }) {
     <Text
       style={{
         alignSelf: 'flex-start',
-        fontSize: 12,
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 8,
+        fontSize: 13,
+        fontWeight: '600',
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 13,
         overflow: 'hidden',
         backgroundColor: badge.background,
         color: badge.color,

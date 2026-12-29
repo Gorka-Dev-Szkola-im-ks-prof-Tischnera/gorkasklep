@@ -60,6 +60,14 @@ export const en: Messages = {
   'nav.filters': 'Filters',
   'nav.filtersCount': 'Filters ({count})',
 
+  'home.headline': 'Buy and sell between lessons',
+  'home.new': 'New listings',
+  'home.see': 'See the listing',
+  'home.browse': 'What are you after?',
+  'home.all': 'See all',
+  'home.latest': 'Latest',
+  'home.about': 'One school, one market. The other side is always someone from here.',
+
   'auth.welcome': 'Sign in or create an account.',
   'auth.signIn': 'Sign in',
   'auth.signUp': 'Sign up',

@@ -1,6 +1,7 @@
-import { Button, Host, OutlinedButton, Text, TextButton } from '@expo/ui/jetpack-compose';
+import { Button, OutlinedButton, Text, TextButton } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 
+import { Host } from '@/components/ComposeHost';
 import { layout, useAppTheme } from '@/theme';
 
 export type ActionButtonProps = {

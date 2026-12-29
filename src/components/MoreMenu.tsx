@@ -1,7 +1,8 @@
 import MoreVert from '@expo/material-symbols/more_vert.xml';
-import { DropdownMenu, DropdownMenuItem, Host, Icon, IconButton, Text } from '@expo/ui/jetpack-compose';
+import { DropdownMenu, DropdownMenuItem, Icon, IconButton, Text } from '@expo/ui/jetpack-compose';
 import { useState } from 'react';
 
+import { Host } from '@/components/ComposeHost';
 import { useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 

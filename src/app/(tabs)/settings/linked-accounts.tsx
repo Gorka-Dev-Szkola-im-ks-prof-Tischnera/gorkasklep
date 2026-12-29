@@ -1,9 +1,10 @@
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 
+import { Text } from '@/components/Text';
 import { getAuthStatus, getErrorMessage } from '@/api/client';
 import {
   fetchLinkedAccounts,

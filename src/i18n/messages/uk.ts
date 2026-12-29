@@ -60,6 +60,14 @@ export const uk: Messages = {
   'nav.filters': 'Фільтри',
   'nav.filtersCount': 'Фільтри ({count})',
 
+  'home.headline': 'Купуйте й продавайте на перерві',
+  'home.new': 'Нові оголошення',
+  'home.see': 'Переглянути оголошення',
+  'home.browse': 'Що ви шукаєте?',
+  'home.all': 'Усі',
+  'home.latest': 'Найновіші',
+  'home.about': 'Маркет однієї школи. По той бік завжди хтось звідси.',
+
   'auth.welcome': 'Увійдіть або створіть акаунт.',
   'auth.signIn': 'Увійти',
   'auth.signUp': 'Зареєструватися',

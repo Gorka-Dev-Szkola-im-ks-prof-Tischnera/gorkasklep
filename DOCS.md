@@ -118,12 +118,13 @@ cp -R dist/ios/Build/Products/Release-iphoneos/GorkaMarket.app dist/ipa/Payload/
 
 | Ścieżka | Przeznaczenie |
 | --- | --- |
-| `assets/images/icon.png` | Ikona aplikacji i logo na ekranie powitalnym iOS. |
+| `assets/images/icon.png` | Ikona aplikacji. |
 | `assets/images/android-icon-*.png` | Warstwy ikony adaptacyjnej Androida (pierwszy plan, tło, monochromatyczna). |
 | `assets/images/splash-icon.png` | Ekran startowy. |
 | `assets/images/notification-icon.png` | Ikona powiadomień na Androidzie. |
 | `assets/images/favicon.png` | Ikona wersji przeglądarkowej. |
 | `assets/images/gorka-mark.png` | Logo GorkaAPI. |
+| `assets/art/` | Logo i grafiki 3D interfejsu: kategorie, puste listy, ekran powitalny. |
 | `assets/brand/*.svg` | Źródła wektorowe ikon. |
 
 ---
@@ -193,7 +194,7 @@ cp -R dist/ios/Build/Products/Release-iphoneos/GorkaMarket.app dist/ipa/Payload/
 
 ### Przed zalogowaniem
 
-**Powitalny** — `(auth)/index.tsx` (A/iOS). Wybór metody: logowanie e-mailem, rejestracja, GorkaAPI, Google. Podczas logowania zewnętrznego przyciski zewnętrznych metod są zablokowane.
+**Powitalny** — `(auth)/index.tsx`. Wybór metody: logowanie e-mailem, rejestracja, GorkaAPI, Google. Podczas logowania zewnętrznego przyciski zewnętrznych metod są zablokowane.
 
 **Logowanie** — `(auth)/login/index.tsx` (A/iOS). E-mail i hasło (minimum 8 znaków). Wysyła też `deviceInfo()`. Blokada `submitLock` zapobiega podwójnemu wysłaniu, które tworzyłoby dwie sesje. Prowadzi do odzyskiwania hasła.
 
@@ -213,9 +214,9 @@ cp -R dist/ios/Build/Products/Release-iphoneos/GorkaMarket.app dist/ipa/Payload/
 
 ### Zakładki
 
-**Strona główna** — `(tabs)/(home)/index.tsx`. Siatka ogłoszeń od najnowszych (`ListingList` z `grid`). Przy wejściu sprawdza blokadę konta.
+**Strona główna** — `(tabs)/(home)/index.tsx`. Karuzela sześciu najnowszych ogłoszeń, kategorie i siatka ogłoszeń od najnowszych (`ListingList` z `grid`). Przy wejściu sprawdza blokadę konta.
 
-**Wyszukiwanie** — `(tabs)/search/index.tsx` (A/iOS). Pole tekstowe do 100 znaków z opóźnieniem 350 ms, przycisk filtrów z liczbą aktywnych i lista wyników. Na iOS używa systemowego pola wyszukiwania.
+**Wyszukiwanie** — `(tabs)/search/index.tsx` (A/iOS). Pole tekstowe do 100 znaków z opóźnieniem 350 ms, kategorie główne (`CategoryChips`), przycisk filtrów z liczbą aktywnych i siatka wyników. Na iOS używa systemowego pola wyszukiwania.
 
 **Filtry** — `(tabs)/search/filters.tsx` (A/iOS). Sortowanie, kategoria, cena i filtry wybranej kategorii. Kryteria trafiają do wspólnego stanu dopiero po wybraniu „Pokaż wyniki”. „Wyczyść” tworzy formularz od nowa.
 
@@ -223,7 +224,7 @@ cp -R dist/ios/Build/Products/Release-iphoneos/GorkaMarket.app dist/ipa/Payload/
 
 **Lista rozmów** — `(tabs)/chat/index.tsx`. Rozmowy od ostatnio aktywnej, z doładowywaniem i odświeżaniem przez pociągnięcie.
 
-**Konto** — `(tabs)/settings/index.tsx` (A/iOS). Wejścia do ekranów ustawień, linki do Discorda i repozytorium oraz wylogowanie.
+**Konto** — `(tabs)/settings/index.tsx`. Nagłówek z danymi użytkownika, wejścia do ekranów ustawień, linki do Discorda i repozytorium oraz wylogowanie.
 
 ### Ustawienia
 
@@ -293,9 +294,26 @@ Komunikat o błędzie lub braku wyników na środku ekranu.
 | Właściwość | Typ | Opis |
 | --- | --- | --- |
 | `message` | `string` | Treść. |
+| `art` | `number` | Opcjonalna grafika nad komunikatem (`require`). |
 | `isError` | `boolean` | Kolor błędu. |
 | `action`, `secondaryAction` | `{ label, onPress }` | Opcjonalne przyciski. |
 | `fullScreen` | `boolean` | Ustaw poza listą: komunikat sam omija boczny pasek systemowy. |
+
+#### `Text` (RN)
+
+`Text` z React Native w foncie aplikacji. `fontWeight` wybiera odmianę fontu. Używaj go zamiast `Text` z `react-native`.
+
+#### `Bloom` (RN)
+
+Ciemne tło z rozmytymi plamami koloru. Przyjmuje `colors` (`BloomColors`), `style` i `children`. Zmiana kolorów przenika się płynnie.
+
+#### `Pill` (RN)
+
+Przycisk na tle `Bloom`. Właściwości: `label`, `onPress`, `kind` (`white`, `ghost`), `icon`, `busy`, `disabled`.
+
+#### `Host` z `ComposeHost.tsx` (tylko Android)
+
+`Host` z Jetpack Compose w kolorach aplikacji. Zastępuje `Host` z `@expo/ui/jetpack-compose`.
 
 #### `GlassSurface` (A/iOS, RN)
 
@@ -327,7 +345,7 @@ Pole hasła z podglądem i autouzupełnianiem.
 
 | Komponent | Właściwości | Opis |
 | --- | --- | --- |
-| `ConversationRow` | `conversation` | Wiersz listy rozmów: osoba, ogłoszenie, ostatnia wiadomość, czas i liczba nieprzeczytanych. |
+| `ConversationRow` | `conversation`, `first`, `last` | Wiersz listy rozmów: osoba, ogłoszenie, ostatnia wiadomość, czas i liczba nieprzeczytanych. |
 | `ListingBar` | `listing` | Ogłoszenie, którego dotyczy rozmowa. Niedostępnego nie można otworzyć. |
 | `MessageList` | `thread`, `otherLastReadId`, `onLoadOlder` | Odwrócona lista wiadomości z nagłówkami dni, statusem „Wysłano” lub „Przeczytane” oraz ponawianiem i usuwaniem niewysłanych. |
 | `ChatPhoto` | `photo` | Zdjęcie w dymku, po dotknięciu na pełnym ekranie. Zdjęcia z serwera pobiera z tokenem i po pierwszym błędzie ponawia próbę. |
@@ -350,15 +368,20 @@ Pole hasła z podglądem i autouzupełnianiem.
 
 | Komponent | Właściwości | Opis |
 | --- | --- | --- |
-| `ListingList` | `listings`, `items`, `grid`, `empty`, `header`, `errorAction` | Lista z doładowywaniem, odświeżaniem oraz stanami ładowania, błędu i braku wyników. `listings` to wynik `usePagedListings()`. `items` pozwala dodatkowo odsiać pozycje. `grid` włącza siatkę. |
+| `ListingList` | `listings`, `items`, `grid`, `empty`, `header`, `errorAction` | Lista z doładowywaniem, odświeżaniem oraz stanami ładowania, błędu i braku wyników. `listings` to wynik `usePagedListings()`. `items` pozwala dodatkowo odsiać pozycje. `grid` włącza siatkę. `underStatusBar` usuwa automatyczne odstępy na ekranie bez nagłówka, a `onScrollOffset` podaje przewinięcie. |
 | `ListingCard` | `listing` | Pozioma karta na liście wyników. |
 | `ListingTile` | `listing` | Pionowy kafelek siatki. |
 | `Thumbnail` | `path`, `style` | Zdjęcie główne z ikoną zastępczą przy braku lub błędzie. Domyślnie kwadrat 72. |
 | `StatusBadge` | `status` | Status weryfikacji: opublikowane, odrzucone, oczekujące. |
-| `FavoriteButton` | `listing` | Przycisk polubienia. Nie umieszczaj go wewnątrz innego `Pressable`, bo czytnik ekranu go nie odczyta. |
+| `ListingDeck` | `listings`, `width`, `onIndexChange` | Karuzela nowych ogłoszeń na stronie głównej. |
+| `CategoryTiles` | `categories`, `onSelect` | Kolorowe kafelki kategorii głównych. |
+| `CategoryChips` | | Wybór kategorii głównej nad wynikami wyszukiwania. Zmienia wspólne kryteria. |
+| `FavoriteButton` | `listing`, `tone` | Przycisk polubienia. Nie umieszczaj go wewnątrz innego `Pressable`, bo czytnik ekranu go nie odczyta. |
 | `AuthorRow` | `listing` | Autor ogłoszenia. Otwiera jego profil, a przy własnym ogłoszeniu ekran „Moje ogłoszenia”. |
-| `PhotoGallery` | `images`, `width`, `height`, `index`, `onIndexChange`, `onPress` | Galeria przewijana w bok z licznikiem. Numer zdjęcia trzyma ekran. |
+| `PhotoGallery` | `images`, `width`, `height`, `bottomInset`, `index`, `onIndexChange`, `onPress` | Galeria przewijana w bok z licznikiem. Numer zdjęcia trzyma ekran. |
 | `FullscreenGallery` | `images`, `startIndex`, `visible`, `onClose` | Galeria pełnoekranowa. Renderuj ją poza układem zależnym od szerokości okna. |
+
+`categoryLook.ts` zawiera `categoryLook(name, index)`: kolor i grafikę kategorii, rozpoznawane po nazwie. Nieznana kategoria dostaje kolejny kolor i pudełko.
 
 `listingFormat.ts` zawiera formatowanie:
 
@@ -720,12 +743,16 @@ Backend odpowiada po polsku. `serverMessage(text, t)` rozpoznaje komunikat po tr
 
 | Eksport | Opis |
 | --- | --- |
-| `useAppTheme()` | `{ scheme, colors }`. Android: Material You, iOS: stałe kolory systemowe. |
+| `useAppTheme()` | `{ scheme, colors }`. Kolory z `src/palette.ts`, wspólne dla obu platform. |
 | `spacing` | Odstępy: `small` 8, `medium` 12, `large` 24. |
 | `typography` | Style tekstu `title`, `screenTitle`, `body`. |
 | `layout` | Wspólne style kontenerów React Native. |
 | `useStackScreenOptions()` | Wygląd nagłówków. Na iOS nagłówek jest przezroczysty. |
 | `rootTabOptions` | Opcje pierwszego ekranu zakładki (duży tytuł na iOS). |
+
+### `src/palette.ts` i `src/fonts.ts`
+
+`lightColors` i `darkColors` (typ `AppColors`) to kolory interfejsu, a `BLOOMS` i `bloomAt(index)` to czterostopniowe zestawy dla tła `Bloom`. `fontAssets` zawiera pliki Plus Jakarta Sans wczytywane w głównym układzie, a `fonts` nazwy odmian.
 
 ### `src/utils`
 

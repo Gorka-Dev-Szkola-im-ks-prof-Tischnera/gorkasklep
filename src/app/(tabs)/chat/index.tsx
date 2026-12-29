@@ -1,7 +1,8 @@
 import { useState, type ReactElement } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 
+import { Text } from '@/components/Text';
 import { loadMoreConversations, refreshConversations, refreshUnread, retryConversations } from '@/api/chatStore';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { ConversationRow } from '@/components/chat/ConversationRow';
@@ -28,7 +29,7 @@ export default function ConversationsScreen() {
     }
   };
 
-  let empty = <CenteredMessage message={t('chat.none')} />;
+  let empty = <CenteredMessage art={require('../../../../assets/art/szafka.webp')} message={t('chat.none')} />;
   if (error) {
     empty = (
       <CenteredMessage isError message={error} action={{ label: t('common.retry'), onPress: retryConversations }} />
@@ -54,9 +55,11 @@ export default function ConversationsScreen() {
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <ConversationRow conversation={item} />}
+        renderItem={({ item, index }) => (
+          <ConversationRow conversation={item} first={index === 0} last={index === items.length - 1} />
+        )}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ flexGrow: 1, paddingLeft: left, paddingRight: right }}
+        contentContainerStyle={{ flexGrow: 1, paddingVertical: 8, paddingLeft: left + 16, paddingRight: right + 16 }}
         ListEmptyComponent={empty}
         ListFooterComponent={footer}
         onEndReached={() => {

@@ -1,5 +1,7 @@
-import { useMaterialColors } from '@expo/ui/jetpack-compose';
 import { StyleSheet, useColorScheme } from 'react-native';
+
+import { fonts } from './fonts';
+import { darkColors, lightColors } from './palette';
 
 // Shared measurements, in density-independent pixels (dp).
 export const spacing = {
@@ -10,9 +12,9 @@ export const spacing = {
 
 // Expo UI Compose Text has its own style type; these are not RN Text styles.
 export const typography = {
-  title: { fontSize: 32, fontWeight: 'bold' },
-  screenTitle: { fontSize: 28, fontWeight: 'bold' },
-  body: { fontSize: 16 },
+  title: { fontSize: 34, fontFamily: fonts.bold, letterSpacing: -1 },
+  screenTitle: { fontSize: 28, fontFamily: fonts.bold, letterSpacing: -0.8 },
+  body: { fontSize: 16, fontFamily: fonts.medium },
 } as const;
 
 // These styles are for React Native containers around the Compose Host.
@@ -28,12 +30,10 @@ export const layout = StyleSheet.create({
   sectionSpacer: { height: spacing.large },
 });
 
-// Material You follows the system wallpaper on supported Android devices.
-// Host receives the same scheme so its components match these colors.
+// Compose components get the same colors from `ComposeHost`, so nothing follows the wallpaper.
 export function useAppTheme() {
   const scheme: 'light' | 'dark' = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const colors = useMaterialColors({ colorScheme: scheme });
-  return { scheme, colors };
+  return { scheme, colors: scheme === 'dark' ? darkColors : lightColors };
 }
 
 /** Dodatkowe opcje pierwszego ekranu zakładki; na iOS włączają duży tytuł (theme.ios.ts). */
@@ -45,6 +45,7 @@ export function useStackScreenOptions() {
   return {
     headerStyle: { backgroundColor: colors.background },
     headerTintColor: colors.onBackground,
+    headerTitleStyle: { fontFamily: fonts.bold },
     headerShadowVisible: false,
     contentStyle: { backgroundColor: colors.background },
   };

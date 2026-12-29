@@ -1,7 +1,9 @@
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 import Toast from 'react-native-toast-message';
 import { translate, useT } from '@/i18n';
+import { fontAssets } from '@/fonts';
 import { getAccountBlock, subscribeAccountBlock } from '../api/accountBlock';
 import { setOnSessionExpired } from '../api/client';
 import { checkAccount } from '../hooks/useAccountCheck';
@@ -17,6 +19,8 @@ function showSessionExpired() {
 export default function RootLayout() {
   const t = useT();
   const status = useAuthBootstrap();
+  // Po błędzie wczytania fontu zostaje systemowy.
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
   const screenOptions = useStackScreenOptions();
   const accountBlock = useSyncExternalStore(subscribeAccountBlock, getAccountBlock);
 
@@ -40,7 +44,7 @@ export default function RootLayout() {
   return (
     <>
       {/* Dopóki nie wiadomo, czy użytkownik jest zalogowany, widać splash. */}
-      {status !== 'unknown' && <Stack screenOptions={screenOptions}>
+      {status !== 'unknown' && (fontsLoaded || fontError) && <Stack screenOptions={screenOptions}>
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="(auth)/index" options={{ headerShown: false }} />
           <Stack.Screen name="(auth)/login/index" options={{ title: t('nav.login') }} />

@@ -1,9 +1,10 @@
-import { Button, Column, Host, Text, useNativeState } from '@expo/ui/jetpack-compose';
+import { Button, Column, Text, useNativeState } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { useRouter } from 'expo-router';
 import { Controller } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
+import { Host } from '@/components/ComposeHost';
 import { PasswordField } from '@/components/PasswordField';
 import { changePasswordRules, useChangePasswordForm } from '@/hooks/useChangePasswordForm';
 import { useCurrentUser } from '@/hooks/useCurrentUser';

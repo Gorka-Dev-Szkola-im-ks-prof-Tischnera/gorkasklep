@@ -1,17 +1,9 @@
-import {
-  Button,
-  Column,
-  Host,
-  Image,
-  LinearProgressIndicator,
-  OutlinedButton,
-  Row,
-  Text,
-} from '@expo/ui/jetpack-compose';
+import { Button, Column, Image, LinearProgressIndicator, OutlinedButton, Row, Text } from '@expo/ui/jetpack-compose';
 import { clip, fillMaxWidth, horizontalScroll, Shapes, size } from '@expo/ui/jetpack-compose/modifiers';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Host } from '@/components/ComposeHost';
 import { mediaUrl } from '@/api/listings';
 import { useT } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';

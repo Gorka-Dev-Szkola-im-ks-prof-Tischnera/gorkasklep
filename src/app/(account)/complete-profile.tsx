@@ -5,7 +5,6 @@ import {
   DropdownMenuItem,
   ExposedDropdownMenu,
   ExposedDropdownMenuBox,
-  Host,
   Icon,
   OutlinedButton,
   OutlinedTextField,
@@ -20,6 +19,7 @@ import { Controller } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Host } from '@/components/ComposeHost';
 import { signOut } from '@/api/session';
 import { Avatar } from '@/components/Avatar';
 import {

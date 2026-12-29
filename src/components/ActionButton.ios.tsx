@@ -1,5 +1,5 @@
 import { Button, Host, Text } from '@expo/ui/swift-ui';
-import { buttonStyle, disabled, foregroundStyle, tint } from '@expo/ui/swift-ui/modifiers';
+import { buttonBorderShape, buttonStyle, disabled, foregroundStyle, tint } from '@expo/ui/swift-ui/modifiers';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 
 import { layout, useAppTheme } from '@/theme';
@@ -39,6 +39,7 @@ export function ActionButton({
         onPress={onPress}
         modifiers={[
           buttonStyle(STYLES[variant]),
+          buttonBorderShape('capsule'),
           ...(variant === 'filled' ? [tint(colors.primary)] : []),
           disabled(!enabled),
         ]}

@@ -1,16 +1,17 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/Text';
 import { getErrorDetail } from '@/api/accountBlock';
 import { getErrorMessage } from '@/api/client';
 import { fetchListing, supportedFilters, type Category, type FilterValue, type ListingDetails } from '@/api/listings';
-import { GlassSurface } from '@/components/GlassSurface';
 import { MoreMenu } from '@/components/MoreMenu';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { ContactButton } from '@/components/chat/ContactButton';
 import { AuthorRow } from '@/components/listing/AuthorRow';
+import { categoryLook } from '@/components/listing/categoryLook';
 import { FavoriteButton } from '@/components/listing/FavoriteButton';
 import { formatPrice, formatServerDate } from '@/components/listing/listingFormat';
 import { FullscreenGallery, PhotoGallery } from '@/components/listing/PhotoGallery';
@@ -20,6 +21,9 @@ import { useListingCategories } from '@/hooks/useListingCategories';
 import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { translate, useT, type Translate } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';
+
+/** O tyle panel z opisem zachodzi na zdjęcie. */
+const PANEL_OVERLAP = 36;
 
 /** Nazwa i wartość filtrów do pokazania; filtry spoza definicji kategorii są pomijane. */
 function describeFilters(listing: ListingDetails, category: Category | undefined, t: Translate) {
@@ -104,6 +108,7 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
   const filters = describeFilters(listing, categoryPath.at(-1), t);
   // Najważniejsze cechy pod tytułem, np. „jak nowy · matematyka”. Same liczby (np. klasa „2”) bez nazwy
   // nic nie mówią, więc są tylko na pełnej liście niżej.
+  const root = categories.findIndex((category) => category.id === categoryPath[0]?.id);
   const highlights = filters
     .flatMap(({ value, isText }) => (isText && /\p{L}/u.test(value) ? [value] : []))
     .join(' · ');
@@ -124,23 +129,11 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
         images={listing.images}
         width={paneWidth}
         height={isSplit ? height : Math.round(stackedHeight)}
+        bottomInset={isSplit ? 0 : PANEL_OVERLAP}
         index={photoIndex}
         onIndexChange={setPhotoIndex}
         onPress={() => setFullscreen(true)}
       />
-      <GlassSurface
-        interactive
-        style={{
-          position: 'absolute',
-          right: 12 + (isSplit ? 0 : right),
-          bottom: 12 + (isSplit ? insets.bottom : 0),
-          borderRadius: 24,
-          backgroundColor: colors.surfaceContainer,
-          elevation: 2,
-        }}
-      >
-        <FavoriteButton listing={listing} />
-      </GlassSurface>
     </View>
   );
   // W dwóch panelach lewy margines należy do zdjęć.
@@ -171,29 +164,65 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
         onClose={() => setFullscreen(false)}
       />
       {isSplit && photos}
-      <View style={[layout.screen, { paddingBottom: insets.bottom }]}>
+      <View style={[layout.screen, { paddingBottom: insets.bottom, backgroundColor: colors.card }]}>
         <ScrollView
           style={layout.screen}
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={{ paddingBottom: spacing.large }}
         >
           {!isSplit && photos}
-          <View style={sides}>
-            <View style={{ padding: 16, gap: 6 }}>
+          <View
+            style={[
+              { gap: 20, paddingTop: 28, backgroundColor: colors.card },
+              // Panel zachodzi na zdjęcie; licznik zdjęć jest nad nim (`bottomInset`).
+              !isSplit && { marginTop: -PANEL_OVERLAP, borderTopLeftRadius: 36, borderTopRightRadius: 36 },
+              { paddingLeft: sides.paddingLeft + 20, paddingRight: sides.paddingRight + 20 },
+            ]}
+          >
+            {/* Na krawędzi panelu, poza przyciskiem zdjęcia. */}
+            <View
+              style={{
+                position: 'absolute',
+                top: isSplit ? 20 : -28,
+                right: sides.paddingRight + 20,
+                zIndex: 1,
+                borderRadius: 28,
+                borderWidth: 4,
+                borderColor: colors.card,
+              }}
+            >
+              <FavoriteButton listing={listing} tone="field" />
+            </View>
+            <View style={{ gap: 8, paddingRight: isSplit ? 64 : 0 }}>
+              {root >= 0 && (
+                <Text
+                  style={{
+                    alignSelf: 'flex-start',
+                    overflow: 'hidden',
+                    paddingHorizontal: 12,
+                    paddingVertical: 5,
+                    borderRadius: 14,
+                    fontSize: 13,
+                    fontWeight: '600',
+                    color: 'white',
+                    backgroundColor: categoryLook(categories[root].name, root).bloom[1],
+                  }}
+                >
+                  {categories[root].name}
+                </Text>
+              )}
               {listing.is_mine && listing.status !== 'accepted' && <StatusBadge status={listing.status} />}
-              <Text accessibilityRole="header" style={{ fontSize: 20, lineHeight: 26, color: colors.onBackground }}>
+              <Text accessibilityRole="header" style={{ fontSize: 26, lineHeight: 30, fontWeight: '700', letterSpacing: -0.9, color: colors.onBackground }}>
                 {listing.name}
               </Text>
-              {highlights !== '' && <Text style={{ fontSize: 14, color: colors.onSurfaceVariant }}>{highlights}</Text>}
-              <Text style={{ fontSize: 24, fontWeight: '700', color: colors.primary }}>{formatPrice(listing.price, t)}</Text>
+              {highlights !== '' && <Text style={{ fontSize: 15, color: colors.onSurfaceVariant }}>{highlights}</Text>}
+              <Text style={{ fontSize: 32, fontWeight: '700', letterSpacing: -1, color: colors.onBackground }}>{formatPrice(listing.price, t)}</Text>
             </View>
 
-            <Divider />
             <AuthorRow listing={listing} />
-            <Divider />
 
             {listing.description && (
-              <View style={{ padding: 16, gap: spacing.small }}>
+              <View style={{ gap: spacing.small }}>
                 <SectionTitle>{t('listing.description')}</SectionTitle>
                 <Text selectable style={{ fontSize: 16, lineHeight: 24, color: colors.onBackground }}>
                   {listing.description}
@@ -201,7 +230,7 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
               </View>
             )}
 
-            <View style={{ paddingHorizontal: 16, paddingTop: listing.description ? spacing.small : 16 }}>
+            <View>
               <SectionTitle>{t('listing.details')}</SectionTitle>
               {details.map((item, index) => (
                 <View
@@ -228,7 +257,7 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
               paddingLeft: sides.paddingLeft + 16,
               paddingRight: sides.paddingRight + 16,
               paddingVertical: spacing.small,
-              backgroundColor: colors.surfaceContainerLow,
+              backgroundColor: colors.card,
             }}
           >
             <ContactButton listing={listing} />
@@ -242,14 +271,8 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
 function SectionTitle({ children }: { children: string }) {
   const { colors } = useAppTheme();
   return (
-    <Text accessibilityRole="header" style={{ fontSize: 16, fontWeight: '600', color: colors.onBackground }}>
+    <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: '700', letterSpacing: -0.4, color: colors.onBackground }}>
       {children}
     </Text>
   );
-}
-
-/** Pas oddzielający sekcje. */
-function Divider() {
-  const { colors } = useAppTheme();
-  return <View style={{ height: 8, backgroundColor: colors.surfaceContainerLow }} />;
 }

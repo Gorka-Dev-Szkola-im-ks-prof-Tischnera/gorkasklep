@@ -1,8 +1,9 @@
-import { Button, Column, Host, LinearProgressIndicator, ListItem, OutlinedButton, Text } from '@expo/ui/jetpack-compose';
+import { Button, Column, LinearProgressIndicator, ListItem, OutlinedButton, Text } from '@expo/ui/jetpack-compose';
 import { clickable, fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { useRouter } from 'expo-router';
 import { ScrollView } from 'react-native';
 
+import { Host } from '@/components/ComposeHost';
 import { mediaUrl } from '@/api/listings';
 import { Avatar } from '@/components/Avatar';
 import { useAccountCheckOnFocus } from '@/hooks/useAccountCheck';

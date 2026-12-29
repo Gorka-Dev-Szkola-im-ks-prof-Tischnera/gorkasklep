@@ -60,6 +60,14 @@ export const de: Messages = {
   'nav.filters': 'Filter',
   'nav.filtersCount': 'Filter ({count})',
 
+  'home.headline': 'Kaufen und verkaufen in der Pause',
+  'home.new': 'Neue Anzeigen',
+  'home.see': 'Anzeige ansehen',
+  'home.browse': 'Was suchst du?',
+  'home.all': 'Alle',
+  'home.latest': 'Neueste',
+  'home.about': 'Ein Markt für eine Schule. Auf der anderen Seite ist immer jemand von hier.',
+
   'auth.welcome': 'Melde dich an oder erstelle ein Konto.',
   'auth.signIn': 'Anmelden',
   'auth.signUp': 'Registrieren',

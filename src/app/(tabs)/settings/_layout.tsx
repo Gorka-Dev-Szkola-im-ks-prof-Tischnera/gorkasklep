@@ -1,12 +1,12 @@
 import { Stack } from 'expo-router';
 import { useT } from '@/i18n';
-import { rootTabOptions, useStackScreenOptions } from '@/theme';
+import { useStackScreenOptions } from '@/theme';
 
 export default function SettingsStack() {
   const t = useT();
   return (
     <Stack screenOptions={useStackScreenOptions()}>
-      <Stack.Screen name="index" options={{ title: t('nav.account'), ...rootTabOptions }} />
+      <Stack.Screen name="index" options={{ title: t('nav.account'), headerShown: false }} />
       <Stack.Screen name="profile" options={{ title: t('nav.profile') }} />
       <Stack.Screen name="change-password" options={{ title: t('password.change') }} />
       <Stack.Screen name="reset-password/index" options={{ title: t('password.reset') }} />

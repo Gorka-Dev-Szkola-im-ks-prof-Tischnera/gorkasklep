@@ -1,7 +1,6 @@
 import {
   Button,
   Column,
-  Host,
   LinearProgressIndicator,
   OutlinedTextField,
   RadioButton,
@@ -20,6 +19,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Host } from '@/components/ComposeHost';
 import { REPORT_DESCRIPTION_MAX, REPORT_REASONS } from '@/api/moderation';
 import { REPORT_INTRO, useReportForm, type ReportParams } from '@/hooks/useReportForm';
 import { useT } from '@/i18n';

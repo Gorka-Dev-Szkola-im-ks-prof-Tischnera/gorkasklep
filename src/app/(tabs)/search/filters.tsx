@@ -1,9 +1,10 @@
-import { Button, Column, Host, OutlinedButton, Row, Text } from '@expo/ui/jetpack-compose';
+import { Button, Column, OutlinedButton, Row, Text } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth, weight } from '@expo/ui/jetpack-compose/modifiers';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
+import { Host } from '@/components/ComposeHost';
 import type { Category, ListingSort } from '@/api/listings';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { DropdownField } from '@/components/listing/DropdownField';

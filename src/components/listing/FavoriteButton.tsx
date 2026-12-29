@@ -6,10 +6,14 @@ import { useIsFavorite } from '@/hooks/useFavorites';
 import { useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 
-type Props = { listing: { id: string; name: string; is_favorite: boolean } };
+type Props = {
+  listing: { id: string; name: string; is_favorite: boolean };
+  /** Tło niepolubionego: `field` na karcie, `card` tam, gdzie przycisk wystaje poza nią. */
+  tone?: 'card' | 'field';
+};
 
-/** Serduszko. Nie umieszczaj go wewnątrz innego `Pressable`: czytnik ekranu nie widziałby go osobno. */
-export function FavoriteButton({ listing }: Props) {
+/** Okrągłe serduszko. Nie umieszczaj go wewnątrz innego `Pressable`: czytnik ekranu nie widziałby go osobno. */
+export function FavoriteButton({ listing, tone = 'field' }: Props) {
   const t = useT();
   const { colors } = useAppTheme();
   const favorite = useIsFavorite(listing.id, listing.is_favorite);
@@ -17,14 +21,22 @@ export function FavoriteButton({ listing }: Props) {
     <Pressable
       onPress={() => setFavorite(listing.id, !favorite)}
       accessibilityRole="button"
+      accessibilityState={{ selected: favorite }}
       accessibilityLabel={favorite ? t('favorites.remove', { name: listing.name }) : t('favorites.add', { name: listing.name })}
-      android_ripple={{ color: colors.outlineVariant, borderless: true, radius: 24 }}
-      style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+      style={({ pressed }) => ({
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: favorite ? colors.primary : colors[tone],
+        transform: [{ scale: pressed ? 0.92 : 1 }],
+      })}
     >
       <Ionicons
         name={favorite ? 'heart' : 'heart-outline'}
-        size={24}
-        color={favorite ? colors.error : colors.onSurfaceVariant}
+        size={23}
+        color={favorite ? colors.onPrimary : colors.onSurface}
       />
     </Pressable>
   );

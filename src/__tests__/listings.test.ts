@@ -71,7 +71,8 @@ test('adresy zdjęć i teksty', () => {
   const t = getTranslate();
   expect(mediaUrl('/media/a.jpg')).toBe('http://backend.test/media/a.jpg');
   expect(mediaUrl('https://cdn.test/a.jpg')).toBe('https://cdn.test/a.jpg');
-  expect(formatPrice(50, t).replace(/\s/g, ' ')).toBe('50,00 zł');
+  expect(formatPrice(50, t).replace(/\s/g, ' ')).toBe('50 zł');
+  expect(formatPrice(25.5, t).replace(/\s/g, ' ')).toBe('25,50 zł');
   expect(displayName(null, t)).toBe('Użytkownik');
   expect(rangeHint(t, 0, 50, 'EU')).toBe('Od 0 do 50 EU');
 });

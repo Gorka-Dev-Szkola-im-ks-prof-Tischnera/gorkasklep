@@ -60,6 +60,14 @@ export const pl = {
   'nav.filters': 'Filtry',
   'nav.filtersCount': 'Filtry ({count})',
 
+  'home.headline': 'Kup i sprzedaj na przerwie',
+  'home.new': 'Nowe ogłoszenia',
+  'home.see': 'Zobacz ogłoszenie',
+  'home.browse': 'Czego szukasz?',
+  'home.all': 'Wszystkie',
+  'home.latest': 'Najnowsze',
+  'home.about': 'Market jednej szkoły. Po drugiej stronie zawsze jest ktoś stąd.',
+
   'auth.welcome': 'Zaloguj się lub utwórz konto.',
   'auth.signIn': 'Zaloguj się',
   'auth.signUp': 'Zarejestruj się',

@@ -3,6 +3,7 @@
   "version": "1.0.2",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@expo/material-symbols": "^0.1.1",
     "@expo/ui": "~58.0.26",
     "@expo/vector-icons": "^15.0.2",

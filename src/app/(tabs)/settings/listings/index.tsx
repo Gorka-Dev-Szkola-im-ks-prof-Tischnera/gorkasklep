@@ -1,9 +1,9 @@
-import type { MaterialColors } from '@expo/ui/jetpack-compose';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, RefreshControl, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 
+import { Text } from '@/components/Text';
 import { getErrorMessage } from '@/api/client';
 import {
   deleteListing,
@@ -17,6 +17,7 @@ import { StatusBadge } from '@/components/listing/StatusBadge';
 import { Thumbnail } from '@/components/listing/Thumbnail';
 import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { translate, useT } from '@/i18n';
+import type { AppColors } from '@/palette';
 import { useAppTheme } from '@/theme';
 
 function ListingRow({
@@ -27,7 +28,7 @@ function ListingRow({
   onDelete,
 }: {
   listing: ListingSummary;
-  colors: MaterialColors;
+  colors: AppColors;
   busy: boolean;
   onEdit: () => void;
   onDelete: () => void;
@@ -42,8 +43,8 @@ function ListingRow({
         marginHorizontal: 16,
         marginVertical: 6,
         padding: 12,
-        borderRadius: 12,
-        backgroundColor: colors.surfaceContainer,
+        borderRadius: 28,
+        backgroundColor: colors.card,
         opacity: busy ? 0.6 : 1,
       }}
     >
@@ -54,7 +55,7 @@ function ListingRow({
           <Text numberOfLines={2} style={{ fontSize: 16, fontWeight: '600', color: colors.onSurface }}>
             {listing.name}
           </Text>
-          <Text style={{ fontSize: 15, color: colors.primary }}>{formatPrice(listing.price, t)}</Text>
+          <Text style={{ fontSize: 20, fontWeight: '700', letterSpacing: -0.6, color: colors.onSurface }}>{formatPrice(listing.price, t)}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <StatusBadge status={listing.status} />
             <Text style={{ fontSize: 12, color: colors.onSurfaceVariant }}>

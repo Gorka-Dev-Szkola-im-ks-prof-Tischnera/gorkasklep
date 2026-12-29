@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { MaterialColors } from '@expo/ui/jetpack-compose';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ComponentProps } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import Toast from 'react-native-toast-message';
+import { Text } from '@/components/Text';
 import { api, getErrorMessage } from '@/api/client';
 import { ActionButton } from '@/components/ActionButton';
 import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { translate, useT } from '@/i18n';
+import type { AppColors } from '@/palette';
 import { useAppTheme } from '@/theme';
 
 type Device = {
@@ -41,7 +42,7 @@ function DeviceListItem({
   onLogout,
 }: {
   device: Device;
-  colors: MaterialColors;
+  colors: AppColors;
   onLogout: (deviceId: string) => void;
 }) {
   const t = useT();

@@ -3,7 +3,7 @@ import type { Translate } from '@/i18n';
 
 // `t` jest argumentem, a nie importem: po zmianie języka React Compiler przelicza tylko to, co od niego zależy.
 
-type Formatters = { price: Intl.NumberFormat; date: Intl.DateTimeFormat; month: Intl.DateTimeFormat };
+type Formatters = { price: Intl.NumberFormat; wholePrice: Intl.NumberFormat; date: Intl.DateTimeFormat; month: Intl.DateTimeFormat };
 
 // Tworzenie formatów `Intl` jest drogie, a listy wołają je dla każdego wiersza.
 const cache = new Map<string, Formatters>();
@@ -13,6 +13,7 @@ function formatters({ locale }: Translate): Formatters {
   if (!result) {
     result = {
       price: new Intl.NumberFormat(locale, { style: 'currency', currency: 'PLN' }),
+      wholePrice: new Intl.NumberFormat(locale, { style: 'currency', currency: 'PLN', maximumFractionDigits: 0 }),
       date: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }),
       month: new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }),
     };
@@ -21,7 +22,11 @@ function formatters({ locale }: Translate): Formatters {
   return result;
 }
 
-export const formatPrice = (price: number, t: Translate) => formatters(t).price.format(price);
+/** „25 zł”, a z groszami „25,50 zł”. */
+export function formatPrice(price: number, t: Translate) {
+  const { price: exact, wholePrice } = formatters(t);
+  return (Number.isInteger(price) ? wholePrice : exact).format(price);
+}
 
 /** Miesiąc i rok, np. „listopad 2026”. */
 export const formatServerMonth = (value: string, t: Translate) => formatters(t).month.format(parseServerDate(value));

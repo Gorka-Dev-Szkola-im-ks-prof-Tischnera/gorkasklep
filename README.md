@@ -50,8 +50,8 @@ Repozytorium zawiera klienta mobilnego napisanego w React Native i Expo. Backend
 
 **Interfejs**
 
-- Android: natywne komponenty Material Design 3 z kolorami Material You.
-- iOS: natywny interfejs SwiftUI, na iOS 26 i nowszych z Liquid Glass.
+- Wspólny styl na obu platformach: jasne powierzchnie, czarne przyciski i kolory kategorii.
+- Natywne przyciski, pola i paski: Material Design 3 na Androidzie, SwiftUI na iOS (Liquid Glass od iOS 26).
 - Jasny i ciemny motyw, układ dopasowany do szerokich i składanych ekranów.
 
 ## Architektura systemu
@@ -113,7 +113,6 @@ Ograniczenia względem wersji na Androida:
 | Ważność instalacji | bez limitu | 7 dni przy darmowym Apple ID, potem wymagane ponowne podpisanie |
 | Liczba aplikacji instalowanych w ten sposób | bez limitu | najwyżej 3 jednocześnie przy darmowym Apple ID |
 | Logowanie przez Google | tak | może nie działać, ponieważ podpisanie zmienia identyfikator aplikacji |
-| Kolorystyka | Material You, zależna od tapety | stałe kolory systemowe |
 
 Wygaśnięcie podpisu nie powoduje utraty danych: ogłoszenia i wiadomości są przechowywane na serwerze.
 

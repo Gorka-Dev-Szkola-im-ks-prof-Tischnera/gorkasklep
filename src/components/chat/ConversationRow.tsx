@@ -1,16 +1,23 @@
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import type { Conversation } from '@/api/chat';
 import { parseServerDate } from '@/api/listings';
 import { displayName } from '@/components/listing/listingFormat';
+import { Thumbnail } from '@/components/listing/Thumbnail';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useT } from '@/i18n';
 import { spacing, useAppTheme } from '@/theme';
 import { formatListTime, messagePreview } from './chatFormat';
 
 /** Rozmowa na liście „Wiadomości”. */
-export function ConversationRow({ conversation }: { conversation: Conversation }) {
+export function ConversationRow({ conversation, first, last: isLast }: {
+  conversation: Conversation;
+  /** Skrajne wiersze zaokrąglają wspólne pudełko. */
+  first: boolean;
+  last: boolean;
+}) {
   const t = useT();
   const { colors } = useAppTheme();
   const { other_user: other, listing, last_message: last, unread_count: unread } = conversation;
@@ -26,9 +33,24 @@ export function ConversationRow({ conversation }: { conversation: Conversation }
         gap: spacing.medium,
         paddingHorizontal: 16,
         paddingVertical: spacing.medium,
+        overflow: 'hidden',
+        borderTopLeftRadius: first ? 28 : 0,
+        borderTopRightRadius: first ? 28 : 0,
+        borderBottomLeftRadius: isLast ? 28 : 0,
+        borderBottomRightRadius: isLast ? 28 : 0,
+        borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth,
+        borderBottomColor: colors.outlineVariant,
+        backgroundColor: colors.card,
       }}
     >
-      <UserAvatar path={other.avatar_url} username={other.username} size={52} />
+      <View style={{ marginRight: 4, marginBottom: 4 }}>
+        <Thumbnail path={listing.main_image} style={{ width: 60, aspectRatio: 1, borderRadius: 18 }} />
+        <View
+          style={{ position: 'absolute', right: -8, bottom: -6, borderRadius: 18, borderWidth: 3, borderColor: colors.card }}
+        >
+          <UserAvatar path={other.avatar_url} username={other.username} size={28} />
+        </View>
+      </View>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.small }}>
           <Text

@@ -29,7 +29,7 @@ export default function Favorites() {
       <ListingList
         listings={listings}
         items={visible}
-        empty={<CenteredMessage message={t('favorites.none')} />}
+        empty={<CenteredMessage art={require('../../../../assets/art/dzwonek.webp')} message={t('favorites.none')} />}
       />
     </View>
   );

@@ -16,6 +16,7 @@ import {
 import {
   accessibilityLabel,
   autocorrectionDisabled,
+  buttonBorderShape,
   buttonStyle,
   contentShape,
   controlSize,
@@ -29,6 +30,7 @@ import {
   listRowInsets,
   listRowSeparator,
   onSubmit,
+  scrollContentBackground,
   scrollDismissesKeyboard,
   shapes,
   submitLabel,
@@ -55,8 +57,8 @@ type SystemImage = ComponentProps<typeof Image>['systemName'];
 export function FormScreen({ children }: { children: ReactNode }) {
   const { scheme, colors } = useAppTheme();
   return (
-    <Host colorScheme={scheme} seedColor={colors.primary} style={layout.screen}>
-      <Form modifiers={[scrollDismissesKeyboard('interactively')]}>{children}</Form>
+    <Host colorScheme={scheme} seedColor={colors.primary} style={[layout.screen, { backgroundColor: colors.background }]}>
+      <Form modifiers={[scrollDismissesKeyboard('interactively'), scrollContentBackground('hidden')]}>{children}</Form>
     </Host>
   );
 }
@@ -117,6 +119,7 @@ export function FormButton({
       onPress={onPress}
       modifiers={[
         buttonStyle(kind === 'prominent' ? PROMINENT : kind === 'glass' ? REGULAR : 'borderless'),
+        buttonBorderShape('capsule'),
         controlSize('large'),
         // Barwiony jest tylko główny przycisk; zwykłe szkło zostaje przezroczyste.
         ...(kind === 'prominent' ? [tint(colors.primary)] : []),

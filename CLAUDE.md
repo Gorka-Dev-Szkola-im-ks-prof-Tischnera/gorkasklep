@@ -44,7 +44,8 @@ Screens are built with `@expo/ui/jetpack-compose` (`Host`, `Column`, `Button`, `
 - RN `View`/`ScrollView` handle outer layout, safe area and keyboard avoidance. Compose content goes inside a `<Host colorScheme={scheme}>`.
 - Embed RN views inside Compose with `RNHostView`.
 - Compose `Text` takes its own style type. `typography` in `src/theme.ts` is for Compose `Text`, and `layout` is an RN `StyleSheet` for the containers.
-- `useAppTheme()` (`src/theme.ts`) returns `{ scheme, colors }` from `useMaterialColors`, which uses Material You dynamic colors. Pass `scheme` to every `Host` and use `colors.*` instead of hardcoded colors.
+- `useAppTheme()` (`src/theme.ts`) returns `{ scheme, colors }`. Colors are the project's own (`src/palette.ts`, the same on both platforms, no Material You). In Android files import `Host` from `@/components/ComposeHost`, which gives Compose components those colors, pass it `scheme`, and use `colors.*` instead of hardcoded colors.
+- **Look („Gorka Market v5”)**: white, grey and ink surfaces; color comes only from the `Bloom` background and category colors (`categoryLook()`). Buttons, form fields and bars stay native. In RN views use `Text` from `@/components/Text`, never from `react-native`: it picks the Plus Jakarta Sans file from `fontWeight`. On a `Bloom` use `Pill` for buttons.
 - Text fields use either `useNativeState` with `.get()` or `react-hook-form` `Controller` (login screen).
 - Check the Expo UI SDK 58 docs before using any Compose component. The API changes often.
 
@@ -55,7 +56,7 @@ Screens are built with `@expo/ui/jetpack-compose` (`Host`, `Column`, `Button`, `
 - Logic shared by both versions lives in hooks: `useReportForm`, `useChangePasswordForm`, `useAvatarEditor`, `useCompleteProfile` (`src/hooks/`), `useAddListing`, `useEditListing`, `usePhotoPicker` (`src/components/listing/`). The `(auth)` screens and `not-verified` still duplicate their logic, so fix bugs there in both files.
 - iOS form screens use the kit in `src/components/swiftui` (`FormScreen`, `FormTextField`, `FormButton`, `FormActions`, `NavigationRow`, `Note`). Import it only from `.ios.tsx` files.
 - In plain RN screens use `ActionButton` for buttons (it has its own `Host`) and `GlassSurface` for small surfaces floating over content (glass on iOS 26+, a `View` elsewhere).
-- `src/theme.ios.ts` has the same exports as `theme.ts`, with Apple system colors. Headers are transparent on iOS, so RN lists and scroll views need `contentInsetAdjustmentBehavior="automatic"`. Don't set a background on bars: the system draws the glass.
+- `src/theme.ios.ts` has the same exports as `theme.ts`. Headers are transparent on iOS, so RN lists and scroll views need `contentInsetAdjustmentBehavior="automatic"`. Don't set a background on bars: the system draws the glass.
 - **iPhone Duo and other wide screens**: iOS draws the clock, back button and tabs in a vertical rail at the side and reports it as a `left` or `right` inset. SwiftUI forms avoid it on their own; RN lists do not, so take `left`/`right`, `readable`, `gridColumns` and `isSplit` from `useScreenLayout()` (`src/hooks/`) and pad the content container, not the screen. Use `<CenteredMessage fullScreen>` outside lists. Never hardcode the column count or a layout per device. The window resizes while the app runs (folding, Split View), so keep state such as an open photo above the part of the layout that changes.
 - Glass button styles need iOS 26; the kit falls back to bordered styles through `isLiquidGlassAvailable()`.
 

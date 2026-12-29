@@ -1,8 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/Text';
 import { ActionButton } from '@/components/ActionButton';
+import { Bloom } from '@/components/Bloom';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { displayName, formatServerMonth } from '@/components/listing/listingFormat';
 import { ListingList } from '@/components/listing/ListingList';
@@ -11,7 +13,9 @@ import { MoreMenu } from '@/components/MoreMenu';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { usePagedListings } from '@/hooks/usePagedListings';
 import { usePublicProfile } from '@/hooks/usePublicProfile';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { useT } from '@/i18n';
+import { BLOOMS } from '@/palette';
 import { layout, spacing, useAppTheme } from '@/theme';
 import { changeBlock, confirmBlock } from '@/utils/confirmBlock';
 
@@ -22,6 +26,7 @@ export default function UserProfileScreen() {
   const { userId } = params;
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const { left, right } = useScreenLayout();
   const { profile, missing, error, loading, reload } = usePublicProfile(userId);
   const listings = usePagedListings({ userId });
   const { id: myId } = useCurrentUser();
@@ -71,23 +76,26 @@ export default function UserProfileScreen() {
   ];
 
   const header = (
-    <View style={{ padding: 16, paddingBottom: spacing.medium, gap: spacing.medium }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <UserAvatar path={avatar} username={username} size={80} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '600', color: colors.onBackground }}>
-            {displayName(username, t)}
+    <View style={{ paddingLeft: left + 16, paddingRight: right + 16, paddingBottom: spacing.medium, gap: spacing.medium }}>
+      <Bloom colors={BLOOMS.magenta} style={{ borderRadius: 36, alignItems: 'center', padding: 28, gap: 6 }}>
+        <UserAvatar path={avatar} username={username} size={96} />
+        <Text
+          accessibilityRole="header"
+          style={{ marginTop: 8, fontSize: 32, fontWeight: '700', letterSpacing: -1.2, textAlign: 'center', color: 'white' }}
+        >
+          {displayName(username, t)}
+        </Text>
+        {profile?.class_name && (
+          <Text style={{ fontSize: 16, fontWeight: '600', color: 'white' }}>
+            {t('profile.classValue', { name: profile.class_name })}
           </Text>
-          {profile?.class_name && (
-            <Text style={{ fontSize: 15, color: colors.onSurfaceVariant }}>{t('profile.classValue', { name: profile.class_name })}</Text>
-          )}
-          {profile && (
-            <Text style={{ fontSize: 15, color: colors.onSurfaceVariant }}>
-              {t('profile.memberSince', { date: formatServerMonth(profile.created_at, t) })}
-            </Text>
-          )}
-        </View>
-      </View>
+        )}
+        {profile && (
+          <Text style={{ fontSize: 15, textAlign: 'center', color: 'white' }}>
+            {t('profile.memberSince', { date: formatServerMonth(profile.created_at, t) })}
+          </Text>
+        )}
+      </Bloom>
       {isBlocked && (
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ flex: 1, color: colors.onSurfaceVariant }}>{t('block.youBlocked')}</Text>
@@ -101,7 +109,7 @@ export default function UserProfileScreen() {
           <ActionButton variant="text" label={t('common.retry')} onPress={() => void reload()} />
         </View>
       )}
-      <Text accessibilityRole="header" style={{ fontSize: 16, fontWeight: '600', color: colors.onBackground }}>
+      <Text accessibilityRole="header" style={{ marginTop: spacing.small, fontSize: 26, fontWeight: '700', letterSpacing: -0.9, color: colors.onBackground }}>
         {t('listing.listings')}
       </Text>
     </View>
@@ -111,6 +119,7 @@ export default function UserProfileScreen() {
     <View style={[layout.screen, { backgroundColor: colors.background, paddingBottom: insets.bottom }]}>
       {profile && userId !== myId && <Stack.Screen options={{ headerRight: () => <MoreMenu actions={actions} /> }} />}
       <ListingList
+        grid
         // Odświeżenie i ponowna próba dotyczą też nagłówka.
         listings={{
           ...listings,

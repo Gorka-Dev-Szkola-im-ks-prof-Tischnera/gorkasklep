@@ -4,7 +4,6 @@ import Tune from '@expo/material-symbols/tune.xml';
 import {
   Column,
   FilledTonalButton,
-  Host,
   Icon,
   IconButton,
   OutlinedTextField,
@@ -17,7 +16,9 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, View } from 'react-native';
 
+import { Host } from '@/components/ComposeHost';
 import { CenteredMessage } from '@/components/CenteredMessage';
+import { CategoryChips } from '@/components/listing/CategoryChips';
 import { ListingList } from '@/components/listing/ListingList';
 import { usePagedListings } from '@/hooks/usePagedListings';
 import { clearSearchFilters, countActiveFilters, useSearchCriteria } from '@/hooks/useSearchCriteria';
@@ -26,6 +27,7 @@ import { layout, spacing, useAppTheme } from '@/theme';
 
 const SEARCH_DELAY_MS = 350;
 const QUERY_MAX = 100;
+const BOX = require('../../../../assets/art/box.webp') as number;
 
 export default function SearchScreen() {
   const t = useT();
@@ -59,17 +61,18 @@ export default function SearchScreen() {
 
   const clearFilters = { label: t('search.clearFilters'), onPress: clearSearchFilters };
   const clearQuery = { label: t('search.clearSearch'), onPress: clearText };
-  let empty = <CenteredMessage message={t('listing.none')} />;
+  let empty = <CenteredMessage art={BOX} message={t('listing.none')} />;
   if (activeFilters > 0) {
     empty = (
       <CenteredMessage
+        art={BOX}
         message={t('search.noMatch')}
         action={clearFilters}
         secondaryAction={query ? clearQuery : undefined}
       />
     );
   } else if (query) {
-    empty = <CenteredMessage message={t('search.noResults', { query })} action={clearQuery} />;
+    empty = <CenteredMessage art={BOX} message={t('search.noResults', { query })} action={clearQuery} />;
   }
 
   return (
@@ -117,8 +120,10 @@ export default function SearchScreen() {
           </Column>
         </Host>
       </View>
+      <CategoryChips />
 
       <ListingList
+        grid
         listings={listings}
         empty={empty}
         errorAction={activeFilters > 0 ? clearFilters : undefined}

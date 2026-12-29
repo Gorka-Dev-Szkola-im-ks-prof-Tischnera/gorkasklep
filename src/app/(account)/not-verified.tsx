@@ -1,9 +1,10 @@
-import { Button, Column, Host, OutlinedButton, Text } from '@expo/ui/jetpack-compose';
+import { Button, Column, OutlinedButton, Text } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { useState, useSyncExternalStore } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Host } from '@/components/ComposeHost';
 import { getAccountBlock, subscribeAccountBlock } from '@/api/accountBlock';
 import { signOut } from '@/api/session';
 import { mediaUrl } from '@/api/listings';

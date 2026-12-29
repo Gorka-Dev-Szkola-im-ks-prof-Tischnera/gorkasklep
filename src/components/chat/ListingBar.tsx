@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import type { ChatListing } from '@/api/chat';
 import { formatPrice } from '@/components/listing/listingFormat';
 import { Thumbnail } from '@/components/listing/Thumbnail';
@@ -27,17 +28,17 @@ export function ListingBar({ listing }: { listing: ChatListing }) {
         paddingLeft: readable.paddingLeft + 16,
         paddingRight: readable.paddingRight + 16,
         paddingVertical: spacing.small,
-        backgroundColor: colors.surfaceContainerLow,
+        backgroundColor: colors.card,
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: colors.outlineVariant,
       }}
     >
-      <Thumbnail path={listing.main_image} style={{ width: 44, aspectRatio: 1, borderRadius: 8 }} />
+      <Thumbnail path={listing.main_image} style={{ width: 52, aspectRatio: 1, borderRadius: 16 }} />
       <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '600', color: colors.onSurface }}>
           {listing.name}
         </Text>
-        <Text style={{ fontSize: 14, color: id ? colors.primary : colors.onSurfaceVariant }}>
+        <Text style={{ fontSize: 16, fontWeight: '700', letterSpacing: -0.4, color: id ? colors.onSurface : colors.onSurfaceVariant }}>
           {id && listing.price !== null ? formatPrice(listing.price, t) : t('listing.unavailableShort')}
         </Text>
       </View>

@@ -1,13 +1,7 @@
 
-import {
-  Button,
-  Column,
-  Host,
-  OutlinedTextField,
-  Text,
-  useNativeState,
-} from '@expo/ui/jetpack-compose';
+import { Button, Column, OutlinedTextField, Text, useNativeState } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
+import { Host } from '@/components/ComposeHost';
 import { API_URL, api, EMAIL_PATTERN, getAuthStatus, getErrorMessage } from '@/api/client';
 import { useT } from '@/i18n';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';

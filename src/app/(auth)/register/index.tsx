@@ -1,4 +1,4 @@
-import { Button, Column, Host, OutlinedTextField, Text } from '@expo/ui/jetpack-compose';
+import { Button, Column, OutlinedTextField, Text } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { isAxiosError } from 'axios';
 import { useRouter } from 'expo-router';
@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Host } from '@/components/ComposeHost';
 import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '@/api/client';
 import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';

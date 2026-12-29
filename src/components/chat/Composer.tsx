@@ -7,6 +7,7 @@ import Toast from 'react-native-toast-message';
 
 import { MESSAGE_MAX } from '@/api/chat';
 import { GlassSurface } from '@/components/GlassSurface';
+import { fonts } from '@/fonts';
 import { useT } from '@/i18n';
 import { spacing, useAppTheme } from '@/theme';
 import { toUploadPhoto, type UploadPhoto } from '@/utils/uploadImage';
@@ -114,7 +115,7 @@ export function Composer({ onSend }: { onSend: (body: string, photos: UploadPhot
             flex: 1,
             marginHorizontal: spacing.small,
             borderRadius: 24,
-            backgroundColor: colors.surfaceContainerHigh,
+            backgroundColor: colors.card,
           }}
         >
           <TextInput
@@ -131,6 +132,7 @@ export function Composer({ onSend }: { onSend: (body: string, photos: UploadPhot
               paddingHorizontal: 16,
               paddingVertical: 12,
               fontSize: 16,
+              fontFamily: fonts.medium,
               color: colors.onSurface,
             }}
           />
@@ -151,7 +153,7 @@ export function Composer({ onSend }: { onSend: (body: string, photos: UploadPhot
             borderRadius: 24,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: canSend ? colors.primary : colors.surfaceContainerHigh,
+            backgroundColor: canSend ? colors.primary : colors.surfaceVariant,
           }}
         >
           <Ionicons name="send" size={20} color={canSend ? colors.onPrimary : colors.onSurfaceVariant} />

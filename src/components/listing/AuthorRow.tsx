@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import type { ListingDetails } from '@/api/listings';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useT } from '@/i18n';
@@ -38,8 +39,10 @@ export function AuthorRow({ listing }: { listing: ListingDetails }) {
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.medium,
-        paddingHorizontal: 16,
-        paddingVertical: spacing.medium,
+        padding: spacing.medium,
+        borderRadius: 20,
+        overflow: 'hidden',
+        backgroundColor: colors.field,
       }}
     >
       <UserAvatar path={author.avatar_url} username={author.username} size={48} />

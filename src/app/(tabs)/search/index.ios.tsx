@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SearchBarCommands } from 'react-native-screens';
 
 import { CenteredMessage } from '@/components/CenteredMessage';
+import { CategoryChips } from '@/components/listing/CategoryChips';
 import { ListingList } from '@/components/listing/ListingList';
 import { usePagedListings } from '@/hooks/usePagedListings';
 import { clearSearchFilters, countActiveFilters, useSearchCriteria } from '@/hooks/useSearchCriteria';
@@ -10,6 +11,7 @@ import { useT } from '@/i18n';
 
 const SEARCH_DELAY_MS = 350;
 const QUERY_MAX = 100;
+const BOX = require('../../../../assets/art/box.webp') as number;
 
 /** Wyniki wyszukiwania; pole tekstowe jest systemowe (na iOS 26+ przy pasku zakładek). */
 export default function SearchScreen() {
@@ -40,17 +42,18 @@ export default function SearchScreen() {
 
   const clearFilters = { label: t('search.clearFilters'), onPress: clearSearchFilters };
   const clearQuery = { label: t('search.clearSearch'), onPress: clearText };
-  let empty = <CenteredMessage message={t('listing.none')} />;
+  let empty = <CenteredMessage art={BOX} message={t('listing.none')} />;
   if (activeFilters > 0) {
     empty = (
       <CenteredMessage
+        art={BOX}
         message={t('search.noMatch')}
         action={clearFilters}
         secondaryAction={query ? clearQuery : undefined}
       />
     );
   } else if (query) {
-    empty = <CenteredMessage message={t('search.noResults', { query })} action={clearQuery} />;
+    empty = <CenteredMessage art={BOX} message={t('search.noResults', { query })} action={clearQuery} />;
   }
 
   return (
@@ -72,6 +75,8 @@ export default function SearchScreen() {
         />
       </Stack.Toolbar>
       <ListingList
+        grid
+        header={<CategoryChips />}
         listings={listings}
         empty={empty}
         errorAction={activeFilters > 0 ? clearFilters : undefined}

@@ -1,7 +1,8 @@
-import { Column, Host, ListItem, RadioButton, Text } from '@expo/ui/jetpack-compose';
+import { Column, ListItem, RadioButton, Text } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth, selectable, selectableGroup } from '@expo/ui/jetpack-compose/modifiers';
 import { ScrollView } from 'react-native';
 
+import { Host } from '@/components/ComposeHost';
 import { useLanguageOptions } from '@/hooks/useLanguageOptions';
 import { setLanguagePreference, useLanguagePreference } from '@/i18n';
 import { layout, useAppTheme } from '@/theme';

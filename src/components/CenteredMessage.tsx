@@ -1,5 +1,7 @@
-import { Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 import { ActionButton } from './ActionButton';
@@ -8,6 +10,8 @@ type Action = { label: string; onPress: () => void };
 
 type Props = {
   message: string;
+  /** Grafika nad komunikatem, np. przy pustej liście. */
+  art?: number;
   isError?: boolean;
   action?: Action;
   secondaryAction?: Action;
@@ -16,7 +20,7 @@ type Props = {
 };
 
 /** Komunikat na środku ekranu albo pustej listy (błąd, brak wyników) z opcjonalnymi przyciskami. */
-export function CenteredMessage({ message, isError = false, action, secondaryAction, fullScreen = false }: Props) {
+export function CenteredMessage({ message, art, isError = false, action, secondaryAction, fullScreen = false }: Props) {
   const { left, right } = useScreenLayout();
   const { colors } = useAppTheme();
   return (
@@ -29,6 +33,9 @@ export function CenteredMessage({ message, isError = false, action, secondaryAct
         fullScreen && { paddingLeft: left + spacing.large, paddingRight: right + spacing.large },
       ]}
     >
+      {art !== undefined && (
+        <Image source={art} contentFit="contain" accessible={false} style={{ alignSelf: 'center', width: 180, height: 150 }} />
+      )}
       <Text
         style={{
           fontSize: typography.body.fontSize,

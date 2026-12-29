@@ -1,8 +1,9 @@
-import { Button, Column, Host, LinearProgressIndicator, Text } from '@expo/ui/jetpack-compose';
+import { Button, Column, LinearProgressIndicator, Text } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Host } from '@/components/ComposeHost';
 import { ListingFields } from '@/components/listing/ListingFields';
 import { PhotoPicker } from '@/components/listing/PhotoPicker';
 import { useAddListing } from '@/components/listing/useAddListing';

@@ -14,9 +14,9 @@ export default function TabsLayout() {
 
   return (
     <NativeTabs
-      backgroundColor={colors.surfaceContainer}
-      indicatorColor={colors.secondaryContainer}
-      iconColor={{ default: colors.onSurfaceVariant, selected: colors.onSecondaryContainer }}
+      backgroundColor={colors.card}
+      indicatorColor={colors.primary}
+      iconColor={{ default: colors.onSurfaceVariant, selected: colors.onPrimary }}
       labelStyle={{
         default: { color: colors.onSurfaceVariant },
         selected: { color: colors.onSurface },

@@ -1,7 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import { getErrorMessage } from '@/api/client';
 import { fetchBlockedUsers, type BlockedUser } from '@/api/moderation';
 import { ActionButton } from '@/components/ActionButton';

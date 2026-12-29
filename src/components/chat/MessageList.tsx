@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
-import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import type { Message } from '@/api/chat';
 import { discardMessage, getSentPhoto, retryMessage, type OutgoingMessage, type Thread } from '@/api/chatStore';
 import { parseServerDate } from '@/api/listings';
@@ -115,7 +116,7 @@ function MessageBubble({ item }: { item: Item }) {
   const { colors } = useAppTheme();
   const { outgoing } = item;
   const failed = outgoing?.status === 'failed';
-  const textColor = item.isMine ? colors.onPrimaryContainer : colors.onSurface;
+  const textColor = item.isMine ? colors.onPrimary : colors.onSurface;
   return (
     <View>
       {item.day && (
@@ -128,10 +129,10 @@ function MessageBubble({ item }: { item: Item }) {
           style={{
             maxWidth: '82%',
             overflow: 'hidden',
-            borderRadius: 18,
-            borderBottomRightRadius: item.isMine ? 4 : 18,
-            borderBottomLeftRadius: item.isMine ? 18 : 4,
-            backgroundColor: item.isMine ? colors.primaryContainer : colors.surfaceContainerHigh,
+            borderRadius: 22,
+            borderBottomRightRadius: item.isMine ? 8 : 22,
+            borderBottomLeftRadius: item.isMine ? 22 : 8,
+            backgroundColor: item.isMine ? colors.primary : colors.card,
             opacity: outgoing ? 0.7 : 1,
           }}
         >

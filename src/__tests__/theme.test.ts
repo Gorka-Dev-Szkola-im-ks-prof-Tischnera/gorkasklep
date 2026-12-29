@@ -7,9 +7,9 @@ import { useAppTheme } from '@/theme';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: jest.fn() }));
 
 test.each([
-  ['light', 'light', '#007AFF', '#FFFFFF'],
-  ['dark', 'dark', '#0A84FF', '#000000'],
-  [null, 'light', '#007AFF', '#FFFFFF'],
+  ['light', 'light', '#121016', '#E8E6ED'],
+  ['dark', 'dark', '#FFFFFF', '#121016'],
+  [null, 'light', '#121016', '#E8E6ED'],
 ] as const)('systemowy motyw %s daje motyw %s', async (system, scheme, primary, background) => {
   jest.mocked(useColorScheme).mockReturnValue(system as ReturnType<typeof useColorScheme>);
   const { result } = await renderHook(() => useAppTheme());
