@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GorkaButton } from '@/components/GorkaButton';
 import { useGorkaAuth } from '@/hooks/GorkaLogin';
 import { useGoogleAuth } from '@/hooks/GoogleLogin';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
@@ -15,6 +16,7 @@ export default function Menu() {
   const router = useRouter();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const { left, right } = useScreenLayout();
   const { signIn, isLoading, error } = useGoogleAuth();
   const gorka = useGorkaAuth();
   const busy = isLoading || gorka.isLoading;
@@ -28,11 +30,12 @@ export default function Menu() {
     <View
       style={[
         layout.screen,
-        layout.horizontalPadding,
         {
           backgroundColor: colors.background,
           paddingTop: insets.top,
           paddingBottom: insets.bottom,
+          paddingLeft: left + spacing.large,
+          paddingRight: right + spacing.large,
         },
       ]}
     >
@@ -49,7 +52,7 @@ export default function Menu() {
         </Host>
       </View>
 
-      <View style={layout.bottomActions}>
+      <View style={[layout.bottomActions, layout.buttonColumn]}>
         <Host matchContents={{ vertical: true }} colorScheme={scheme}>
           <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
             <Button onClick={() => router.push('/login')} modifiers={[fillMaxWidth()]}>

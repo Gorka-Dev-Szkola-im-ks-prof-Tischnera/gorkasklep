@@ -13,10 +13,11 @@ import { ContactButton } from '@/components/chat/ContactButton';
 import { AuthorRow } from '@/components/listing/AuthorRow';
 import { FavoriteButton } from '@/components/listing/FavoriteButton';
 import { formatPrice, formatServerDate } from '@/components/listing/listingFormat';
-import { PhotoGallery } from '@/components/listing/PhotoGallery';
+import { FullscreenGallery, PhotoGallery } from '@/components/listing/PhotoGallery';
 import { StatusBadge } from '@/components/listing/StatusBadge';
 import { findPath, formatNumberInput, resolvePath } from '@/components/listing/useListingForm';
 import { useListingCategories } from '@/hooks/useListingCategories';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { translate, useT, type Translate } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';
 
@@ -75,9 +76,9 @@ export default function ListingScreen() {
 
   if (error) {
     return error.missing ? (
-      <CenteredMessage message={error.message} action={{ label: t('common.back'), onPress: leave }} />
+      <CenteredMessage fullScreen message={error.message} action={{ label: t('common.back'), onPress: leave }} />
     ) : (
-      <CenteredMessage isError message={error.message} action={{ label: t('common.retry'), onPress: retry }} />
+      <CenteredMessage fullScreen isError message={error.message} action={{ label: t('common.retry'), onPress: retry }} />
     );
   }
   if (!listing) {
@@ -94,6 +95,9 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
   const t = useT();
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const { width, height, left, right, isSplit } = useScreenLayout();
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
   // Kategorie są tylko dodatkiem: bez nich (ładowanie, błąd) ogłoszenie i tak się pokaże.
   const { categories } = useListingCategories();
   const categoryPath = resolvePath(categories, findPath(categories, listing.category_id));
@@ -109,8 +113,41 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
     { id: 'created', name: t('listing.addedOn'), value: formatServerDate(listing.created_at, t) },
   ].filter((item) => item.value);
 
+  // W dwóch panelach zdjęcia zajmują lewą połowę, więc zgięcie wypada między nimi a opisem.
+  const paneWidth = isSplit ? Math.round(width / 2) : width;
+  // W jednej kolumnie pionowy kadr, ale tak, żeby tytuł i cena były widoczne bez przewijania.
+  const stackedHeight = Math.min(width * 1.25, height * 0.55) * (listing.images.length === 0 ? 0.6 : 1);
+  const photos = (
+    // Bez stałej szerokości pozioma lista zdjęć rozpycha się w wierszu i spycha opis z ekranu.
+    <View style={{ width: paneWidth }}>
+      <PhotoGallery
+        images={listing.images}
+        width={paneWidth}
+        height={isSplit ? height : Math.round(stackedHeight)}
+        index={photoIndex}
+        onIndexChange={setPhotoIndex}
+        onPress={() => setFullscreen(true)}
+      />
+      <GlassSurface
+        interactive
+        style={{
+          position: 'absolute',
+          right: 12 + (isSplit ? 0 : right),
+          bottom: 12 + (isSplit ? insets.bottom : 0),
+          borderRadius: 24,
+          backgroundColor: colors.surfaceContainer,
+          elevation: 2,
+        }}
+      >
+        <FavoriteButton listing={listing} />
+      </GlassSurface>
+    </View>
+  );
+  // W dwóch panelach lewy margines należy do zdjęć.
+  const sides = { paddingLeft: isSplit ? 0 : left, paddingRight: right };
+
   return (
-    <View style={[layout.screen, { backgroundColor: colors.background, paddingBottom: insets.bottom }]}>
+    <View style={[layout.screen, { flexDirection: 'row', backgroundColor: colors.background }]}>
       {!listing.is_mine && (
         <Stack.Screen
           options={{
@@ -127,75 +164,77 @@ function ListingContent({ listing }: { listing: ListingDetails }) {
           }}
         />
       )}
-      <ScrollView
-        style={layout.screen}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingBottom: spacing.large }}
-      >
-        <View>
-          <PhotoGallery images={listing.images} />
-          <GlassSurface
-            interactive
+      <FullscreenGallery
+        images={listing.images}
+        startIndex={photoIndex}
+        visible={fullscreen}
+        onClose={() => setFullscreen(false)}
+      />
+      {isSplit && photos}
+      <View style={[layout.screen, { paddingBottom: insets.bottom }]}>
+        <ScrollView
+          style={layout.screen}
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={{ paddingBottom: spacing.large }}
+        >
+          {!isSplit && photos}
+          <View style={sides}>
+            <View style={{ padding: 16, gap: 6 }}>
+              {listing.is_mine && listing.status !== 'accepted' && <StatusBadge status={listing.status} />}
+              <Text accessibilityRole="header" style={{ fontSize: 20, lineHeight: 26, color: colors.onBackground }}>
+                {listing.name}
+              </Text>
+              {highlights !== '' && <Text style={{ fontSize: 14, color: colors.onSurfaceVariant }}>{highlights}</Text>}
+              <Text style={{ fontSize: 24, fontWeight: '700', color: colors.primary }}>{formatPrice(listing.price, t)}</Text>
+            </View>
+
+            <Divider />
+            <AuthorRow listing={listing} />
+            <Divider />
+
+            {listing.description && (
+              <View style={{ padding: 16, gap: spacing.small }}>
+                <SectionTitle>{t('listing.description')}</SectionTitle>
+                <Text selectable style={{ fontSize: 16, lineHeight: 24, color: colors.onBackground }}>
+                  {listing.description}
+                </Text>
+              </View>
+            )}
+
+            <View style={{ paddingHorizontal: 16, paddingTop: listing.description ? spacing.small : 16 }}>
+              <SectionTitle>{t('listing.details')}</SectionTitle>
+              {details.map((item, index) => (
+                <View
+                  key={item.id}
+                  accessible
+                  style={{
+                    flexDirection: 'row',
+                    gap: spacing.medium,
+                    paddingVertical: spacing.medium,
+                    borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
+                    borderTopColor: colors.outlineVariant,
+                  }}
+                >
+                  <Text style={{ flex: 2, fontSize: 15, color: colors.onSurfaceVariant }}>{item.name}</Text>
+                  <Text style={{ flex: 3, fontSize: 15, textAlign: 'right', color: colors.onBackground }}>{item.value}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </ScrollView>
+        {!listing.is_mine && (
+          <View
             style={{
-              position: 'absolute',
-              right: 12,
-              bottom: 12,
-              borderRadius: 24,
-              backgroundColor: colors.surfaceContainer,
-              elevation: 2,
+              paddingLeft: sides.paddingLeft + 16,
+              paddingRight: sides.paddingRight + 16,
+              paddingVertical: spacing.small,
+              backgroundColor: colors.surfaceContainerLow,
             }}
           >
-            <FavoriteButton listing={listing} />
-          </GlassSurface>
-        </View>
-
-        <View style={{ padding: 16, gap: 6 }}>
-          {listing.is_mine && listing.status !== 'accepted' && <StatusBadge status={listing.status} />}
-          <Text accessibilityRole="header" style={{ fontSize: 20, lineHeight: 26, color: colors.onBackground }}>
-            {listing.name}
-          </Text>
-          {highlights !== '' && <Text style={{ fontSize: 14, color: colors.onSurfaceVariant }}>{highlights}</Text>}
-          <Text style={{ fontSize: 24, fontWeight: '700', color: colors.primary }}>{formatPrice(listing.price, t)}</Text>
-        </View>
-
-        <Divider />
-        <AuthorRow listing={listing} />
-        <Divider />
-
-        {listing.description && (
-          <View style={{ padding: 16, gap: spacing.small }}>
-            <SectionTitle>{t('listing.description')}</SectionTitle>
-            <Text selectable style={{ fontSize: 16, lineHeight: 24, color: colors.onBackground }}>
-              {listing.description}
-            </Text>
+            <ContactButton listing={listing} />
           </View>
         )}
-
-        <View style={{ paddingHorizontal: 16, paddingTop: listing.description ? spacing.small : 16 }}>
-          <SectionTitle>{t('listing.details')}</SectionTitle>
-          {details.map((item, index) => (
-            <View
-              key={item.id}
-              accessible
-              style={{
-                flexDirection: 'row',
-                gap: spacing.medium,
-                paddingVertical: spacing.medium,
-                borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-                borderTopColor: colors.outlineVariant,
-              }}
-            >
-              <Text style={{ flex: 2, fontSize: 15, color: colors.onSurfaceVariant }}>{item.name}</Text>
-              <Text style={{ flex: 3, fontSize: 15, textAlign: 'right', color: colors.onBackground }}>{item.value}</Text>
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-      {!listing.is_mine && (
-        <View style={{ paddingHorizontal: 16, paddingVertical: spacing.small, backgroundColor: colors.surfaceContainerLow }}>
-          <ContactButton listing={listing} />
-        </View>
-      )}
+      </View>
     </View>
   );
 }

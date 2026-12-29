@@ -42,6 +42,7 @@ export default function EditListingScreen() {
   if (error || (categories.error && !categories.loading && !hasCategories)) {
     return (
       <CenteredMessage
+        fullScreen
         isError
         message={error ?? categories.error ?? ''}
         action={{
@@ -62,7 +63,7 @@ export default function EditListingScreen() {
     );
   }
   if (!listing.is_mine) {
-    return <CenteredMessage message={t('listing.onlyOwn')} />;
+    return <CenteredMessage fullScreen message={t('listing.onlyOwn')} />;
   }
   return <EditListingForm listing={listing} categories={categories} />;
 }

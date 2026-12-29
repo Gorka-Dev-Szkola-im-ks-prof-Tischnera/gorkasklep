@@ -9,6 +9,7 @@ import { GorkaButton } from '@/components/GorkaButton';
 import { FormButton } from '@/components/swiftui';
 import { useGoogleAuth } from '@/hooks/GoogleLogin';
 import { useGorkaAuth } from '@/hooks/GorkaLogin';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
@@ -17,6 +18,7 @@ export default function Welcome() {
   const router = useRouter();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const { left, right } = useScreenLayout();
   const google = useGoogleAuth();
   const gorka = useGorkaAuth();
   const busy = google.isLoading || gorka.isLoading;
@@ -28,8 +30,13 @@ export default function Welcome() {
     <View
       style={[
         layout.screen,
-        layout.horizontalPadding,
-        { backgroundColor: colors.background, paddingTop: insets.top, paddingBottom: insets.bottom },
+        {
+          backgroundColor: colors.background,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+          paddingLeft: left + spacing.large,
+          paddingRight: right + spacing.large,
+        },
       ]}
     >
       <View style={[layout.centeredContent, { alignItems: 'center', gap: spacing.small }]}>
@@ -42,7 +49,7 @@ export default function Welcome() {
         <Text style={[typography.body, { color: colors.onSurfaceVariant }]}>{t('auth.welcome')}</Text>
       </View>
 
-      <View style={[layout.bottomActions, { gap: spacing.medium }]}>
+      <View style={[layout.bottomActions, layout.buttonColumn, { gap: spacing.medium }]}>
         {message && (
           <Text style={{ textAlign: 'center', color: error ? colors.error : colors.onSurfaceVariant }}>{message}</Text>
         )}

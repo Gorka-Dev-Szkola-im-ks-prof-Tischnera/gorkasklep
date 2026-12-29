@@ -15,6 +15,7 @@ import { ActionButton } from '@/components/ActionButton';
 import { formatPrice, formatServerDate } from '@/components/listing/listingFormat';
 import { StatusBadge } from '@/components/listing/StatusBadge';
 import { Thumbnail } from '@/components/listing/Thumbnail';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { translate, useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 
@@ -79,6 +80,7 @@ function ListingRow({
 export default function MyListingsScreen() {
   const t = useT();
   const { colors } = useAppTheme();
+  const { readable } = useScreenLayout();
   const [items, setItems] = useState<ListingSummary[]>([]);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -173,7 +175,7 @@ export default function MyListingsScreen() {
         data={items}
         keyExtractor={(item) => item.id}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingVertical: 8, flexGrow: 1 }}
+        contentContainerStyle={[readable, { paddingVertical: 8, flexGrow: 1 }]}
         renderItem={({ item }) => (
           <ListingRow
             listing={item}

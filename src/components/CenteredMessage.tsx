@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 import { ActionButton } from './ActionButton';
 
@@ -10,10 +11,13 @@ type Props = {
   isError?: boolean;
   action?: Action;
   secondaryAction?: Action;
+  /** Komunikat zajmuje cały ekran, więc sam omija pasek boczny; w liście robi to lista. */
+  fullScreen?: boolean;
 };
 
 /** Komunikat na środku ekranu albo pustej listy (błąd, brak wyników) z opcjonalnymi przyciskami. */
-export function CenteredMessage({ message, isError = false, action, secondaryAction }: Props) {
+export function CenteredMessage({ message, isError = false, action, secondaryAction, fullScreen = false }: Props) {
+  const { left, right } = useScreenLayout();
   const { colors } = useAppTheme();
   return (
     <View
@@ -22,6 +26,7 @@ export function CenteredMessage({ message, isError = false, action, secondaryAct
         layout.centeredContent,
         layout.horizontalPadding,
         { backgroundColor: colors.background, paddingVertical: spacing.large, gap: spacing.medium },
+        fullScreen && { paddingLeft: left + spacing.large, paddingRight: right + spacing.large },
       ]}
     >
       <Text

@@ -15,6 +15,7 @@ import { MoreMenu } from '@/components/MoreMenu';
 import { displayName } from '@/components/listing/listingFormat';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useDraft, useThread } from '@/hooks/useChat';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { useT, type Translate } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';
 import { changeBlock, confirmBlock } from '@/utils/confirmBlock';
@@ -25,6 +26,7 @@ export default function ConversationScreen() {
   const { id, listingId } = useLocalSearchParams<{ id: string; listingId?: string }>();
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const { readable } = useScreenLayout();
   const headerHeight = useHeaderHeight();
   const keyboardVisible = useKeyboardVisible();
 
@@ -55,6 +57,7 @@ export default function ConversationScreen() {
       <>
         {header}
         <CenteredMessage
+          fullScreen
           isError
           message={thread?.error ?? t('chat.notFound')}
           action={
@@ -85,8 +88,8 @@ export default function ConversationScreen() {
       {header}
       <ListingBar listing={info.listing} />
       {isEmpty ? (
-        <View style={[layout.screen, layout.centeredContent, layout.horizontalPadding]}>
-          <Text style={{ textAlign: 'center', fontSize: 15, color: colors.onSurfaceVariant }}>
+        <View style={[layout.screen, layout.centeredContent, readable]}>
+          <Text style={{ paddingHorizontal: spacing.large, textAlign: 'center', fontSize: 15, color: colors.onSurfaceVariant }}>
             {t('chat.writeFirst')}
           </Text>
         </View>
@@ -97,7 +100,7 @@ export default function ConversationScreen() {
           onLoadOlder={() => conversationId && void loadOlderMessages(conversationId)}
         />
       )}
-      <View style={{ paddingBottom: keyboardVisible ? 0 : insets.bottom }}>
+      <View style={[readable, { paddingBottom: keyboardVisible ? 0 : insets.bottom }]}>
         {conversation && !conversation.can_send ? (
           <CannotSend conversation={conversation} />
         ) : (

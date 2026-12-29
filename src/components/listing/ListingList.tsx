@@ -5,6 +5,7 @@ import type { ListingSummary } from '@/api/listings';
 import { ActionButton } from '@/components/ActionButton';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import type { PagedListings } from '@/hooks/usePagedListings';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 import { ListingCard } from './ListingCard';
@@ -14,7 +15,7 @@ type Props = {
   listings: PagedListings;
   /** Pozycje do pokazania, jeśli ekran dodatkowo je odsiewa. */
   items?: ListingSummary[];
-  /** Dwie kolumny pionowych kafelków zamiast poziomych kart. */
+  /** Siatka pionowych kafelków (dwie kolumny, na szerokim ekranie więcej) zamiast poziomych kart. */
   grid?: boolean;
   /** Pusty wynik (bez błędu). */
   empty: ReactElement;
@@ -28,6 +29,12 @@ type Props = {
 export function ListingList({ listings, items = listings.items, grid = false, empty, header, errorAction }: Props) {
   const t = useT();
   const { colors } = useAppTheme();
+  const { left, right, isWide, gridColumns } = useScreenLayout();
+  const cardColumns = isWide ? 2 : 1;
+  const columns = grid ? gridColumns : cardColumns;
+  // Wiersze składamy sami: zmiana `numColumns` wymaga nowej listy, więc złożenie telefonu przewijałoby ją na górę.
+  const rows: ListingSummary[][] = [];
+  for (let start = 0; start < items.length; start += columns) rows.push(items.slice(start, start + columns));
   const { loading, error, hasMore, loadingMore, moreError, refreshing } = listings;
   const spinner = (
     <View style={{ padding: 24 }}>
@@ -69,20 +76,27 @@ export function ListingList({ listings, items = listings.items, grid = false, em
       // Nowe kryteria = nowa lista od góry. Bez tego lista zmieniona pod innym ekranem (panel filtrów)
       // zostaje przewinięta poza krótszą treść i wygląda na pustą.
       key={listings.key}
-      data={items}
-      keyExtractor={(item) => item.id}
-      numColumns={grid ? 2 : 1}
-      renderItem={({ item }) =>
-        grid ? (
-          // Stała połowa szerokości: nieparzyste ostatnie ogłoszenie nie rozciąga się na cały wiersz.
-          <View style={{ width: '50%', paddingHorizontal: 6, paddingBottom: 16 }}>
-            <ListingTile listing={item} />
-          </View>
-        ) : (
-          <ListingCard listing={item} />
-        )
-      }
-      contentContainerStyle={{ paddingVertical: 8, paddingHorizontal: grid ? 10 : 0, flexGrow: 1 }}
+      data={rows}
+      keyExtractor={(row) => row[0].id}
+      renderItem={({ item: row }) => (
+        <View style={{ flexDirection: 'row' }}>
+          {row.map((item) => (
+            // Stała szerokość: niepełny ostatni wiersz nie rozciąga się na cały ekran.
+            <View
+              key={item.id}
+              style={[{ width: `${100 / columns}%` }, grid && { paddingHorizontal: 6, paddingBottom: 16 }]}
+            >
+              {grid ? <ListingTile listing={item} /> : <ListingCard listing={item} />}
+            </View>
+          ))}
+        </View>
+      )}
+      contentContainerStyle={{
+        paddingVertical: 8,
+        paddingLeft: left + (grid ? 10 : 0),
+        paddingRight: right + (grid ? 10 : 0),
+        flexGrow: 1,
+      }}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"

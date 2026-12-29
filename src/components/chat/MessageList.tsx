@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native
 import type { Message } from '@/api/chat';
 import { discardMessage, getSentPhoto, retryMessage, type OutgoingMessage, type Thread } from '@/api/chatStore';
 import { parseServerDate } from '@/api/listings';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { useT, type Translate } from '@/i18n';
 import { spacing, useAppTheme } from '@/theme';
 import { CHAT_PHOTO_WIDTH, ChatPhoto, type ChatPhotoSource } from './ChatPhoto';
@@ -71,6 +72,7 @@ type Props = { thread: Thread; otherLastReadId: number; onLoadOlder: () => void 
 export function MessageList({ thread, otherLastReadId, onLoadOlder }: Props) {
   const t = useT();
   const { colors } = useAppTheme();
+  const { readable } = useScreenLayout();
   const items = toItems(thread.messages, thread.outbox, otherLastReadId, t).reverse();
 
   let older: ReactElement | undefined;
@@ -92,7 +94,11 @@ export function MessageList({ thread, otherLastReadId, onLoadOlder }: Props) {
       data={items}
       keyExtractor={(item) => item.key}
       renderItem={({ item }) => <MessageBubble item={item} />}
-      contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: spacing.small }}
+      contentContainerStyle={{
+        paddingLeft: readable.paddingLeft + 12,
+        paddingRight: readable.paddingRight + 12,
+        paddingVertical: spacing.small,
+      }}
       keyboardShouldPersistTaps="handled"
       // Lista jest odwrócona, więc jej „koniec” i stopka są na górze.
       onEndReached={() => {

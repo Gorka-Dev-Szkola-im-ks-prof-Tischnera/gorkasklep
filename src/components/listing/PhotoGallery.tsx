@@ -11,21 +11,27 @@ import { useAppTheme } from '@/theme';
 
 type Photos = ListingDetails['images'];
 
-/** Duże zdjęcia przewijane w bok; dotknięcie otwiera całe zdjęcie na pełnym ekranie. */
-export function PhotoGallery({ images }: { images: Photos }) {
+type GalleryProps = {
+  images: Photos;
+  width: number;
+  height: number;
+  /** Numer zdjęcia trzyma ekran, żeby przetrwał zmianę układu po złożeniu telefonu. */
+  index: number;
+  onIndexChange: (index: number) => void;
+  onPress: () => void;
+};
+
+/** Duże zdjęcia przewijane w bok; dotknięcie ma otworzyć `FullscreenGallery`. */
+export function PhotoGallery({ images, width, height, index, onIndexChange, onPress }: GalleryProps) {
   const { colors } = useAppTheme();
-  const { width, height: screenHeight } = useWindowDimensions();
-  const [index, setIndex] = useState(0);
-  const [fullscreen, setFullscreen] = useState(false);
-  // Pionowy kadr, ale tak, żeby tytuł i cena były widoczne bez przewijania.
-  const height = Math.round(Math.min(width * 1.25, screenHeight * 0.55));
 
   if (images.length === 0) {
     return (
       <View
         importantForAccessibility="no-hide-descendants"
         style={{
-          height: Math.round(height * 0.6),
+          width,
+          height,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: colors.surfaceVariant,
@@ -38,15 +44,36 @@ export function PhotoGallery({ images }: { images: Photos }) {
 
   return (
     <View>
-      <PhotoPager images={images} width={width} height={height} fit="cover" index={0} onIndexChange={setIndex} onPress={() => setFullscreen(true)} />
+      <PhotoPager
+        key={width}
+        images={images}
+        width={width}
+        height={height}
+        fit="cover"
+        index={index}
+        onIndexChange={onIndexChange}
+        onPress={onPress}
+      />
       {images.length > 1 && <Counter index={index} count={images.length} />}
-      <Modal visible={fullscreen} transparent={false} animationType="fade" onRequestClose={() => setFullscreen(false)}>
-        <FullscreenPhotos images={images} startIndex={index} onClose={() => setFullscreen(false)} />
-      </Modal>
     </View>
   );
 }
 
+/** Całe zdjęcia na pełnym ekranie. Renderuj poza układem, który się przebudowuje, żeby złożenie telefonu go nie zamknęło. */
+export function FullscreenGallery({ images, startIndex, visible, onClose }: {
+  images: Photos;
+  startIndex: number;
+  visible: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <Modal visible={visible} transparent={false} animationType="fade" onRequestClose={onClose}>
+      <FullscreenPhotos images={images} startIndex={startIndex} onClose={onClose} />
+    </Modal>
+  );
+}
+
+/** Po zmianie szerokości daj nowy `key`: przewinięcie w punktach nie pasuje już do zdjęcia. */
 function PhotoPager({ images, width, height, fit, index, onIndexChange, onPress }: {
   images: Photos;
   width: number;
@@ -59,6 +86,7 @@ function PhotoPager({ images, width, height, fit, index, onIndexChange, onPress 
 }) {
   const t = useT();
   const { colors } = useAppTheme();
+  const [startIndex] = useState(index);
   return (
     <FlatList
       horizontal
@@ -66,7 +94,7 @@ function PhotoPager({ images, width, height, fit, index, onIndexChange, onPress 
       showsHorizontalScrollIndicator={false}
       data={images}
       keyExtractor={(image) => image.url}
-      initialScrollIndex={index}
+      initialScrollIndex={startIndex}
       getItemLayout={(_, position) => ({ length: width, offset: width * position, index: position })}
       onMomentumScrollEnd={(event) => onIndexChange(Math.round(event.nativeEvent.contentOffset.x / width))}
       renderItem={({ item, index: position }) => {
@@ -93,14 +121,14 @@ function PhotoPager({ images, width, height, fit, index, onIndexChange, onPress 
 }
 
 /** „2/5” na zdjęciu. Ciemne tło w obu motywach, bo leży na zdjęciu. */
-function Counter({ index, count, bottom = 16 }: { index: number; count: number; bottom?: number }) {
+function Counter({ index, count, left = 16, bottom = 16 }: { index: number; count: number; left?: number; bottom?: number }) {
   return (
     <View
       pointerEvents="none"
       importantForAccessibility="no-hide-descendants"
       style={{
         position: 'absolute',
-        left: 16,
+        left,
         bottom,
         paddingHorizontal: 10,
         paddingVertical: 4,
@@ -120,14 +148,14 @@ function FullscreenPhotos({ images, startIndex, onClose }: { images: Photos; sta
   const [index, setIndex] = useState(startIndex);
   return (
     <View style={{ flex: 1, backgroundColor: 'black' }}>
-      <PhotoPager images={images} width={width} height={height} fit="contain" index={startIndex} onIndexChange={setIndex} />
-      {images.length > 1 && <Counter index={index} count={images.length} bottom={insets.bottom + 16} />}
+      <PhotoPager key={width} images={images} width={width} height={height} fit="contain" index={index} onIndexChange={setIndex} />
+      {images.length > 1 && <Counter index={index} count={images.length} left={insets.left + 16} bottom={insets.bottom + 16} />}
       <GlassSurface
         interactive
         style={{
           position: 'absolute',
           top: insets.top + 8,
-          left: 8,
+          left: insets.left + 8,
           borderRadius: 24,
           backgroundColor: 'rgba(0, 0, 0, 0.6)',
         }}

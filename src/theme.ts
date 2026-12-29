@@ -23,6 +23,8 @@ export const layout = StyleSheet.create({
   centeredContent: { flex: 1, justifyContent: 'center' },
   bottomActions: { marginBottom: spacing.large },
   fullWidth: { width: '100%' },
+  /** Przyciski na całą szerokość telefonu, ale nie szerokiego ekranu. */
+  buttonColumn: { width: '100%', maxWidth: 480, alignSelf: 'center' },
   sectionSpacer: { height: spacing.large },
 });
 

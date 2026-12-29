@@ -6,12 +6,14 @@ import { loadMoreConversations, refreshConversations, refreshUnread, retryConver
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { ConversationRow } from '@/components/chat/ConversationRow';
 import { useConversationList } from '@/hooks/useChat';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { useT } from '@/i18n';
 import { layout, useAppTheme } from '@/theme';
 
 export default function ConversationsScreen() {
   const t = useT();
   const { colors } = useAppTheme();
+  const { left, right } = useScreenLayout();
   const { items, loading, error, loadingMore, moreError } = useConversationList();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -54,7 +56,7 @@ export default function ConversationsScreen() {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <ConversationRow conversation={item} />}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ flexGrow: 1 }}
+        contentContainerStyle={{ flexGrow: 1, paddingLeft: left, paddingRight: right }}
         ListEmptyComponent={empty}
         ListFooterComponent={footer}
         onEndReached={() => {

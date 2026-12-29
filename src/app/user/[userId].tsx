@@ -29,6 +29,7 @@ export default function UserProfileScreen() {
   if (missing) {
     return (
       <CenteredMessage
+        fullScreen
         message={t('profile.missing')}
         action={{
           label: t('common.back'),

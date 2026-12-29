@@ -8,6 +8,7 @@ import { ActionButton } from '@/components/ActionButton';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { displayName, formatServerDate } from '@/components/listing/listingFormat';
 import { UserAvatar } from '@/components/UserAvatar';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { translate, useT } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';
 import { changeBlock } from '@/utils/confirmBlock';
@@ -15,6 +16,7 @@ import { changeBlock } from '@/utils/confirmBlock';
 export default function BlockedUsersScreen() {
   const t = useT();
   const { colors } = useAppTheme();
+  const { readable } = useScreenLayout();
   const [users, setUsers] = useState<BlockedUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -46,6 +48,7 @@ export default function BlockedUsersScreen() {
     if (error) {
       return (
         <CenteredMessage
+          fullScreen
           isError
           message={error}
           action={{
@@ -71,7 +74,7 @@ export default function BlockedUsersScreen() {
         data={users}
         keyExtractor={(user) => user.id}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ flexGrow: 1, paddingVertical: spacing.small }}
+        contentContainerStyle={[readable, { flexGrow: 1, paddingVertical: spacing.small }]}
         ListEmptyComponent={<CenteredMessage message={t('block.none')} />}
         renderItem={({ item }) => (
           <View

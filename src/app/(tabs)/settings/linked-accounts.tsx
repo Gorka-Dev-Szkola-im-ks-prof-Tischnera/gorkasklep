@@ -18,6 +18,7 @@ import { CenteredMessage } from '@/components/CenteredMessage';
 import { formatServerDate } from '@/components/listing/listingFormat';
 import { useGorkaVerify } from '@/hooks/GorkaVerify';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { translate, useT } from '@/i18n';
 import { layout, spacing, useAppTheme } from '@/theme';
 
@@ -45,6 +46,7 @@ export default function LinkedAccountsScreen() {
   const t = useT();
   const router = useRouter();
   const { colors } = useAppTheme();
+  const { readable } = useScreenLayout();
   const { email } = useCurrentUser();
   const gorka = useGorkaVerify();
 
@@ -139,6 +141,7 @@ export default function LinkedAccountsScreen() {
   if (loadError) {
     return (
       <CenteredMessage
+        fullScreen
         isError
         message={loadError}
         action={{
@@ -167,7 +170,12 @@ export default function LinkedAccountsScreen() {
     <ScrollView
       style={[layout.screen, { backgroundColor: colors.background }]}
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ padding: 16, gap: spacing.medium }}
+      contentContainerStyle={{
+        paddingVertical: 16,
+        paddingLeft: readable.paddingLeft + 16,
+        paddingRight: readable.paddingRight + 16,
+        gap: spacing.medium,
+      }}
     >
       {accounts.map((account) => {
         const { provider } = account;

@@ -86,7 +86,7 @@ export function ChatPhoto({ photo }: { photo: ChatPhotoSource }) {
             style={{
               position: 'absolute',
               top: insets.top + 8,
-              left: 8,
+              left: insets.left + 8,
               borderRadius: 24,
               backgroundColor: 'rgba(0, 0, 0, 0.6)',
             }}

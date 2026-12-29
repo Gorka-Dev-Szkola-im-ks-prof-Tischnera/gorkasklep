@@ -6,6 +6,7 @@ import { FlatList, Text, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { api, getErrorMessage } from '@/api/client';
 import { ActionButton } from '@/components/ActionButton';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { translate, useT } from '@/i18n';
 import { useAppTheme } from '@/theme';
 
@@ -93,6 +94,7 @@ function DeviceListItem({
 export default function DevicesScreen() {
   const t = useT();
   const { colors } = useAppTheme();
+  const { readable } = useScreenLayout();
   const [devices, setDevices] = useState<Device[]>([]);
 
   const loadDevices = useCallback(async () => {
@@ -141,7 +143,7 @@ export default function DevicesScreen() {
         data={devices}
         keyExtractor={(item) => item.id}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingVertical: 8 }}
+        contentContainerStyle={[readable, { paddingVertical: 8 }]}
         renderItem={({ item }) => (
           <DeviceListItem device={item} colors={colors} onLogout={logoutDevice} />
         )}

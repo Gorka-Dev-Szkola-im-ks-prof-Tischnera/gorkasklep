@@ -36,7 +36,7 @@ export default function SearchFiltersScreen() {
   }
   if (error) {
     return (
-      <CenteredMessage isError message={error} action={{ label: t('common.retry'), onPress: () => void reload() }} />
+      <CenteredMessage fullScreen isError message={error} action={{ label: t('common.retry'), onPress: () => void reload() }} />
     );
   }
   return (

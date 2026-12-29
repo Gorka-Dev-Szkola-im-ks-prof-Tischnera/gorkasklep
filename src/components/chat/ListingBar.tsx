@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ChatListing } from '@/api/chat';
 import { formatPrice } from '@/components/listing/listingFormat';
 import { Thumbnail } from '@/components/listing/Thumbnail';
+import { useScreenLayout } from '@/hooks/useScreenLayout';
 import { useT } from '@/i18n';
 import { spacing, useAppTheme } from '@/theme';
 
@@ -11,6 +12,7 @@ import { spacing, useAppTheme } from '@/theme';
 export function ListingBar({ listing }: { listing: ChatListing }) {
   const t = useT();
   const { colors } = useAppTheme();
+  const { readable } = useScreenLayout();
   const id = listing.is_available ? listing.id : null;
   return (
     <Pressable
@@ -22,7 +24,8 @@ export function ListingBar({ listing }: { listing: ChatListing }) {
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.medium,
-        paddingHorizontal: 16,
+        paddingLeft: readable.paddingLeft + 16,
+        paddingRight: readable.paddingRight + 16,
         paddingVertical: spacing.small,
         backgroundColor: colors.surfaceContainerLow,
         borderBottomWidth: StyleSheet.hairlineWidth,
