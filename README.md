@@ -6,7 +6,7 @@ Repozytorium zawiera klienta mobilnego napisanego w React Native i Expo. Backend
 
 | | |
 | --- | --- |
-| Bieżąca wersja | 1.0.2, do pobrania w zakładce [Releases](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/releases) |
+| Bieżąca wersja | 1.0.3, do pobrania w zakładce [Releases](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/releases) |
 | Platformy | Android 7.0 lub nowszy, iOS 16.4 lub nowszy (wersja eksperymentalna) |
 | Języki interfejsu | polski, angielski, niemiecki, ukraiński |
 | Dokumentacja techniczna | [DOCS.md](DOCS.md) |
@@ -86,6 +86,35 @@ Aplikacja komunikuje się z backendem przez REST API (`/api/...`), a zdarzenia c
 2. Otwórz plik i zezwól na instalację z nieznanych źródeł, jeśli system o to zapyta.
 
 Aplikacja nie aktualizuje się automatycznie. Nowe wersje są publikowane w zakładce Releases.
+
+#### Weryfikacja deweloperów Google od stycznia 2027
+
+Google [zapowiedziało](https://developer.android.com/blog/posts/android-developer-verification-2027), że w styczniu 2027 roku zacznie na całym świecie wprowadzać weryfikację deweloperów na certyfikowanych urządzeniach z Androidem. Na początku obejmie ona siedmiu dystrybutorów aplikacji (Google Play, Galaxy Store, Honor, Oppo, Xiaomi, Transsion i Vivo), a w ciągu kolejnych miesięcy wszystkie kraje i wszystkie źródła instalacji, czyli także pliki `.apk` pobrane z GitHuba. Google nie podało daty dla Polski.
+
+Gorka Market **nie jest na razie zarejestrowany w Google**. Gdy ograniczenia obejmą Twój telefon, zwykła instalacja i aktualizacja z pliku `.apk` przestaną działać. Zostaną dwa sposoby:
+
+**Sposób 1: instalacja przez adb.** Nie wymaga weryfikacji ani czekania, ale potrzebny jest komputer.
+
+1. Zainstaluj na komputerze [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools).
+2. Włącz w telefonie opcje programisty (siedem dotknięć numeru kompilacji w informacjach o telefonie), a w nich debugowanie USB.
+3. Podłącz telefon kablem i potwierdź na nim zaufanie do komputera.
+4. W katalogu z pobranym plikiem uruchom:
+
+   ```bash
+   adb install -r gorka-market-<wersja>.apk
+   ```
+
+Po instalacji wyłącz debugowanie USB.
+
+**Sposób 2: zgoda na aplikacje niezweryfikowanych deweloperów** (w dokumentacji Google „advanced flow”). Bez komputera, konfiguracja jednorazowa:
+
+1. Włącz w telefonie opcje programisty i w ustawieniach zezwól na aplikacje niezweryfikowanych deweloperów. Nazwy pozycji zależą od telefonu.
+2. Potwierdź, że nikt Cię do tego nie nakłania.
+3. Uruchom telefon ponownie i odblokuj go.
+4. Odczekaj jeden dzień i potwierdź zmianę odciskiem palca, twarzą lub kodem PIN.
+5. Wybierz zgodę na 7 dni albo bezterminową, otwórz plik `.apk` i przy ostrzeżeniu wybierz instalację mimo to.
+
+Gdy zgoda wygaśnie, aktualizacje też przestaną się instalować (poza adb). Zgoda dotyczy wszystkich takich aplikacji, nie tylko tej, dlatego instaluj wyłącznie pliki z zaufanych źródeł. Szczegóły opisuje [FAQ Google](https://developer.android.com/developer-verification/guides/faq).
 
 <a id="4-wersja-na-ios"></a>
 <a id="instalacja-na-iphonie"></a>
