@@ -6,7 +6,7 @@ Repozytorium zawiera klienta mobilnego napisanego w React Native i Expo. Backend
 
 | | |
 | --- | --- |
-| Bieżąca wersja | 1.0.3, do pobrania w zakładce [Releases](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/releases) |
+| Bieżąca wersja | 1.0.4, do pobrania w zakładce [Releases](https://github.com/Gorka-Dev-Szkola-im-ks-prof-Tischnera/gorkasklep/releases) |
 | Platformy | Android 7.0 lub nowszy, iOS 16.4 lub nowszy (wersja eksperymentalna) |
 | Języki interfejsu | polski, angielski, niemiecki, ukraiński |
 | Dokumentacja techniczna | [DOCS.md](DOCS.md) |
