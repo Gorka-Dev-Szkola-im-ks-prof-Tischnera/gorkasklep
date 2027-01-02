@@ -477,6 +477,17 @@ export const pl = {
   'report.send': 'Wyślij zgłoszenie',
   'report.sent': 'Zgłoszenie wysłane',
 
+  'legal.accept': 'Akceptuję regulamin i znam politykę prywatności.',
+  'legal.required': 'Zaakceptuj regulamin, aby przejść dalej.',
+  'legal.terms': 'Regulamin',
+  'legal.termsInfo': 'Zasady korzystania z aplikacji',
+  'legal.privacy': 'Polityka prywatności',
+  'legal.privacyInfo': 'Jakie dane zbieramy i kto je widzi',
+
+  'captcha.title': 'Potwierdź, że nie jesteś botem',
+  'captcha.failed': 'Nie udało się wczytać lub ukończyć sprawdzenia.',
+  'captcha.cancelled': 'Potwierdź, że nie jesteś botem, aby kontynuować.',
+
   'server.banned': 'Twoje konto zostało zbanowane',
   'server.tooManyLogins': 'Zbyt wiele prób logowania. Spróbuj ponownie później.',
   'server.badCredentials': 'Niepoprawny login lub hasło',
@@ -522,6 +533,9 @@ export const pl = {
   'server.recipientGone': 'Ten użytkownik nie może już odbierać wiadomości.',
   'server.filterWrongCategory': 'Ten filtr nie pasuje do wybranej kategorii.',
   'server.noActiveSession': 'Nie znaleziono aktywnej sesji',
+  'server.captchaRequired': 'Ta wersja aplikacji jest za stara. Zaktualizuj ją do wersji 1.0.4 lub nowszej.',
+  'server.captchaFailed': 'Nie udało się potwierdzić, że nie jesteś botem. Spróbuj ponownie.',
+  'server.captchaUnavailable': 'Ochrona przed botami chwilowo nie działa. Spróbuj ponownie później.',
 } as const;
 
 export type Messages = Record<keyof typeof pl, string>;

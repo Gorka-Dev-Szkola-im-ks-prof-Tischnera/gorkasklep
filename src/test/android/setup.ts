@@ -7,6 +7,19 @@ jest.mock('expo-crypto', () => {
   return { randomUUID: () => `uuid-${(last += 1)}` };
 });
 
+// Turnstile (`CaptchaWidget`): test sam wysyła wiadomości, które wysłałaby strona.
+jest.mock('react-native-webview', () => {
+  const { createElement } = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  return { WebView: (props: object) => createElement(View, { testID: 'webview', ...props }) };
+});
+
 // Zob. fakeCompose.tsx: ekrany są prawdziwe, tylko zamiast Compose rysują je zwykłe widoki.
 jest.mock('@expo/ui/jetpack-compose', () => jest.requireActual('./fakeCompose').compose);
-jest.mock('@expo/ui/jetpack-compose/modifiers', () => ({ fillMaxWidth: jest.fn(), size: jest.fn(), width: jest.fn() }));
+jest.mock('@expo/ui/jetpack-compose/modifiers', () => ({
+  fillMaxWidth: jest.fn(),
+  size: jest.fn(),
+  width: jest.fn(),
+  weight: jest.fn(),
+  toggleable: (_value: boolean, onToggle: () => void) => ({ onToggle }),
+}));

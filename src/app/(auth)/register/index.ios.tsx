@@ -4,10 +4,13 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 
-import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '@/api/client';
-import { sendRegisterCode } from '@/api/emailCode';
+import { API_URL, EMAIL_PATTERN, getErrorMessage } from '@/api/client';
+import { registerAccount, sendRegisterCode } from '@/api/emailCode';
 import { checkNewPassword } from '@/api/password';
+import { InlineCaptcha } from '@/components/InlineCaptcha';
+import { LegalConsentField } from '@/components/LegalConsentField';
 import { FormActions, FormButton, FormScreen, FormTextField, Note } from '@/components/swiftui';
+import { useLegalConsent } from '@/hooks/useLegalConsent';
 import { useT } from '@/i18n';
 
 type RegisterValues = { email: string; password: string; confirmPassword: string };
@@ -25,6 +28,7 @@ export default function RegisterScreen() {
   const [serverError, setServerError] = useState<string | null>(null);
   // Adres, na który poszedł kod: tyle widać po cofnięciu się z ekranu kodu.
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+  const consent = useLegalConsent();
   const submitLock = useRef(false);
   const { control, handleSubmit, getValues, reset, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
     defaultValues: { email: '', password: '', confirmPassword: '' },
@@ -36,6 +40,7 @@ export default function RegisterScreen() {
   const onSubmit: SubmitHandler<RegisterValues> = async ({ email, password }) => {
     if (submitLock.current) return;
     setServerError(null);
+    if (!consent.check()) return;
     if (!API_URL) {
       setServerError(t('errors.noApiUrl'));
       return;
@@ -44,7 +49,7 @@ export default function RegisterScreen() {
     submitLock.current = true;
     try {
       try {
-        await api.post('/api/auth/register', { email: trimmedEmail, password });
+        await registerAccount(trimmedEmail, password);
       } catch (error) {
         if (!isUnverifiedAccount(error)) throw error;
         await sendRegisterCode(trimmedEmail);
@@ -62,6 +67,7 @@ export default function RegisterScreen() {
   // Pola formularza powstaną od nowa i będą puste, więc zapamiętane wartości też czyścimy.
   const startOver = () => {
     reset();
+    consent.reset();
     setSubmittedEmail(null);
   };
 
@@ -137,6 +143,8 @@ export default function RegisterScreen() {
           )}
         />
       </Section>
+      <LegalConsentField consent={consent} />
+      <InlineCaptcha action="register" />
       <FormActions error={serverError}>
         <FormButton
           label={isSubmitting ? t('common.sending') : t('auth.signUp')}

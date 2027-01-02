@@ -224,7 +224,7 @@ cp -R dist/ios/Build/Products/Release-iphoneos/GorkaMarket.app dist/ipa/Payload/
 
 **Lista rozmów** — `(tabs)/chat/index.tsx`. Rozmowy od ostatnio aktywnej, z doładowywaniem i odświeżaniem przez pociągnięcie.
 
-**Konto** — `(tabs)/settings/index.tsx` (A/iOS). Wejścia do ekranów ustawień, linki do Discorda i repozytorium oraz wylogowanie.
+**Konto** — `(tabs)/settings/index.tsx` (A/iOS). Wejścia do ekranów ustawień, linki do Discorda, repozytorium, regulaminu i polityki prywatności oraz wylogowanie.
 
 ### Ustawienia
 
@@ -309,6 +309,22 @@ Przycisk z logo GorkaAPI. Właściwości: `onPress`, `label` (domyślnie tekst l
 #### `MoreMenu` (A/iOS, RN)
 
 Menu „więcej opcji” w nagłówku. Przyjmuje `actions: MenuAction[]`, gdzie `MenuAction` to `{ label, onPress }`.
+
+#### `LegalConsentField` (A/iOS, w `Host`)
+
+Zgoda na regulamin (przycisk radio) z linkami do regulaminu i polityki prywatności. Jest na ekranach rejestracji i uzupełniania profilu, przez który przechodzą też konta Google i GorkaAPI. Stan trzyma `useLegalConsent()`, a `check()` nie pozwala wysłać formularza bez zgody. Strony są tymczasowo w Claude Artifacts, a ich źródła w `legal/`. Po zmianie pliku trzeba opublikować nową wersję artefaktu pod tym samym adresem.
+
+#### `CaptchaModal` (RN)
+
+Okno z Cloudflare Turnstile, zamontowane raz w głównym layoucie. Otwiera je `withCaptcha()`, gdy na ekranie nie ma `InlineCaptcha`.
+
+#### `InlineCaptcha` (A/iOS)
+
+Turnstile w formularzu rejestracji, pod zgodą na regulamin. Właściwość `action` określa, do czego jest token. Logikę zawiera `useInlineCaptcha()`. Na Androidzie renderuje się poza `Host`, na iOS wewnątrz `FormScreen`. Gdy serwer nie ma włączonej ochrony, nic nie pokazuje.
+
+#### `CaptchaWidget` (RN)
+
+Sam WebView z Turnstile oraz błąd z ponowieniem. Używają go oba powyższe komponenty.
 
 #### `OfflineScreen` (RN)
 
@@ -541,7 +557,11 @@ Backend rotuje Refresh Tokeny, a użycie starego unieważnia sesję. Dlatego ró
 
 ### `emailCode.ts`
 
-`sendRegisterCode()` i `sendResetCode()` proszą o kod, a `confirmEmail()` i `setNewPassword()` go używają. Gdy odpowiedź zginęła, a ten sam kod zostaje potem odrzucony, rzucają `CodeMaybeUsedError`. `needsEmailCode()` rozpoznaje logowanie na konto z niepotwierdzonym adresem.
+`registerAccount()` zakłada konto, `sendRegisterCode()` i `sendResetCode()` proszą o kod, a `confirmEmail()` i `setNewPassword()` go używają. Gdy odpowiedź zginęła, a ten sam kod zostaje potem odrzucony, rzucają `CodeMaybeUsedError`. `needsEmailCode()` rozpoznaje logowanie na konto z niepotwierdzonym adresem.
+
+### `captcha.ts`
+
+`withCaptcha(action, send)` wysyła żądanie, a po odpowiedzi `CAPTCHA_REQUIRED` bierze token z `InlineCaptcha` albo otwiera `CaptchaModal` i ponawia je z tokenem Cloudflare Turnstile w nagłówku `captcha-token`. Widget jest na stronie backendu (`GET /api/auth/captcha`), otwieranej w WebView. Ochronę włączają klucze na backendzie, a aplikacja nie ma własnego ustawienia.
 
 ### `session.ts`
 
@@ -754,7 +774,7 @@ Backend odpowiada po polsku. `serverMessage(text, t)` rozpoznaje komunikat po tr
 | --- | --- | --- |
 | `confirmBlock(options)` | `confirmBlock.ts` | Pyta o potwierdzenie i blokuje osobę. |
 | `changeBlock(userId, blocked)` | `confirmBlock.ts` | Zmienia blokadę i pokazuje wynik. |
-| `openExternalLink(url)` | `externalLinks.ts` | Otwiera adres poza aplikacją. Plik zawiera też `DISCORD_URL` i `REPO_URL`. |
+| `openExternalLink(url)` | `externalLinks.ts` | Otwiera adres poza aplikacją. Plik zawiera też `DISCORD_URL`, `REPO_URL`, `TERMS_URL` i `PRIVACY_URL`. |
 | `pickAvatar()` | `pickAvatar.ts` | Wybór zdjęcia profilowego, zapis jako kwadratowy JPEG do 1024 px. |
 | `toUploadPhoto(uri)` | `uploadImage.ts` | Konwersja do JPEG o boku do 2000 px, z wymiarami. |
 | `toUploadJpeg(uri)` | `uploadImage.ts` | To samo, zwraca tylko adres pliku. |
@@ -772,6 +792,7 @@ Lista obejmuje żądania wykonywane przez aplikację. Treść ma format JSON, ch
 | Metoda i ścieżka | Zastosowanie |
 | --- | --- |
 | `POST /api/auth/login` | Logowanie e-mailem |
+| `GET /api/auth/captcha` | Strona z Turnstile dla WebView |
 | `POST /api/auth/register` | Rejestracja |
 | `POST /api/auth/register/new-otp` | Nowy kod potwierdzający |
 | `POST /api/auth/verify-email` | Potwierdzenie adresu |

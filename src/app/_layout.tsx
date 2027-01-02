@@ -5,6 +5,7 @@ import { useT } from '@/i18n';
 import { getAccountBlock, subscribeAccountBlock } from '../api/accountBlock';
 import { setOnSessionExpired } from '../api/client';
 import { showSessionExpired } from '../api/session';
+import { CaptchaModal } from '../components/CaptchaModal';
 import { OfflineScreen } from '../components/OfflineScreen';
 import { checkAccount } from '../hooks/useAccountCheck';
 import { useAuthBootstrap } from '../hooks/useAuthBootstrap';
@@ -68,6 +69,7 @@ export default function RootLayout() {
           <Stack.Screen name="(account)/not-verified" options={{ title: t('nav.verifyAccount') }} />
         </Stack.Protected>
       </Stack>}
+      <CaptchaModal />
       {/* Zawsze zamontowany, żeby pokazać też błędy ze startu aplikacji (src/hooks/start.ts). */}
       <Toast />
     </>

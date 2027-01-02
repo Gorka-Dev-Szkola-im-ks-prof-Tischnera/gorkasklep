@@ -6,9 +6,12 @@ import { useRef, useState } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { API_URL, api, EMAIL_PATTERN, getErrorMessage } from '@/api/client';
-import { sendRegisterCode } from '@/api/emailCode';
+import { API_URL, EMAIL_PATTERN, getErrorMessage } from '@/api/client';
+import { registerAccount, sendRegisterCode } from '@/api/emailCode';
 import { checkNewPassword } from '@/api/password';
+import { InlineCaptcha } from '@/components/InlineCaptcha';
+import { LegalConsentField } from '@/components/LegalConsentField';
+import { useLegalConsent } from '@/hooks/useLegalConsent';
 import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
@@ -44,6 +47,7 @@ export default function RegisterScreen() {
   };
 
   // Blokada synchroniczna: drugie szybkie tapnięcie przychodzi, zanim przycisk się wyłączy.
+  const consent = useLegalConsent();
   const submitLock = useRef(false);
 
   const goToOtp = (email: string) => router.push({ pathname: '/register/otp', params: { email } });
@@ -51,6 +55,7 @@ export default function RegisterScreen() {
   const onSubmit: SubmitHandler<RegisterValues> = async ({ email, password }) => {
     if (submitLock.current) return;
     setServerError(null);
+    if (!consent.check()) return;
     if (!API_URL) {
       setServerError(t('errors.noApiUrl'));
       return;
@@ -60,7 +65,7 @@ export default function RegisterScreen() {
 
     submitLock.current = true;
     try {
-      await api.post('/api/auth/register', { email: trimmedEmail, password });
+      await registerAccount(trimmedEmail, password);
       setSubmittedEmail(trimmedEmail);
       goToOtp(trimmedEmail);
     } catch (error) {
@@ -86,6 +91,7 @@ export default function RegisterScreen() {
   // Pola formularza powstaną od nowa i będą puste, więc wszystko, co o nich pamiętamy, też czyścimy.
   const startOver = () => {
     reset();
+    consent.reset();
     hadFocus.current = { email: false, password: false, confirmPassword: false };
     setSubmittedEmail(null);
   };
@@ -146,14 +152,24 @@ export default function RegisterScreen() {
                         {errors.confirmPassword && <OutlinedTextField.SupportingText><Text color={colors.error}>{errors.confirmPassword.message}</Text></OutlinedTextField.SupportingText>}
                       </OutlinedTextField>
                     )} />
-                  {serverError && <Text color={colors.error}>{serverError}</Text>}
-                  <Button enabled={!isSubmitting} modifiers={[fillMaxWidth()]} onClick={() => void handleSubmit(onSubmit)()}>
-                    <Text>{isSubmitting ? t('common.sending') : t('auth.signUp')}</Text>
-                  </Button>
+                  <LegalConsentField consent={consent} />
                 </>
               )}
             </Column>
           </Host>
+          {!submittedEmail && (
+            <>
+              <InlineCaptcha action="register" />
+              <Host colorScheme={scheme} matchContents={{ vertical: true }} style={layout.fullWidth}>
+                <Column verticalArrangement={{ spacedBy: spacing.medium }} modifiers={[fillMaxWidth()]}>
+                  {serverError && <Text color={colors.error}>{serverError}</Text>}
+                  <Button enabled={!isSubmitting} modifiers={[fillMaxWidth()]} onClick={() => void handleSubmit(onSubmit)()}>
+                    <Text>{isSubmitting ? t('common.sending') : t('auth.signUp')}</Text>
+                  </Button>
+                </Column>
+              </Host>
+            </>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

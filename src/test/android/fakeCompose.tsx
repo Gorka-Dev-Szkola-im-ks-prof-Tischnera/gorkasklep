@@ -24,6 +24,12 @@ function FakeButton({ children, enabled = true, onClick }: Props & { enabled?: b
   );
 }
 
+/** Wiersz, który po dotknięciu się przełącza (`toggleable`), jest przyciskiem. */
+function FakeRow({ children, modifiers = [] }: Props & { modifiers?: ({ onToggle?: () => void } | undefined)[] }) {
+  const onToggle = modifiers.find((modifier) => modifier?.onToggle)?.onToggle;
+  return onToggle ? <Pressable onPress={onToggle}>{children}</Pressable> : <View>{children}</View>;
+}
+
 type NativeState = { get: () => string; set: (value: string) => void };
 
 function OutlinedTextField({ children, enabled = true, value, onValueChange }: Props & {
@@ -69,9 +75,12 @@ function useNativeState(initial: string): NativeState {
 export const compose = {
   Host: Box,
   Column: Box,
+  Row: FakeRow,
+  RadioButton: () => null,
   Text: ({ children }: Props) => createElement(RNText, null, children),
   Button: FakeButton,
   OutlinedButton: FakeButton,
+  TextButton: FakeButton,
   OutlinedTextField,
   Image: () => null,
   Spacer: () => null,

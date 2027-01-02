@@ -477,6 +477,17 @@ export const en: Messages = {
   'report.send': 'Send report',
   'report.sent': 'Report sent',
 
+  'legal.accept': 'I accept the terms of use and have read the privacy policy.',
+  'legal.required': 'Accept the terms of use to continue.',
+  'legal.terms': 'Terms of use',
+  'legal.termsInfo': 'Rules for using the app (in Polish)',
+  'legal.privacy': 'Privacy policy',
+  'legal.privacyInfo': 'What data we collect and who can see it (in Polish)',
+
+  'captcha.title': 'Confirm you’re not a bot',
+  'captcha.failed': 'The check couldn’t be loaded or completed.',
+  'captcha.cancelled': 'Confirm you’re not a bot to continue.',
+
   'server.banned': 'Your account has been banned',
   'server.tooManyLogins': 'Too many sign-in attempts. Try again later.',
   'server.badCredentials': 'Incorrect email or password',
@@ -522,4 +533,7 @@ export const en: Messages = {
   'server.recipientGone': 'This user can no longer receive messages.',
   'server.filterWrongCategory': 'This filter doesn’t match the selected category.',
   'server.noActiveSession': 'No active session found',
+  'server.captchaRequired': 'This version of the app is too old. Update it to version 1.0.4 or later.',
+  'server.captchaFailed': 'We couldn’t confirm you’re not a bot. Try again.',
+  'server.captchaUnavailable': 'Bot protection is temporarily unavailable. Try again later.',
 };

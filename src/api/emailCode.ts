@@ -1,15 +1,21 @@
 import { isAxiosError } from 'axios';
 
+import { withCaptcha } from './captcha';
 import { api } from './client';
+
+/** Zakłada konto; serwer wysyła kod potwierdzający adres. */
+export async function registerAccount(email: string, password: string): Promise<void> {
+  await withCaptcha('register', (headers) => api.post('/api/auth/register', { email, password }, { headers }));
+}
 
 /** Prosi o nowy kod potwierdzający adres e-mail założonego konta. */
 export async function sendRegisterCode(email: string): Promise<void> {
-  await api.post('/api/auth/register/new-otp', { email });
+  await withCaptcha('register_code', (headers) => api.post('/api/auth/register/new-otp', { email }, { headers }));
 }
 
 /** Prosi o kod do ustawienia nowego hasła. Odpowiedź nie zdradza, czy konto istnieje. */
 export async function sendResetCode(email: string): Promise<void> {
-  await api.post('/api/auth/reset-password', { email });
+  await withCaptcha('reset_password', (headers) => api.post('/api/auth/reset-password', { email }, { headers }));
 }
 
 /**

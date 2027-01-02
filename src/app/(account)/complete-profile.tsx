@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { signOut } from '@/api/session';
 import { Avatar } from '@/components/Avatar';
+import { LegalConsentField } from '@/components/LegalConsentField';
 import {
   profileRules,
   useCompleteProfile,
@@ -29,6 +30,7 @@ import {
   type ProfileValues,
   type TextFieldName,
 } from '@/hooks/useCompleteProfile';
+import { useLegalConsent } from '@/hooks/useLegalConsent';
 import { useT } from '@/i18n';
 import { layout, spacing, typography, useAppTheme } from '@/theme';
 
@@ -36,6 +38,7 @@ import { layout, spacing, typography, useAppTheme } from '@/theme';
 // Po zapisaniu profilu /api/user/me odpowiada 200, więc guard sam wraca do zakładek.
 export default function CompleteProfile() {
   const t = useT();
+  const consent = useLegalConsent();
   const { scheme, colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [classMenuOpen, setClassMenuOpen] = useState(false);
@@ -179,9 +182,11 @@ export default function CompleteProfile() {
               </Row>
               {photoError && <Text color={colors.error}>{photoError}</Text>}
 
+              <LegalConsentField consent={consent} />
+
               {serverError && <Text color={colors.error}>{serverError}</Text>}
 
-              <Button enabled={!isSubmitting && !pickingPhoto} modifiers={[fillMaxWidth()]} onClick={submit}>
+              <Button enabled={!isSubmitting && !pickingPhoto} modifiers={[fillMaxWidth()]} onClick={() => { if (consent.check()) submit(); }}>
                 <Text>{isSubmitting ? t('common.saving') : t('profile.save')}</Text>
               </Button>
               <OutlinedButton enabled={!isSubmitting} modifiers={[fillMaxWidth()]} onClick={() => void signOut()}>

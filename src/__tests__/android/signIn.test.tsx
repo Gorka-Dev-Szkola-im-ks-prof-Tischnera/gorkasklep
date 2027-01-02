@@ -6,7 +6,7 @@ import Toast from 'react-native-toast-message';
 import { clearSession, getAccessToken, getAuthStatus, storeSession } from '@/api/client';
 import { readRefreshToken } from '@/api/refreshToken';
 
-import { doubleTap, openApp, shows, tap, type } from '@/test/android/authScreens';
+import { acceptTerms, doubleTap, openApp, shows, tap, type } from '@/test/android/authScreens';
 import { deferred, type FakeRequest, type Reply, startFakeServer } from '@/test/android/fakeServer';
 
 // Jak biblioteka na Androidzie: raz wybrane konto bierze potem po cichu, aż do signOut().
@@ -166,6 +166,7 @@ describe('rejestracja', () => {
     await type('Email', email);
     await type('Hasło', password);
     await type('Powtórz hasło', password);
+    await acceptTerms();
     await tap('Zarejestruj się');
   };
 
@@ -218,6 +219,7 @@ describe('adres e-mail ze spacją na końcu', () => {
     await openApp(url);
     await type('Email', `${EMAIL} `);
     for (const field of passwordFields) await type(field, PASSWORD);
+    if (url === '/register') await acceptTerms();
     await tap(label);
     expect(requests[0].body.email).toBe(EMAIL);
   });
@@ -459,6 +461,7 @@ describe('dwa szybkie tapnięcia to jedno zapytanie', () => {
   ])('%s', async (label, url, fields, path) => {
     await openApp(url);
     for (const [field, value] of Object.entries(fields)) await type(field, value);
+    if (url === '/register') await acceptTerms();
     await doubleTap(label);
     expect(paths()).toEqual([path]);
   });

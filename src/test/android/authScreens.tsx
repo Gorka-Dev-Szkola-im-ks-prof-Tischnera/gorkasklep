@@ -49,6 +49,9 @@ export async function doubleTap(name: string) {
   });
 }
 
+/** Zaznacza zgodę na regulamin w rejestracji. */
+export const acceptTerms = () => tap('Akceptuję regulamin i znam politykę prywatności.');
+
 export async function type(label: string, value: string) {
   await fireEvent.changeText(onTop(screen.getAllByLabelText(label)), value);
 }

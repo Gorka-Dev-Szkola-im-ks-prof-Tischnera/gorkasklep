@@ -477,6 +477,17 @@ export const de: Messages = {
   'report.send': 'Meldung senden',
   'report.sent': 'Meldung gesendet',
 
+  'legal.accept': 'Ich akzeptiere die Nutzungsbedingungen und kenne die Datenschutzerklärung.',
+  'legal.required': 'Akzeptiere die Nutzungsbedingungen, um fortzufahren.',
+  'legal.terms': 'Nutzungsbedingungen',
+  'legal.termsInfo': 'Regeln für die Nutzung der App (auf Polnisch)',
+  'legal.privacy': 'Datenschutzerklärung',
+  'legal.privacyInfo': 'Welche Daten wir erheben und wer sie sieht (auf Polnisch)',
+
+  'captcha.title': 'Bestätige, dass du kein Bot bist',
+  'captcha.failed': 'Die Prüfung konnte nicht geladen oder abgeschlossen werden.',
+  'captcha.cancelled': 'Bestätige, dass du kein Bot bist, um fortzufahren.',
+
   'server.banned': 'Dein Konto wurde gesperrt',
   'server.tooManyLogins': 'Zu viele Anmeldeversuche. Versuche es später noch einmal.',
   'server.badCredentials': 'E-Mail-Adresse oder Passwort falsch',
@@ -522,4 +533,7 @@ export const de: Messages = {
   'server.recipientGone': 'Dieser Benutzer kann keine Nachrichten mehr empfangen.',
   'server.filterWrongCategory': 'Dieser Filter passt nicht zur gewählten Kategorie.',
   'server.noActiveSession': 'Keine aktive Sitzung gefunden',
+  'server.captchaRequired': 'Diese App-Version ist zu alt. Aktualisiere sie auf Version 1.0.4 oder neuer.',
+  'server.captchaFailed': 'Wir konnten nicht bestätigen, dass du kein Bot bist. Versuche es erneut.',
+  'server.captchaUnavailable': 'Der Bot-Schutz ist vorübergehend nicht verfügbar. Versuche es später erneut.',
 };

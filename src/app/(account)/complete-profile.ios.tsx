@@ -3,6 +3,7 @@ import { Controller } from 'react-hook-form';
 
 import { signOut } from '@/api/session';
 import { Avatar } from '@/components/Avatar';
+import { LegalConsentField } from '@/components/LegalConsentField';
 import { DropdownField } from '@/components/listing/DropdownField';
 import { FormActions, FormButton, FormScreen, FormTextField, Note, Supporting } from '@/components/swiftui';
 import {
@@ -12,6 +13,7 @@ import {
   type ProfileValues,
   type TextFieldName,
 } from '@/hooks/useCompleteProfile';
+import { useLegalConsent } from '@/hooks/useLegalConsent';
 import { useT } from '@/i18n';
 
 const FIELDS = [
@@ -23,6 +25,7 @@ const FIELDS = [
 // Pokazywany przez guard w src/app/_layout.tsx, gdy backend zwróci 403 ACCOUNT_NOT_CREATED.
 export default function CompleteProfile() {
   const t = useT();
+  const consent = useLegalConsent();
   const {
     message, control, errors, isSubmitting, submit, serverError,
     classes, classesLoading, classesError, reloadClasses,
@@ -83,12 +86,14 @@ export default function CompleteProfile() {
         </HStack>
       </Section>
 
+      <LegalConsentField consent={consent} />
+
       <FormActions error={serverError}>
         <FormButton
           label={isSubmitting ? t('common.saving') : t('profile.save')}
           busy={isSubmitting}
           enabled={canChangePhoto}
-          onPress={submit}
+          onPress={() => { if (consent.check()) submit(); }}
         />
         <FormButton kind="glass" label={t('auth.signOut')} enabled={!isSubmitting} onPress={() => void signOut()} />
       </FormActions>

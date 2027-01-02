@@ -9,7 +9,7 @@ import { useAccountCheckOnFocus } from '@/hooks/useAccountCheck';
 import { useLanguageLabel } from '@/hooks/useLanguageOptions';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useT } from '@/i18n';
-import { DISCORD_URL, openExternalLink, REPO_URL } from '@/utils/externalLinks';
+import { DISCORD_URL, openExternalLink, PRIVACY_URL, REPO_URL, TERMS_URL } from '@/utils/externalLinks';
 
 // Bez wiersza „Powiadomienia”: push działa na razie tylko na Androidzie (src/api/push.ts).
 export default function Settings() {
@@ -77,6 +77,18 @@ export default function Settings() {
           subtitle={t('settings.sourceInfo')}
           systemImage="chevron.left.forwardslash.chevron.right"
           onPress={() => void openExternalLink(REPO_URL)}
+        />
+        <NavigationRow
+          title={t('legal.terms')}
+          subtitle={t('legal.termsInfo')}
+          systemImage="doc.text"
+          onPress={() => void openExternalLink(TERMS_URL)}
+        />
+        <NavigationRow
+          title={t('legal.privacy')}
+          subtitle={t('legal.privacyInfo')}
+          systemImage="lock.shield"
+          onPress={() => void openExternalLink(PRIVACY_URL)}
         />
       </Section>
       <Section>

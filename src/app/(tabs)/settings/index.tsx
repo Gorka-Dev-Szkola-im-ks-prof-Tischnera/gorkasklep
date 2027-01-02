@@ -19,7 +19,7 @@ import { useLanguageLabel } from '@/hooks/useLanguageOptions';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useT } from '@/i18n';
 import { layout, useAppTheme } from '@/theme';
-import { DISCORD_URL, openExternalLink, REPO_URL } from '@/utils/externalLinks';
+import { DISCORD_URL, openExternalLink, PRIVACY_URL, REPO_URL, TERMS_URL } from '@/utils/externalLinks';
 
 type SettingsItem = {
     title: string;
@@ -84,6 +84,16 @@ export default function Settings() {
             title: t('settings.source'),
             subtitle: t('settings.sourceInfo'),
             onPress: () => void openExternalLink(REPO_URL),
+        },
+        {
+            title: t('legal.terms'),
+            subtitle: t('legal.termsInfo'),
+            onPress: () => void openExternalLink(TERMS_URL),
+        },
+        {
+            title: t('legal.privacy'),
+            subtitle: t('legal.privacyInfo'),
+            onPress: () => void openExternalLink(PRIVACY_URL),
         },
         {
             title: t('auth.signOut'),

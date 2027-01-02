@@ -228,6 +228,7 @@ Opis każdego ekranu, komponentu, hooka i modułu znajduje się w [DOCS.md](DOCS
 - Brak połączenia przy starcie nie wylogowuje. Sesję kończy dopiero odpowiedź serwera, że token jest nieważny.
 - Logowanie i weryfikacja przez GorkaAPI odbywają się w przeglądarce systemowej z użyciem PKCE.
 - Zdjęcia z rozmów wymagają autoryzacji, a ich kopie w pamięci podręcznej są usuwane przy wylogowaniu.
+- Rejestrację i wysyłanie kodów może chronić Cloudflare Turnstile (włączany na backendzie).
 - Dostęp do ekranów zależy od stanu sesji i konta.
 
 ## Plany rozwoju
@@ -235,7 +236,7 @@ Opis każdego ekranu, komponentu, hooka i modułu znajduje się w [DOCS.md](DOCS
 - Automatyczna moderacja ogłoszeń z wykorzystaniem AI.
 - Powiadomienia push na iOS.
 - Logowanie kontem Apple.
-- Ochrona przed botami (Cloudflare Turnstile lub Play Integrity).
+- Potwierdzanie autentyczności aplikacji (Play Integrity).
 
 Szczegółowe notatki zawiera plik [IDEAS.md](IDEAS.md).
 
